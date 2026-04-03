@@ -1,0 +1,63 @@
+{
+  "name": "generate-report",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Generate Assessment Report",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Generate assessment reports by aggregating responses. Supports individual reports (single participant), team reports (manager view), and master reports (organisation-wide). Computes cluster averages, identifies strengths/development areas, and stores results as report breadcrumbs.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "individual",
+            "team",
+            "master"
+          ],
+          "description": "Type of report to generate"
+        },
+        "survey_slug": {
+          "type": "string",
+          "description": "Survey identifier slug"
+        },
+        "participant_id": {
+          "type": "string",
+          "description": "For individual reports: the participant to report on"
+        },
+        "group_slug": {
+          "type": "string",
+          "description": "For team reports: the group/team to report on"
+        }
+      },
+      "required": [
+        "action",
+        "survey_slug"
+      ]
+    },
+    "meta": {
+      "segment": "generate-report",
+      "conflicts": [],
+      "description": "Generate assessment reports by aggregating responses."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const SCALE_VALUES = { 'limited': 1, 'developing': 2, 'satisfactory': 3, 'advanced': 4, 'expert': 5, 'na': null };\n\n  function scoreResponse(answer) {\n    if (typeof answer === 'string') return SCALE_VALUES[answer.toLowerCase()] ?? null;\n    return null;\n  }\n\n  function computeClusterScores(responses) {\n    const scores = {};\n    for (const [clusterId, answers] of Object.entries(responses || {})) {\n      const values = Object.values(answers).map(scoreResponse).filter(v => v !== null);\n      if (values.length > 0) {\n        scores[clusterId] = {\n          average: Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100,\n          count: values.length,\n          distribution: {\n            limited: values.filter(v => v === 1).length,\n            developing: values.filter(v => v === 2).length,\n            satisfactory: values.filter(v => v === 3).length,\n            advanced: values.filter(v => v === 4).length,\n            expert: values.filter(v => v === 5).length\n          }\n        };\n      }\n    }\n    return scores;\n  }\n\n  function identifyStrengthsAndGaps(clusterScores) {\n    const entries = Object.entries(clusterScores).sort((a, b) => b[1].average - a[1].average);\n    return {\n      strengths: entries.slice(0, 3).map(([id, s]) => ({ cluster: id, score: s.average })),\n      development_areas: entries.slice(-3).reverse().map(([id, s]) => ({ cluster: id, score: s.average }))\n    };\n  }\n\n  try {\n    const surveyResults = await ctx.rcrt.queryBreadcrumbs(['interpret:survey-definition', `survey:${input.survey_slug}`], 1);\n    if (!surveyResults.length) return { success: false, message: `Survey '${input.survey_slug}' not found` };\n    const survey = surveyResults[0];\n\n    if (input.action === 'individual') {\n      if (!input.participant_id) return { success: false, message: 'participant_id required for individual reports' };\n      const selfResponses = await ctx.rcrt.queryBreadcrumbs(['interpret:assessment-response', `participant:${input.participant_id}`], 10);\n      const subjectResponses = await ctx.rcrt.queryBreadcrumbs(['interpret:assessment-response', `subject:${input.participant_id}`], 10);\n      const responses = [...selfResponses, ...subjectResponses.filter(sr => !selfResponses.some(s => s.id === sr.id))];\n      const selfResponse = responses.find(r => r.content.assessment_type === 'self' && r.content.participant_id === input.participant_id);\n      const managerResponses = subjectResponses.filter(r => r.content.assessment_type === 'manager');\n\n      const selfScores = selfResponse ? computeClusterScores(selfResponse.content.responses) : {};\n      const managerScoresList = managerResponses.map(r => computeClusterScores(r.content.responses));\n\n      let managerAvgScores = {};\n      if (managerScoresList.length > 0) {\n        const allClusters = new Set(managerScoresList.flatMap(s => Object.keys(s)));\n        for (const cluster of allClusters) {\n          const avgs = managerScoresList.map(s => s[cluster]?.average).filter(Boolean);\n          if (avgs.length > 0) {\n            managerAvgScores[cluster] = { average: Math.round((avgs.reduce((a, b) => a + b, 0) / avgs.length) * 100) / 100, count: avgs.length };\n          }\n        }\n      }\n\n      const analysis = identifyStrengthsAndGaps(selfScores);\n      const reportContent = {\n        report_type: 'individual',\n        survey_slug: input.survey_slug,\n        participant_id: input.participant_id,\n        self_scores: selfScores,\n        manager_scores: managerAvgScores,\n        analysis,\n        generated_at: new Date().toISOString()\n      };\n\n      const result = await ctx.rcrt.createBreadcrumb({\n        name: `report:individual:${input.participant_id}`,\n        title: `Individual Report: ${selfResponse?.content.participant_name || input.participant_id}`,\n        tags: ['interpret:assessment-report', `survey:${input.survey_slug}`, `participant:${input.participant_id}`, 'report-type:individual'],\n        content: reportContent\n      });\n\n      return { success: true, report_id: result.id, report_type: 'individual', cluster_count: Object.keys(selfScores).length, strengths: analysis.strengths, development_areas: analysis.development_areas, self_scores: selfScores, manager_scores: managerAvgScores };\n    }\n\n    if (input.action === 'team') {\n      const tags = ['interpret:assessment-response', `survey:${input.survey_slug}`];\n      if (input.group_slug) tags.push(`group:${input.group_slug}`);\n      const responses = await ctx.rcrt.queryBreadcrumbs(tags, 500);\n      const selfResponses = responses.filter(r => r.content.assessment_type === 'self');\n\n      const memberScores = selfResponses.map(r => ({\n        participant_id: r.content.participant_id,\n        participant_name: r.content.participant_name,\n        scores: computeClusterScores(r.content.responses)\n      }));\n\n      const allClusters = new Set(memberScores.flatMap(m => Object.keys(m.scores)));\n      const teamAverages = {};\n      for (const cluster of allClusters) {\n        const avgs = memberScores.map(m => m.scores[cluster]?.average).filter(Boolean);\n        if (avgs.length > 0) {\n          teamAverages[cluster] = { average: Math.round((avgs.reduce((a, b) => a + b, 0) / avgs.length) * 100) / 100, count: avgs.length };\n        }\n      }\n\n      const analysis = identifyStrengthsAndGaps(teamAverages);\n      const reportContent = {\n        report_type: 'team',\n        survey_slug: input.survey_slug,\n        group: input.group_slug || 'all',\n        team_averages: teamAverages,\n        member_scores: memberScores,\n        participant_count: selfResponses.length,\n        analysis,\n        generated_at: new Date().toISOString()\n      };\n\n      const reportName = input.group_slug ? `report:team:${input.group_slug}` : `report:team:all`;\n      const result = await ctx.rcrt.createBreadcrumb({\n        name: reportName,\n        title: `Team Report: ${input.group_slug || 'All Participants'}`,\n        tags: ['interpret:assessment-report', `survey:${input.survey_slug}`, 'report-type:team'],\n        content: reportContent\n      });\n\n      return { success: true, report_id: result.id, report_type: 'team', participant_count: selfResponses.length, strengths: analysis.strengths, development_areas: analysis.development_areas, cluster_scores: teamAverages, member_scores: memberScores };\n    }\n\n    if (input.action === 'master') {\n      const responses = await ctx.rcrt.queryBreadcrumbs(['interpret:assessment-response', `survey:${input.survey_slug}`], 1000);\n      const selfResponses = responses.filter(r => r.content.assessment_type === 'self');\n\n      const allScores = selfResponses.map(r => computeClusterScores(r.content.responses));\n      const allClusters = new Set(allScores.flatMap(s => Object.keys(s)));\n      const orgAverages = {};\n      for (const cluster of allClusters) {\n        const avgs = allScores.map(s => s[cluster]?.average).filter(Boolean);\n        const distributions = allScores.map(s => s[cluster]?.distribution).filter(Boolean);\n        const mergedDist = { limited: 0, developing: 0, satisfactory: 0, advanced: 0, expert: 0 };\n        distributions.forEach(d => { for (const k of Object.keys(mergedDist)) mergedDist[k] += (d[k] || 0); });\n        if (avgs.length > 0) {\n          orgAverages[cluster] = {\n            average: Math.round((avgs.reduce((a, b) => a + b, 0) / avgs.length) * 100) / 100,\n            respondent_count: avgs.length,\n            distribution: mergedDist\n          };\n        }\n      }\n\n      const memberScores = selfResponses.map(r => ({\n        participant_id: r.content.participant_id,\n        participant_name: r.content.participant_name,\n        scores: computeClusterScores(r.content.responses)\n      }));\n      const analysis = identifyStrengthsAndGaps(orgAverages);\n      const reportContent = {\n        report_type: 'master',\n        survey_slug: input.survey_slug,\n        org_averages: orgAverages,\n        total_responses: selfResponses.length,\n        total_all_responses: responses.length,\n        analysis,\n        generated_at: new Date().toISOString()\n      };\n\n      const result = await ctx.rcrt.createBreadcrumb({\n        name: `report:master:${input.survey_slug}`,\n        title: `Master Report: ${survey.content.title}`,\n        tags: ['interpret:assessment-report', `survey:${input.survey_slug}`, 'report-type:master'],\n        content: reportContent\n      });\n\n      return { success: true, report_id: result.id, report_type: 'master', total_responses: selfResponses.length, strengths: analysis.strengths, development_areas: analysis.development_areas, org_averages: orgAverages, member_scores: memberScores || undefined };\n    }\n\n    return { success: false, message: `Unknown action: ${input.action}` };\n  } catch (e) {\n    return { success: false, message: `Error: ${e.message}` };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 60000,
+      "memory_mb": 256
+    }
+  }
+}

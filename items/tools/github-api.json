@@ -1,0 +1,69 @@
+{
+  "name": "github-api",
+  "parent_names": [
+    "bearer"
+  ],
+  "title": "GitHub API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Access GitHub \u2014 list repos, issues, PRs, read code, create issues",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Action: repos, issues, pulls, contents, create-issue"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Repository owner (user or org)"
+        },
+        "repo": {
+          "type": "string",
+          "description": "Repository name"
+        },
+        "path": {
+          "type": "string",
+          "description": "File path (for contents)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Issue title (for create-issue)"
+        },
+        "body": {
+          "type": "string",
+          "description": "Issue body (for create-issue)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "meta": {
+      "segment": "github-api",
+      "domain": "dev",
+      "conflicts": [],
+      "description": "GitHub REST API v3",
+      "service_config": {
+        "base_url": "https://api.github.com",
+        "auth_type": "bearer"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const action = ctx.input?.action || 'repos';\n  const owner = ctx.input?.owner || '';\n  const repo = ctx.input?.repo || '';\n  const base = 'https://api.github.com';\n  ctx.config.service_name = 'github';\n  ctx.options.headers['Accept'] = 'application/vnd.github.v3+json';\n  if (action === 'repos') ctx.url = owner ? base + '/users/' + owner + '/repos?sort=updated&per_page=20' : base + '/user/repos?sort=updated&per_page=20';\n  else if (action === 'issues') ctx.url = base + '/repos/' + owner + '/' + repo + '/issues?state=open&per_page=20';\n  else if (action === 'pulls') ctx.url = base + '/repos/' + owner + '/' + repo + '/pulls?state=open&per_page=20';\n  else if (action === 'contents') ctx.url = base + '/repos/' + owner + '/' + repo + '/contents/' + (ctx.input?.path || '');\n  else if (action === 'create-issue') { ctx.url = base + '/repos/' + owner + '/' + repo + '/issues'; ctx.options.method = 'POST'; ctx.options.body = JSON.stringify({ title: ctx.input?.title, body: ctx.input?.body }); }\n  ctx.log.push({ segment: 'github-api', phase: 'before', action });\n  return ctx;\n}",
+      "execute": null,
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

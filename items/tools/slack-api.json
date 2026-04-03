@@ -1,0 +1,62 @@
+{
+  "name": "slack-api",
+  "parent_names": [
+    "bearer"
+  ],
+  "title": "Slack API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Send messages, list channels, and interact with Slack workspaces",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Action: send, list-channels, list-messages"
+        },
+        "channel": {
+          "type": "string",
+          "description": "Channel ID or name"
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text (for send)"
+        },
+        "limit": {
+          "type": "number",
+          "description": "Number of items to return",
+          "default": 20
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "meta": {
+      "segment": "slack-api",
+      "domain": "messaging",
+      "conflicts": [],
+      "description": "Slack Web API",
+      "service_config": {
+        "base_url": "https://slack.com/api",
+        "auth_type": "bearer"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const action = ctx.input?.action || 'list-channels';\n  const base = 'https://slack.com/api';\n  ctx.config.service_name = 'slack';\n  if (action === 'send') { ctx.url = base + '/chat.postMessage'; ctx.options.method = 'POST'; ctx.options.body = JSON.stringify({ channel: ctx.input?.channel, text: ctx.input?.text }); }\n  else if (action === 'list-channels') ctx.url = base + '/conversations.list?limit=' + (ctx.input?.limit || 20);\n  else if (action === 'list-messages') ctx.url = base + '/conversations.history?channel=' + (ctx.input?.channel || '') + '&limit=' + (ctx.input?.limit || 20);\n  ctx.options.headers['Content-Type'] = 'application/json; charset=utf-8';\n  ctx.log.push({ segment: 'slack-api', phase: 'before', action });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (!data?.ok && data?.error) return { error: data.error, ok: false };\n  if (data?.channels) return { channels: data.channels.map(c => ({ id: c.id, name: c.name, topic: c.topic?.value })), count: data.channels.length };\n  if (data?.messages) return { messages: data.messages.map(m => ({ text: m.text, user: m.user, ts: m.ts })), count: data.messages.length };\n  return data;\n}"
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    }
+  }
+}

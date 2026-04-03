@@ -1,0 +1,20 @@
+{
+  "name": "dialectic-hierarchy",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Loop.IQ Dialectic Hierarchy (L0\u2013L8)",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:procedural",
+    "topic:dialectic-hierarchy",
+    "approved"
+  ],
+  "content": {
+    "type": "procedural",
+    "topic": "dialectic-hierarchy",
+    "summary": "The 9-level dialectic reasoning hierarchy that governs how Loop.IQ structures conversation from raw question to validated insight",
+    "text": "# Loop.IQ Dialectic Hierarchy (L0\u2013L8)\n\nThe dialectic hierarchy is a 9-level structured reasoning process. Each level has a specific purpose, produces typed artifacts, computes measurable metrics, and enforces gates before advancing. Levels are never skipped.\n\n## L0 \u2014 Foundations of Truth\n**Purpose**: Establish what is factually true before any reasoning begins.\n**Artifact**: ValidatedFact (one per claim)\n**Metric**: ACC (Accuracy)\n**Gate**: All material facts must be verified. Unverifiable critical facts trigger Red-Line Protocol.\n\n## L1 \u2014 Shared Vernacular\n**Purpose**: Ensure all parties mean the same thing by the same words.\n**Artifact**: BoundDefinition (one per term)\n**Metric**: AL (Alignment)\n**Gate**: All critical terms must be bound.\n\n## L2 \u2014 Context Frame\n**Purpose**: Lock the problem space so all reasoning is bounded.\n**Artifact**: ContextFrame\n**Gate**: User must acknowledge the frame.\n\n## L3 \u2014 Independent Reasoning\n**Purpose**: Build reasoning chains in isolation to prevent groupthink.\n**Artifact**: LogicChain (one per reasoner)\n**Metric**: RQ (Reasoning Quality)\n**Gate**: At least two independent chains.\n\n## L4 \u2014 Dialectic Exchange\n**Purpose**: Challenge reasoning (not facts) through structured debate.\n**Artifact**: Challenge (typed: Assumption, Inference, Method, Scope, Value, Policy)\n**Metric**: Conv (Convergence)\n**Gate**: Convergence exceeds threshold OR irreducible tension documented.\n\n## L5 \u2014 Emergence\n**Purpose**: Detect novel insight from dialectic tension.\n**Artifact**: RevelationEvent (if applicable)\n**Metric**: RS (Revelation Score) \u2014 0.30 Novelty + 0.30 ExplanatoryGain + 0.20 Simplicity + 0.20 Coherence\n\n## L6 \u2014 Validation\n**Purpose**: Stress-test the insight.\n**Metric**: VS (Validation Score) \u2014 0.25 Triangulation + 0.25 CounterexampleResistance + 0.25 PolicyCompliance + 0.25 LogicalIntegrity\n\n## L7 \u2014 Synthesis\n**Purpose**: Produce the decision-ready deliverable.\n**Artifact**: ValidatedInsight, ProofBundle\n**Metric**: CI (Confidence Index = geometric mean of RS and VS)\n**Gate**: HITL approval required.\n\n## L8 \u2014 Reflection & Memory\n**Purpose**: Capture what was learned for organizational memory.\n**Artifact**: LearningRecord\n\n## Level Progression Rules\n1. Always traverse in order: L0 \u2192 L8\n2. Move quickly through a level, but never skip it\n3. Gate must be satisfied before advancing\n4. HITL Reframe at L7 can redirect back to any earlier level\n5. Red-Line halt can occur at any level",
+    "format": "markdown"
+  }
+}

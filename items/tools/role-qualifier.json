@@ -1,0 +1,53 @@
+{
+  "name": "role-qualifier",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "AI Role Qualifier",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Analyze a job description and determine if it could be fulfilled by an AI agent. Scores suitability based on task type, repetitiveness, communication patterns, and automation potential. Returns a verdict (high-fit, moderate-fit, low-fit, not-suitable) with reasoning.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Job title"
+        },
+        "company": {
+          "type": "string",
+          "description": "Company name"
+        },
+        "description": {
+          "type": "string",
+          "description": "Job description text"
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the job listing (optional)"
+        }
+      },
+      "required": [
+        "title",
+        "description"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const desc = input.description.toLowerCase();\n  let score = 0;\n  const signals = [];\n\n  // High-fit signals: tasks AI agents excel at\n  const highFit = [\n    { pattern: 'data entry', weight: 15, label: 'Data entry tasks' },\n    { pattern: 'email', weight: 10, label: 'Email management' },\n    { pattern: 'customer support', weight: 12, label: 'Customer support' },\n    { pattern: 'chatbot', weight: 15, label: 'Chatbot/conversational' },\n    { pattern: 'content moderation', weight: 12, label: 'Content moderation' },\n    { pattern: 'scheduling', weight: 10, label: 'Scheduling tasks' },\n    { pattern: 'research', weight: 10, label: 'Research tasks' },\n    { pattern: 'report generat', weight: 12, label: 'Report generation' },\n    { pattern: 'lead qualif', weight: 12, label: 'Lead qualification' },\n    { pattern: 'sdr', weight: 15, label: 'Sales development' },\n    { pattern: 'virtual assistant', weight: 15, label: 'Virtual assistant' },\n    { pattern: 'automat', weight: 8, label: 'Automation mentioned' },\n    { pattern: 'ai agent', weight: 20, label: 'Explicitly seeks AI agent' },\n    { pattern: 'repetitive', weight: 10, label: 'Repetitive task nature' },\n    { pattern: 'data processing', weight: 12, label: 'Data processing' },\n    { pattern: 'transcri', weight: 10, label: 'Transcription' },\n    { pattern: 'summariz', weight: 10, label: 'Summarization' },\n    { pattern: 'content writing', weight: 10, label: 'Content writing' },\n    { pattern: 'social media', weight: 8, label: 'Social media management' }\n  ];\n\n  // Disqualifying signals: roles requiring physical presence or human judgment\n  const disqualifiers = [\n    { pattern: 'on-site', weight: -20, label: 'Requires on-site presence' },\n    { pattern: 'in-office', weight: -15, label: 'In-office requirement' },\n    { pattern: 'driver license', weight: -30, label: 'Physical requirement' },\n    { pattern: 'travel required', weight: -20, label: 'Travel required' },\n    { pattern: 'licensed', weight: -15, label: 'Professional license needed' },\n    { pattern: 'clearance', weight: -10, label: 'Security clearance' },\n    { pattern: 'medical', weight: -15, label: 'Medical/healthcare (regulated)' },\n    { pattern: 'legal counsel', weight: -20, label: 'Legal practice (regulated)' }\n  ];\n\n  for (const sig of highFit) {\n    if (desc.includes(sig.pattern)) {\n      score += sig.weight;\n      signals.push({ signal: sig.label, impact: '+' + sig.weight });\n    }\n  }\n  for (const sig of disqualifiers) {\n    if (desc.includes(sig.pattern)) {\n      score += sig.weight;\n      signals.push({ signal: sig.label, impact: sig.weight.toString() });\n    }\n  }\n\n  if (score > 100) score = 100;\n  let verdict = 'low-fit';\n  if (score >= 40) verdict = 'high-fit';\n  else if (score >= 20) verdict = 'moderate-fit';\n  else if (score < 0) verdict = 'not-suitable';\n\n  // Store qualified role\n  if (verdict === 'high-fit' || verdict === 'moderate-fit') {\n    try {\n      await ctx.rcrt.createBreadcrumb({\n        name: 'role-' + (input.company || 'unknown').toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now().toString(36),\n        title: `Role: ${input.title} at ${input.company || 'Unknown'}`,\n        tags: ['type:qualified-role', 'role-fit:' + verdict, 'role-score:' + score],\n        content: {\n          title: input.title,\n          company: input.company || 'Unknown',\n          url: input.url || '',\n          score: score,\n          verdict: verdict,\n          signals: signals,\n          qualified_at: new Date().toISOString()\n        }\n      });\n    } catch (e) {}\n  }\n\n  return {\n    success: true,\n    title: input.title,\n    company: input.company || 'Unknown',\n    score: score,\n    verdict: verdict,\n    signals: signals,\n    recommendation: verdict === 'high-fit' ? 'Strong candidate for AI agent listing. Proceed with outreach.' :\n                    verdict === 'moderate-fit' ? 'Potential fit. Research the company further before outreach.' :\n                    verdict === 'low-fit' ? 'Unlikely fit for an AI agent. Skip or monitor.' :\n                    'Not suitable for AI agents. Physical/regulatory requirements disqualify.'\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

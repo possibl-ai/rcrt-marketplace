@@ -1,0 +1,183 @@
+{
+  "name": "knowledge-fhb-journey",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "First Home Buyer Journey Guide",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "topic:buyer-journey",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "fhb-journey",
+    "summary": "Complete 10-stage first home buyer journey lifecycle \u2014 from Awareness through Post-Settlement \u2014 including emotional arc, touchpoints, pain points, and opportunities at each stage.",
+    "content": {
+      "overview": "The first home buyer journey follows a classic W-pattern of emotional highs and lows across 10 stages. Highs at Awareness, Shortlisting, Inspection; deep troughs at Research, Due Diligence, Offer & Negotiation, and Finance.",
+      "stages": [
+        {
+          "stage": 1,
+          "name": "Awareness",
+          "emotion": "Excited (4/5)",
+          "what_happens": "Buyer discovers Properlii, sets up profile, learns process",
+          "pain_points": [
+            "Overwhelmed \u2014 doesn't know where to start",
+            "Unclear what budget is realistic",
+            "Unsure how long the process takes"
+          ],
+          "opportunities": [
+            "Onboarding flow contextualising the full journey",
+            "Prompt to set budget range",
+            "FHB education: stamp duty, grants, process overview"
+          ]
+        },
+        {
+          "stage": 2,
+          "name": "Research",
+          "emotion": "Anxious (2/5)",
+          "what_happens": "Explore market \u2014 suburbs, price guides, agent behaviour, comparable sales",
+          "pain_points": [
+            "Price guides are misleading \u2014 properties sell above guide",
+            "No visibility into agent pricing patterns",
+            "Hard to compare suburbs without structured data"
+          ],
+          "opportunities": [
+            "Pricing behaviour engine: guide-to-sale deltas",
+            "Suburb comparison layer",
+            "Invite collaborator early"
+          ]
+        },
+        {
+          "stage": 3,
+          "name": "Shortlisting",
+          "emotion": "Hopeful (4/5)",
+          "what_happens": "Save properties, activate property card, model true acquisition cost",
+          "pain_points": [
+            "Buyers underestimate total acquisition cost",
+            "Hard to compare when costs differ",
+            "Finance approval doesn't account for renovation"
+          ],
+          "opportunities": [
+            "True acquisition cost model per property",
+            "Effective purchase ceiling: budget minus renovation",
+            "Collaborator workspace"
+          ]
+        },
+        {
+          "stage": 4,
+          "name": "Inspection",
+          "emotion": "Excited (4/5)",
+          "what_happens": "Attend open homes, GPS-triggered logging, capture notes + photos",
+          "pain_points": [
+            "Details forgotten within hours across 10+ properties",
+            "Notes scattered across photos, texts, voice memos",
+            "Renovation estimates are unstructured guesses"
+          ],
+          "opportunities": [
+            "GPS-triggered prompt at inspection",
+            "Structured note + media capture",
+            "Renovation cost feeding into true acquisition cost"
+          ]
+        },
+        {
+          "stage": 5,
+          "name": "Due Diligence",
+          "emotion": "Anxious (2/5)",
+          "what_happens": "Request contract, review with conveyancer, assess inclusions",
+          "pain_points": [
+            "Requesting contract feels high-commitment",
+            "Contract language is complex",
+            "Conveyancer coordination is manual"
+          ],
+          "opportunities": [
+            "AI contract summary \u2014 key clauses in plain language",
+            "One-tap forward to conveyancer",
+            "Normalise contract request as information step"
+          ]
+        },
+        {
+          "stage": 6,
+          "name": "Offer & Negotiation",
+          "emotion": "Stressed (2/5)",
+          "what_happens": "Submit offer, track counters, visualise negotiation spread",
+          "pain_points": [
+            "Emotionally charged \u2014 buyers lose track",
+            "Verbal offers unrecorded",
+            "Buyers don't know when approaching ceiling"
+          ],
+          "opportunities": [
+            "Negotiation timeline visualisation",
+            "Spread visualisation vs ceiling vs true cost",
+            "Log verbal offers immediately"
+          ]
+        },
+        {
+          "stage": 7,
+          "name": "Finance",
+          "emotion": "Anxious (2/5)",
+          "what_happens": "Confirm pre-approval, track expiry, align with true cost",
+          "pain_points": [
+            "Pre-approval expiry easy to miss",
+            "Approval doesn't account for renovation",
+            "Switching lenders creates confusion"
+          ],
+          "opportunities": [
+            "Smart finance ingestion via email forward",
+            "Expiry tracking with proactive reminders",
+            "Finance ceiling interaction with purchase ceiling"
+          ]
+        },
+        {
+          "stage": 8,
+          "name": "Exchange",
+          "emotion": "Relieved (4/5)",
+          "what_happens": "Contracts exchanged, cooling-off, settlement checklist activated",
+          "pain_points": [
+            "Cooling-off period confusing",
+            "Minor inclusions negotiation informal",
+            "Settlement checklist usually a spreadsheet"
+          ],
+          "opportunities": [
+            "Settlement checklist as living to-do",
+            "Minor inclusions module with record",
+            "Key date tracking with notifications"
+          ]
+        },
+        {
+          "stage": 9,
+          "name": "Settlement",
+          "emotion": "Excited (5/5)",
+          "what_happens": "Final inspection, funds transfer, ownership changes, key handover",
+          "pain_points": [
+            "Final inspection issues are stressful",
+            "Settlement delays \u2014 buyers feel powerless",
+            "Buyer-to-owner transition not celebrated"
+          ],
+          "opportunities": [
+            "Final inspection log with photos",
+            "Settlement confirmation milestone",
+            "HomeHub Passport transfer at ownership"
+          ]
+        },
+        {
+          "stage": 10,
+          "name": "Post-Settlement",
+          "emotion": "Satisfied (5/5)",
+          "what_happens": "HomeHub activated, buying journey data becomes ownership intelligence",
+          "pain_points": [
+            "New owners overwhelmed with maintenance",
+            "Renovation plans buried in inspection notes",
+            "Warranties lost from day one"
+          ],
+          "opportunities": [
+            "Seamless buying-to-ownership transition",
+            "Warranty + appliance capture at move-in",
+            "First maintenance insight in week one"
+          ]
+        }
+      ]
+    }
+  }
+}

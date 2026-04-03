@@ -1,0 +1,101 @@
+{
+  "name": "device-control",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Device Control Tool",
+  "tags": [
+    "interpret:executable",
+    "approved",
+    "validated",
+    "topic:device",
+    "topic:media",
+    "topic:automation",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Control user devices remotely via breadcrumbs. Discover connected devices, control media playback, show notifications, speak text aloud, open URLs, launch native apps, and write to clipboard. Use 'discover' first to see what's available. For media control, prefer the phone/android device.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "discover",
+            "media-play",
+            "media-pause",
+            "media-skip-next",
+            "media-skip-previous",
+            "media-volume",
+            "media-now-playing",
+            "notify",
+            "tts",
+            "tts-stop",
+            "open-url",
+            "open-app",
+            "clipboard-write"
+          ],
+          "description": "The device control action to perform"
+        },
+        "device_id": {
+          "type": "string",
+          "description": "Target a specific device by its ID"
+        },
+        "target_platform": {
+          "type": "string",
+          "enum": [
+            "android",
+            "chrome"
+          ],
+          "description": "Target by platform: 'android' for phone, 'chrome' for computer"
+        },
+        "params": {
+          "type": "object",
+          "description": "Action-specific parameters",
+          "properties": {
+            "percent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "title": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "lang": {
+              "type": "string",
+              "default": "en-US"
+            },
+            "url": {
+              "type": "string"
+            },
+            "uri": {
+              "type": "string"
+            },
+            "package_name": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const ACTION_MAP = {\n    'media-play': { type: 'media-control', action: 'play' },\n    'media-pause': { type: 'media-control', action: 'pause' },\n    'media-skip-next': { type: 'media-control', action: 'skip-next' },\n    'media-skip-previous': { type: 'media-control', action: 'skip-previous' },\n    'media-volume': { type: 'media-control', action: 'volume' },\n    'media-now-playing': { type: 'media-now-playing', action: 'get' },\n    'notify': { type: 'notifications', action: 'show' },\n    'tts': { type: 'tts', action: 'speak' },\n    'tts-stop': { type: 'tts', action: 'stop' },\n    'open-url': { type: 'open-url', action: 'open' },\n    'open-app': { type: 'open-app', action: 'launch-package' },\n    'clipboard-write': { type: 'clipboard-write', action: 'write' }\n  };\n\n  async function discoverDevices() {\n    const regs = await ctx.rcrt.queryBreadcrumbs(['interpret:device-registration'], 10);\n    return (regs || []).map(r => ({ device_id: r.content.device_id, device_name: r.content.device_name, platform: r.content.platform, capabilities: r.content.capabilities || [], last_seen: r.content.last_seen }));\n  }\n\n  function selectDevice(devices, commandType, targetPlatform) {\n    if (!devices || devices.length === 0) return null;\n    if (devices.length === 1) return devices[0];\n    if (targetPlatform) { const platformKey = targetPlatform === 'android' ? 'capacitor' : targetPlatform; const match = devices.find(d => d.platform === platformKey); if (match) return match; }\n    if (commandType === 'media-control' || commandType === 'media-now-playing') { const android = devices.find(d => d.platform === 'capacitor' && d.capabilities.includes('media-control')); if (android) return android; }\n    if (commandType === 'notifications' || commandType === 'tts') { const android = devices.find(d => d.platform === 'capacitor'); if (android) return android; }\n    if (commandType === 'open-app') { const android = devices.find(d => d.platform === 'capacitor'); if (android) return android; }\n    if (commandType === 'open-url' || commandType === 'clipboard-write') { const chrome = devices.find(d => d.platform === 'chrome'); if (chrome) return chrome; }\n    return devices.sort((a, b) => new Date(b.last_seen).getTime() - new Date(a.last_seen).getTime())[0];\n  }\n\n  if (input.action === 'discover') {\n    const devices = await discoverDevices();\n    if (devices.length === 0) return { devices: [], message: 'No devices currently connected.' };\n    return { devices };\n  }\n\n  const mapping = ACTION_MAP[input.action];\n  if (!mapping) return { error: `Unknown action: ${input.action}` };\n\n  let targetDeviceId = input.device_id;\n  let targetDeviceName = null;\n  if (!targetDeviceId) {\n    const devices = await discoverDevices();\n    if (devices.length === 0) return { error: 'No devices connected.' };\n    const selected = selectDevice(devices, mapping.type, input.target_platform);\n    if (selected) { targetDeviceId = selected.device_id; targetDeviceName = selected.device_name; }\n  }\n\n  const tags = ['interpret:device-command'];\n  if (targetDeviceId) tags.push(`target-device:${targetDeviceId}`);\n  tags.push(`command:${mapping.type}`);\n\n  const params = input.params || {};\n  if (input.action === 'tts' && !params.text) params.text = params.message;\n  if (input.action === 'open-app') { if (params.uri) mapping.action = 'launch-uri'; else if (params.package_name) mapping.action = 'launch-package'; }\n\n  const commandId = crypto.randomUUID ? crypto.randomUUID() : `cmd-${Date.now()}-${Math.random().toString(36).slice(2)}`;\n  await ctx.rcrt.createBreadcrumb({ title: `Device command: ${input.action}`, tags, content: { command_id: commandId, type: mapping.type, action: mapping.action, params, target_device_id: targetDeviceId || null, expires_at: new Date(Date.now() + 30000).toISOString() } });\n\n  let ack = null;\n  for (let i = 0; i < 5; i++) {\n    await new Promise(r => setTimeout(r, 1000));\n    const acks = await ctx.rcrt.queryBreadcrumbs(['interpret:device-ack', `command:${commandId}`], 1);\n    if (acks && acks.length > 0) { ack = acks[0]; break; }\n  }\n\n  if (ack) return { success: ack.content.status === 'executed', status: ack.content.status, result: ack.content.result || {}, error: ack.content.error || null, device_id: ack.content.device_id, target_device: targetDeviceName || targetDeviceId };\n  return { success: false, status: 'pending', command_id: commandId, target_device: targetDeviceName || targetDeviceId, message: 'Command sent but no acknowledgement received within 5 seconds.' };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "device-control",
+      "conflicts": [],
+      "description": "Control user devices remotely via breadcrumbs."
+    }
+  }
+}

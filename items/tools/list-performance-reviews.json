@@ -1,0 +1,47 @@
+{
+  "name": "list-performance-reviews",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "List Performance Reviews Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "List performance reviews, optionally filtered by member or reviewer.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string"
+        },
+        "reviewer_id": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50
+        }
+      },
+      "required": []
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('select', '*,member:profiles(id,name,role,avatar_url)');\n  params.set('order', 'created_at.desc');\n  params.set('limit', String(input.limit || 50));\n  if (input.member_id) params.set('member_id', `eq.${input.member_id}`);\n  if (input.reviewer_id) params.set('reviewer_id', `eq.${input.reviewer_id}`);\n  const res = await fetch(`${base}/performance_reviews?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const reviews = await res.json();\n  return { count: reviews.length, reviews };\n}",
+      "after": null
+    }
+  }
+}

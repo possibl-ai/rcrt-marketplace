@@ -1,0 +1,63 @@
+{
+  "name": "RCRT Platform API",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "RCRT Platform API Service",
+  "tags": [
+    "interpret:service-def",
+    "service:rcrt-api",
+    "auth-type:internal",
+    "bootstrap"
+  ],
+  "content": {
+    "service_id": "rcrt-api",
+    "description": "The RCRT platform API - enables agents to create breadcrumbs, tools, agents, and orchestrate workflows. This is the foundation for emergent agent behavior. Access via ctx.rcrt in tool code.",
+    "auth_type": "internal",
+    "base_url": "${RCRT_API_URL}",
+    "optional_auth": true,
+    "provides": [
+      {
+        "name": "rcrt-breadcrumbs",
+        "description": "Create, query, update, and delete breadcrumbs",
+        "base_url": "/v1/breadcrumbs"
+      },
+      {
+        "name": "rcrt-tools",
+        "description": "Create tools from specs, list and resolve available tools",
+        "base_url": "/v1/tools"
+      },
+      {
+        "name": "rcrt-agents",
+        "description": "Create agents from specs, list, and invoke agents",
+        "base_url": "/v1/agents"
+      },
+      {
+        "name": "rcrt-services",
+        "description": "Discover available services and their connection status",
+        "base_url": "/v1/services"
+      },
+      {
+        "name": "rcrt-knowledge",
+        "description": "Semantic search over knowledge breadcrumbs",
+        "base_url": "/v1/knowledge"
+      }
+    ],
+    "tool_access": {
+      "description": "Tools have built-in access to the RCRT API via ctx.rcrt",
+      "helper_methods": [
+        "ctx.rcrt.fetch(path, options) - Raw fetch with auth pre-configured",
+        "ctx.rcrt.createBreadcrumb({title, tags, content}) - Create any breadcrumb",
+        "ctx.rcrt.queryBreadcrumbs(tags, limit) - Find breadcrumbs by tags",
+        "ctx.rcrt.discoverServices() - Get available services list"
+      ],
+      "example": "const result = await ctx.rcrt.createBreadcrumb({ title: 'Pattern Learned', tags: ['interpret:knowledge', 'topic:email'], content: { pattern: 'Use subject line for urgency' } });"
+    },
+    "emergent_patterns": {
+      "self_improvement": "Agent creates better tool versions based on outcomes, stores learnings",
+      "knowledge_accumulation": "Agents store patterns as knowledge breadcrumbs for future use",
+      "specialist_spawning": "Complex tasks spawn specialist agents for sub-tasks",
+      "dynamic_capabilities": "Agents create new tools when needed capabilities don't exist"
+    }
+  }
+}

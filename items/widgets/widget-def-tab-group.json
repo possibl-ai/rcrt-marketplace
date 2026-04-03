@@ -1,0 +1,49 @@
+{
+  "name": "widget-def-tab-group",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "TabGroup Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:TabGroup",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "TabGroup",
+    "description": "Tabbed container that organizes multiple widget groups into switchable tabs.",
+    "defaults": {},
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "widgets": {
+                "type": "array",
+                "description": "Array of widget configs (same format as page-layout row widgets)"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "widgets"
+            ]
+          }
+        }
+      },
+      "required": [
+        "tabs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "name": "content-understand",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Content Understand Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "uses-service:google-ai",
+    "approved"
+  ],
+  "content": {
+    "description": "Understand any content \u2014 image, audio, video, or text. Send content bytes and get back a natural-language description, summary, or answer to a prompt. Use for file analysis or any 'what is this?' question about uploaded content.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "content_base64": {
+          "type": "string",
+          "description": "Base64-encoded content bytes (required unless content_url is provided)"
+        },
+        "content_type": {
+          "type": "string",
+          "enum": [
+            "image",
+            "audio",
+            "video",
+            "text"
+          ],
+          "description": "The modality of the content"
+        },
+        "content_url": {
+          "type": "string",
+          "description": "URL to content (alternative to base64)"
+        },
+        "mime_type": {
+          "type": "string",
+          "description": "MIME type of the content"
+        },
+        "prompt": {
+          "type": "string",
+          "description": "What to do with the content (e.g. 'Describe this image', 'Summarize this document', 'Extract the participant list from this CSV')"
+        },
+        "file_id": {
+          "type": "string",
+          "description": "RCRT file breadcrumb ID \u2014 the tool will fetch content from the file service"
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    "meta": {
+      "segment": "content-understand",
+      "conflicts": [],
+      "description": "Understand uploaded content using multimodal AI."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  try {\n    let contentBase64 = input.content_base64;\n    let mimeType = input.mime_type || 'application/octet-stream';\n\n    if (input.file_id && !contentBase64) {\n      const fileResp = await ctx.rcrt.fetch(`/v1/files/${input.file_id}/content`);\n      if (!fileResp.ok) throw new Error(`Failed to fetch file: ${fileResp.status}`);\n      const contentType = fileResp.headers.get('content-type');\n      if (contentType) mimeType = contentType;\n      const buf = await fileResp.arrayBuffer();\n      const bytes = new Uint8Array(buf);\n      let binary = '';\n      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);\n      contentBase64 = btoa(binary);\n    }\n\n    if (input.content_url && !contentBase64) {\n      const urlResp = await fetch(input.content_url);\n      if (!urlResp.ok) throw new Error(`Failed to fetch URL: ${urlResp.status}`);\n      const contentType = urlResp.headers.get('content-type');\n      if (contentType) mimeType = contentType;\n      const buf = await urlResp.arrayBuffer();\n      const bytes = new Uint8Array(buf);\n      let binary = '';\n      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);\n      contentBase64 = btoa(binary);\n    }\n\n    if (!contentBase64) {\n      return { error: 'No content provided. Supply content_base64, content_url, or file_id.' };\n    }\n\n    const gcpService = ctx.services?.['google-ai'];\n    if (!gcpService) {\n      return { summary: 'Content understanding service not configured. File received but cannot be analyzed without Google Cloud AI service.', prompt: input.prompt };\n    }\n\n    const payload = {\n      contents: [{\n        parts: [\n          { text: input.prompt || 'Describe this content.' },\n          { inline_data: { mime_type: mimeType, data: contentBase64 } }\n        ]\n      }]\n    };\n\n    const apiUrl = gcpService.base_url || `https://${gcpService.location || 'us-central1'}-aiplatform.googleapis.com`;\n    const model = 'gemini-2.0-flash';\n    const endpoint = `${apiUrl}/v1/projects/${gcpService.project_id}/locations/${gcpService.location || 'us-central1'}/publishers/google/models/${model}:generateContent`;\n\n    const resp = await fetch(endpoint, {\n      method: 'POST',\n      headers: { 'Authorization': `Bearer ${gcpService.access_token || gcpService.api_key}`, 'Content-Type': 'application/json' },\n      body: JSON.stringify(payload)\n    });\n\n    if (!resp.ok) {\n      const errText = await resp.text();\n      throw new Error(`AI service error ${resp.status}: ${errText}`);\n    }\n\n    const result = await resp.json();\n    const text = result.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';\n\n    return { summary: text, content_type: input.content_type || 'unknown', prompt: input.prompt };\n  } catch (err) {\n    return { error: err.message };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 60000,
+      "memory_mb": 256
+    }
+  }
+}

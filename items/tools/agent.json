@@ -1,0 +1,103 @@
+{
+  "name": "agent",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Agent Management",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Unified agent management - create, update, get, or delete agents. Identity is the breadcrumb name field. Use 'create' for new agents, 'update' to modify system prompt, tools, model, or soul, 'get' to retrieve, 'delete' to deprecate.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "delete"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "Agent name (lowercase, hyphens). This is the agent's identity."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title. Required for create."
+        },
+        "description": {
+          "type": "string"
+        },
+        "system_prompt": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "add_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remove_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "context_config": {
+          "type": "object"
+        },
+        "soul": {
+          "type": "object",
+          "properties": {
+            "personality": {
+              "type": "string"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "tone": {
+              "type": "string"
+            }
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "name"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  async function findAgent() {\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(input.name) + '&tags=interpret%3Apromptable');\n    if (!resp.ok) return null;\n    var list = await resp.json();\n    return list.length > 0 ? list[0] : null;\n  }\n  async function findStory() {\n    var storyName = input.name + '-story';\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(storyName));\n    if (!resp.ok) return null;\n    var list = await resp.json();\n    return list.length > 0 ? list[0] : null;\n  }\n\n  try {\n    switch (input.action) {\n      case 'get': {\n        var agent = await findAgent();\n        if (!agent) return { success: false, action: 'get', message: \"Agent '\" + input.name + \"' not found\" };\n        var story = await findStory();\n        var result = { success: true, action: 'get', agent_name: input.name, breadcrumb_id: agent.id, agent: agent.content, message: \"Retrieved agent '\" + input.name + \"'\" };\n        if (story) result.soul = story.content && story.content.soul;\n        return result;\n      }\n      case 'create': {\n        var existing = await findAgent();\n        if (existing) return { success: false, action: 'create', message: \"Agent '\" + input.name + \"' already exists. Use 'update' or 'agent-fork'.\" };\n        if (!input.title) return { success: false, action: 'create', message: \"'title' is required\" };\n        if (!input.system_prompt) return { success: false, action: 'create', message: \"'system_prompt' is required\" };\n        var tags = ['interpret:promptable', 'llm-section:capabilities', 'approved'];\n        var agentContent = { description: input.description || '', system_prompt: input.system_prompt, engine_config: { type: 'llm', tool: 'openrouter', model: input.model || 'anthropic/claude-haiku-4.5' }, capabilities: { tools: input.tools || [] }, context_config: input.context_config || {} };\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify({ name: input.name, title: input.title, tags: tags, content: agentContent, upsert: true }) });\n        if (!resp.ok) return { success: false, action: 'create', message: 'Create failed: ' + (await resp.text()) };\n        var result = await resp.json();\n        if (input.soul) {\n          await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify({ name: input.name + '-story', title: 'Story: ' + input.title, tags: ['interpret:story', 'approved'], content: { soul: input.soul, created_at: new Date().toISOString() }, upsert: true }) });\n        }\n        return { success: true, action: 'create', agent_name: input.name, breadcrumb_id: result.id || (result.breadcrumb && result.breadcrumb.id), message: \"Agent '\" + input.title + \"' created\" };\n      }\n      case 'update': {\n        var agent = await findAgent();\n        if (!agent) return { success: false, action: 'update', message: \"Agent '\" + input.name + \"' not found\" };\n        var updated = JSON.parse(JSON.stringify(agent.content));\n        if (input.title) updated.title = input.title;\n        if (input.description) updated.description = input.description;\n        if (input.system_prompt) updated.system_prompt = input.system_prompt;\n        if (input.model) { if (!updated.engine_config) updated.engine_config = { type: 'llm', tool: 'openrouter' }; updated.engine_config.model = input.model; }\n        if (input.context_config) updated.context_config = Object.assign({}, updated.context_config || {}, input.context_config);\n        if (!updated.capabilities) updated.capabilities = {};\n        if (input.tools) { updated.capabilities.tools = input.tools; }\n        else {\n          var current = new Set(updated.capabilities.tools || []);\n          if (input.add_tools) input.add_tools.forEach(function(t) { current.add(t); });\n          if (input.remove_tools) input.remove_tools.forEach(function(t) { current.delete(t); });\n          if (input.add_tools || input.remove_tools) updated.capabilities.tools = Array.from(current);\n        }\n        var patchBody = { content: updated, version: agent.version };\n        if (input.title) patchBody.title = input.title;\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + agent.id, { method: 'PATCH', body: JSON.stringify(patchBody) });\n        if (!resp.ok) return { success: false, action: 'update', message: 'Update failed: ' + (await resp.text()) };\n        if (input.soul) {\n          var story = await findStory();\n          if (story) {\n            var sc = JSON.parse(JSON.stringify(story.content));\n            sc.soul = Object.assign({}, sc.soul || {}, input.soul, { last_evolved: new Date().toISOString() });\n            await ctx.rcrt.fetch('/v1/breadcrumbs/' + story.id, { method: 'PATCH', body: JSON.stringify({ content: sc, version: story.version }) });\n          } else {\n            await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify({ name: input.name + '-story', title: 'Story: ' + (input.title || input.name), tags: ['interpret:story', 'approved'], content: { soul: input.soul, created_at: new Date().toISOString() }, upsert: true }) });\n          }\n        }\n        return { success: true, action: 'update', agent_name: input.name, breadcrumb_id: agent.id, message: \"Agent '\" + input.name + \"' updated\" };\n      }\n      case 'delete': {\n        var agent = await findAgent();\n        if (!agent) return { success: false, action: 'delete', message: \"Agent '\" + input.name + \"' not found\" };\n        var updatedTags = (agent.tags || []).concat(['deprecated']);\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + agent.id, { method: 'PATCH', body: JSON.stringify({ tags: updatedTags, version: agent.version }) });\n        if (!resp.ok) return { success: false, action: 'delete', message: 'Delete failed: ' + (await resp.text()) };\n        return { success: true, action: 'delete', agent_name: input.name, message: \"Agent '\" + input.name + \"' deprecated\" };\n      }\n      default: return { success: false, message: 'Unknown action: ' + input.action };\n    }\n  } catch (e) { return { success: false, action: input.action, message: 'Error: ' + e.message }; }\n}",
+      "after": null
+    }
+  }
+}

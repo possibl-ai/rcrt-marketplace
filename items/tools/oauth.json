@@ -1,0 +1,29 @@
+{
+  "name": "oauth",
+  "parent_names": [
+    "fetch"
+  ],
+  "title": "OAuth Auth Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Injects OAuth 2.0 bearer token from resolved service grants. Reads access_token from ctx.services.",
+    "meta": {
+      "segment": "oauth",
+      "domain": "web",
+      "conflicts": [
+        "apikey",
+        "bearer"
+      ],
+      "description": "OAuth 2.0 bearer token injection from service grants."
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const serviceName = ctx.config.service_name;\n  let token;\n  if (ctx.services && serviceName && ctx.services[serviceName]) {\n    token = ctx.services[serviceName].access_token;\n  }\n  if (token) {\n    ctx.options.headers['Authorization'] = 'Bearer ' + token;\n    ctx.log.push({ segment: 'oauth', phase: 'before', injected: true });\n  } else {\n    ctx.log.push({ segment: 'oauth', phase: 'before', injected: false, reason: 'no access token' });\n  }\n  return ctx;\n}",
+      "execute": null,
+      "after": null
+    }
+  }
+}

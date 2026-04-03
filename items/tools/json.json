@@ -1,0 +1,26 @@
+{
+  "name": "json",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "JSON Parse Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Parses JSON strings into objects. Applied as an after hook to transform string responses.",
+    "meta": {
+      "segment": "json",
+      "domain": "data",
+      "conflicts": [],
+      "description": "Parse JSON string responses into objects."
+    },
+    "hooks": {
+      "before": null,
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (typeof data === 'string') {\n    try {\n      return JSON.parse(data);\n    } catch (e) {\n      ctx.log.push({ segment: 'json', phase: 'after', error: 'parse failed', input_length: data.length });\n      return data;\n    }\n  }\n  if (data && typeof data.text === 'string') {\n    try {\n      return JSON.parse(data.text);\n    } catch (e) {\n      return data;\n    }\n  }\n  return data;\n}"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "card-form",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Form Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Renders a dynamic form from a fields definition. Produces a render tree that the Form registered component handles for interactivity.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "validation": {
+          "type": "string"
+        },
+        "validation_errors": {
+          "type": "array"
+        },
+        "context": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array"
+        },
+        "submit_label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fields"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var inner = [];\n  if (input.title) inner.push({ type: 'heading', value: input.title, level: 3 });\n  if (input.validation) {\n    inner.push({ type: 'alert', variant: 'error', title: 'Validation', description: String(input.validation) });\n  }\n  if (input.validation_errors && input.validation_errors.length) {\n    for (var vi = 0; vi < input.validation_errors.length; vi++) {\n      var err = input.validation_errors[vi];\n      var msg = typeof err === 'string' ? err : (err && err.message ? err.message : String(err));\n      inner.push({ type: 'alert', variant: 'error', description: msg });\n    }\n  }\n  if (input.context) inner.push({ type: 'text', value: input.context, variant: 'lead' });\n  var fieldRows = [];\n  var fields = input.fields || [];\n  for (var i = 0; i < fields.length; i++) {\n    var f = fields[i];\n    var labelText = f.label + (f.required ? ' *' : '');\n    fieldRows.push({\n      type: 'col',\n      gap: '1',\n      children: [\n        { type: 'text', value: labelText, variant: 'label' },\n        { type: 'text', value: '[' + f.type + ' input]', variant: 'muted' }\n      ]\n    });\n  }\n  inner.push({ type: 'col', gap: '3', children: fieldRows });\n  inner.push({ type: 'spacer', size: '2' });\n  inner.push({ type: 'button', label: input.submit_label || 'Submit', variant: 'primary' });\n  return { type: 'card', children: [{ type: 'col', gap: '4', children: inner }] };\n}",
+      "after": null
+    },
+    "widget_type": "Form"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "weather-fetch",
+  "parent_names": [
+    "openweathermap"
+  ],
+  "title": "Fetch Weather",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {}
+}

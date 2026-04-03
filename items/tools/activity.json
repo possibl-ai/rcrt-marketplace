@@ -1,0 +1,71 @@
+{
+  "name": "activity",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Activity Tool",
+  "tags": [
+    "interpret:executable",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Push a notification to the user's Activity feed. Use this to proactively notify the user about calendar reminders, email summaries, goal updates, or other important information.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "The notification content. Be concise but informative."
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional short title for the notification."
+        },
+        "urgency": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "description": "Priority level: high=immediate, medium=review soon, low=informational"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "calendar-reminder",
+            "email-digest",
+            "goal-reminder",
+            "briefing",
+            "proactive"
+          ],
+          "description": "What triggered this notification."
+        }
+      },
+      "required": [
+        "message",
+        "urgency",
+        "source"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 32
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.message) throw new Error('message is required');\n  if (!input.urgency) throw new Error('urgency is required');\n  if (!input.source) throw new Error('source is required');\n\n  const tags = ['intent:proactive', `urgency:${input.urgency}`, input.source, `agent:${ctx.agent_id || 'pa-monitor'}`];\n  if (ctx.user_id) tags.push(`user:${ctx.user_id}`);\n  if (ctx.session_tag) {\n    const sessionTag = ctx.session_tag.startsWith('session:') ? ctx.session_tag : `session:${ctx.session_tag}`;\n    tags.push(sessionTag);\n  } else if (ctx.session_id) {\n    tags.push(`session:${ctx.session_id}`);\n  }\n\n  let title = input.title;\n  if (!title) {\n    const firstLine = input.message.split('\\n')[0];\n    title = firstLine.length > 50 ? firstLine.slice(0, 50) + '...' : firstLine;\n  }\n\n  const activityBreadcrumb = {\n    title: title,\n    tags: tags,\n    content: { content: input.message, urgency: input.urgency, source: input.source, created_at: new Date().toISOString() },\n    created_by: { type: 'agent', id: ctx.agent_id || 'pa-monitor' }\n  };\n\n  const response = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(activityBreadcrumb) });\n  if (!response.ok) { const error = await response.text(); throw new Error(`Failed to create activity notification: ${error}`); }\n  const result = await response.json();\n\n  return { success: true, activity_id: result.breadcrumb?.id || result.id, title: title, urgency: input.urgency, source: input.source, message: 'Activity notification sent to user\\'s feed.' };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "activity",
+      "conflicts": [],
+      "description": "Push a notification to the user's Activity feed."
+    }
+  }
+}

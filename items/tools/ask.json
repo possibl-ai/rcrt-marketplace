@@ -1,0 +1,100 @@
+{
+  "name": "ask",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Ask Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Present structured questions to the user as an interactive form rendered inline in the conversation. Supports text, textarea, choice, multi-select, yes-no, range, number, and date inputs. ALWAYS prefer this over asking multiple questions in prose.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "description": "Brief explanation of why these questions are being asked"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "textarea",
+                  "choice",
+                  "multi-select",
+                  "yes-no",
+                  "range",
+                  "number",
+                  "date"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "placeholder": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "type"
+            ]
+          }
+        }
+      },
+      "required": [
+        "context",
+        "questions"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 16
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.questions || input.questions.length === 0) throw new Error('At least one question is required');\n  for (const q of input.questions) {\n    if (!q.id || !q.label || !q.type) throw new Error(`Question missing required fields: ${JSON.stringify(q)}`);\n    if ((q.type === 'choice' || q.type === 'multi-select') && (!q.options || q.options.length === 0)) throw new Error(`Question '${q.id}' needs options`);\n    if (q.type === 'range' && (q.min == null || q.max == null)) throw new Error(`Question '${q.id}' needs min/max`);\n  }\n\n  const tags = ['interpret:observation', 'artifact:question-form', 'interpret:renderable', 'llm-section:conversation'];\n  if (ctx.session_tag) tags.push(`session:${ctx.session_tag}`);\n\n  const breadcrumb = {\n    title: `Questions: ${input.context.substring(0, 80)}${input.context.length > 80 ? '...' : ''}`,\n    tags: tags,\n    content: { context: input.context, questions: input.questions, status: 'pending', asked_by: ctx.agent_id || 'loop-chat', asked_at: new Date().toISOString() }\n  };\n\n  const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n  if (!createResponse.ok) throw new Error(`Failed to create question form: ${await createResponse.text()}`);\n  const result = await createResponse.json();\n\n  const questionList = input.questions.map((q, i) => { let desc = `  ${i + 1}. ${q.label} [${q.type}]`; if (q.options) desc += ` (${q.options.join(', ')})`; if (q.type === 'range') desc += ` (${q.min}\u2013${q.max})`; return desc; }).join('\\n');\n\n  return { success: true, form_id: result.id, question_count: input.questions.length, status: 'pending', message: `Interactive question form presented to user: ${input.context}\\n\\nQuestions:\\n${questionList}\\n\\nWaiting for user to submit answers. Do NOT proceed until the user responds.` };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "ask",
+      "conflicts": [],
+      "description": "Present structured questions to the user as an interactive form."
+    }
+  }
+}

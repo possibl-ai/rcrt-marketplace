@@ -1,0 +1,21 @@
+{
+  "name": "layout-split",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Two-Column Split Layout Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "12-column grid with two slots; optional input.ratio as [left, right] weights.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var ratio = input.ratio;\n  var span1 = 6;\n  var span2 = 6;\n  if (ratio && typeof ratio.length === 'number' && ratio.length === 2) {\n    var a = Number(ratio[0]) || 1;\n    var b = Number(ratio[1]) || 1;\n    var sum = a + b;\n    span1 = Math.max(1, Math.round(12 * a / sum));\n    span2 = Math.max(1, 12 - span1);\n  }\n  return {\n    type: 'grid',\n    columns: 12,\n    gap: '4',\n    children: [\n      { type: 'slot', name: input.left_slot || 'left', config: input.left_config || {}, span: span1 },\n      { type: 'slot', name: input.right_slot || 'right', config: input.right_config || {}, span: span2 }\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

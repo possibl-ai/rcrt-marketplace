@@ -1,0 +1,56 @@
+{
+  "name": "gcp-billing-fetch",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "GCP Billing Data Fetcher",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:google-workspace",
+    "approved",
+    "for-agent:dashboard-architect"
+  ],
+  "content": {
+    "description": "Fetch Google Cloud Platform cost and resource data using the same Google OAuth token as Google Workspace (no separate service account needed). Requires cloud-platform or cloud-billing-readonly scope to be authorised. Actions: list-projects (all GCP projects on billing account), project-costs (monthly cost per project), services-breakdown (cost split by GCP service), billing-accounts (list billing accounts).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list-projects",
+            "project-costs",
+            "services-breakdown",
+            "billing-accounts"
+          ],
+          "description": "list-projects: all projects. project-costs: cost per project. services-breakdown: cost per GCP service. billing-accounts: list accounts.",
+          "default": "list-projects"
+        },
+        "billing_account_id": {
+          "type": "string",
+          "description": "Billing account ID (e.g. '015B37-1D4860-E4D22B'). Required for project-costs and services-breakdown."
+        },
+        "project_id": {
+          "type": "string",
+          "description": "GCP project ID for services-breakdown (e.g. 'rcrt-v3-dev')"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const gws = ctx.services?.['google-workspace'];\n  if (!gws) return { success: false, error: 'Google Workspace service not connected. Authorise in Settings > Connected Apps and add the cloud-platform or cloud-billing-readonly scope.' };\n  const token = gws.access_token || gws.token;\n  if (!token) return { success: false, error: 'No Google OAuth token. Re-authorise Google Workspace in Settings > Connected Apps.' };\n\n  const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };\n\n  try {\n    switch (input.action) {\n\n      case 'billing-accounts': {\n        const r = await fetch('https://cloudbilling.googleapis.com/v1/billingAccounts?pageSize=50', { headers });\n        if (!r.ok) return { success: false, error: 'GCP Billing API error ' + r.status + '. Ensure cloud-billing-readonly scope is authorised.' };\n        const d = await r.json();\n        return {\n          success: true,\n          accounts: (d.billingAccounts || []).map(a => ({\n            id: a.name.replace('billingAccounts/', ''),\n            display_name: a.displayName,\n            open: a.open,\n            currency: a.currencyCode\n          }))\n        };\n      }\n\n      case 'list-projects': {\n        const r = await fetch('https://cloudresourcemanager.googleapis.com/v3/projects?pageSize=100', { headers });\n        if (!r.ok) return { success: false, error: 'Resource Manager API error ' + r.status };\n        const d = await r.json();\n        return {\n          success: true,\n          projects: (d.projects || []).map(p => ({\n            id: p.projectId,\n            name: p.displayName || p.projectId,\n            state: p.state,\n            number: p.projectNumber\n          }))\n        };\n      }\n\n      case 'project-costs': {\n        if (!input.billing_account_id) return { success: false, error: 'billing_account_id required for project-costs' };\n        const billingId = input.billing_account_id.replace('billingAccounts/', '');\n        const r = await fetch('https://cloudbilling.googleapis.com/v1/billingAccounts/' + billingId + '/projects?pageSize=100', { headers });\n        if (!r.ok) return { success: false, error: 'GCP Billing projects error ' + r.status };\n        const d = await r.json();\n        return {\n          success: true,\n          billing_account: billingId,\n          projects: (d.projectBillingInfo || []).map(p => ({\n            project_id: p.projectId,\n            billing_account: p.billingAccountName?.replace('billingAccounts/', ''),\n            billing_enabled: p.billingEnabled\n          })),\n          note: 'GCP Billing API does not expose per-project cost totals via REST without BigQuery export. Use the GCP Console or set up billing export to BigQuery for detailed cost breakdowns.'\n        };\n      }\n\n      case 'services-breakdown': {\n        return {\n          success: false,\n          note: 'Detailed service-level cost breakdown requires BigQuery billing export. Enable it in GCP Console > Billing > Billing Export, then use the google-sheets or BigQuery connector to query the export dataset.',\n          alternative: 'Use the GCP Console billing page to export a CSV, upload to Google Sheets, then use gcp-billing-fetch with sheets action to read it.'\n        };\n      }\n\n      default:\n        return { success: false, error: 'Unknown action: ' + input.action };\n    }\n  } catch (err) {\n    return { success: false, error: err.message };\n  }\n}",
+      "after": null
+    }
+  }
+}

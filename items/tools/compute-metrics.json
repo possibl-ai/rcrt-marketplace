@@ -1,0 +1,64 @@
+{
+  "name": "compute-metrics",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Compute Metrics Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Compute a dialectic metric: ACC, AL, RQ, Conv, RS, VS, or CI. Creates a MetricRecord artifact for the audit trail.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "metric_type": {
+          "type": "string",
+          "enum": [
+            "acc",
+            "al",
+            "rq",
+            "conv",
+            "rs",
+            "vs",
+            "ci"
+          ],
+          "description": "Which metric to compute"
+        },
+        "sub_scores": {
+          "type": "object",
+          "description": "Pre-computed sub-scores from the agent's analysis"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Agent's explanation of how this metric was assessed"
+        }
+      },
+      "required": [
+        "metric_type",
+        "sub_scores"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 32
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const metricConfig = {\n    acc: { name: 'Accuracy', phase: 'l0-facts', formula: 'Mean of factuality, precision, temporal validity, context fit, consistency' },\n    al: { name: 'Alignment', phase: 'l1-definitions', formula: 'Mean cosine similarity of bound terms' },\n    rq: { name: 'Reasoning Quality', phase: 'l3-reasoning', formula: 'Weighted mean: validity, robustness, transparency' },\n    conv: { name: 'Convergence', phase: 'l4-dialectic', formula: '1 - normalized_graph_distance' },\n    rs: { name: 'Revelation Score', phase: 'l5-emergence', formula: '0.30*Novelty + 0.30*ExplanatoryGain + 0.20*Simplicity + 0.20*Coherence' },\n    vs: { name: 'Validation Score', phase: 'l6-validation', formula: '0.25*Triangulation + 0.25*CounterexampleResistance + 0.25*PolicyCompliance + 0.25*LogicalIntegrity' },\n    ci: { name: 'Confidence Index', phase: 'l7-synthesis', formula: 'sqrt(RS * VS)' }\n  };\n\n  const config = metricConfig[input.metric_type];\n  if (!config) return { success: false, message: `Unknown metric type: ${input.metric_type}` };\n\n  const subValues = Object.values(input.sub_scores).filter(v => typeof v === 'number');\n  let value;\n  if (input.metric_type === 'rs') value = (input.sub_scores.novelty || 0) * 0.30 + (input.sub_scores.explanatory_gain || 0) * 0.30 + (input.sub_scores.simplicity || 0) * 0.20 + (input.sub_scores.coherence || 0) * 0.20;\n  else if (input.metric_type === 'vs') value = (input.sub_scores.triangulation || 0) * 0.25 + (input.sub_scores.counterexample_resistance || 0) * 0.25 + (input.sub_scores.policy_compliance || 0) * 0.25 + (input.sub_scores.logical_integrity || 0) * 0.25;\n  else if (input.metric_type === 'ci') value = Math.sqrt((input.sub_scores.rs || 0) * (input.sub_scores.vs || 0));\n  else if (input.metric_type === 'conv') value = 1 - (input.sub_scores.normalized_distance || 0.5);\n  else value = subValues.length > 0 ? subValues.reduce((a, b) => a + b, 0) / subValues.length : 0;\n  value = Math.round(value * 100) / 100;\n\n  const tags = ['interpret:observation', 'artifact:metric-record', `metric:${input.metric_type}`, `phase:${config.phase}`, 'llm-section:conversation'];\n  if (ctx.session_tag) tags.push(`session:${ctx.session_tag}`);\n\n  const breadcrumb = { title: `Metric: ${config.name} = ${value} (${Math.round(value * 100)}%)`, tags, content: { metric_type: input.metric_type, metric_name: config.name, value, sub_scores: input.sub_scores, formula: config.formula, notes: input.notes || null, computed_by: ctx.agent_id || 'loop-chat', computed_at: new Date().toISOString() } };\n\n  const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n  if (!createResponse.ok) throw new Error(`Failed to record metric: ${await createResponse.text()}`);\n  const result = await createResponse.json();\n\n  return { success: true, metric_id: result.id, metric_type: input.metric_type, metric_name: config.name, value, percentage: Math.round(value * 100), sub_scores: input.sub_scores, message: `${config.name} (${input.metric_type.toUpperCase()}) = ${Math.round(value * 100)}%` };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "compute-metrics",
+      "conflicts": [],
+      "description": "Compute a dialectic metric for the audit trail."
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "name": "service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Service Management",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Unified service management - create, update, get, delete, or list external API service definitions. Agents can create API-key based services. OAuth services are read-only (require admin setup via dashboard). Use 'list' to discover available services.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "delete",
+            "list"
+          ],
+          "description": "The operation to perform"
+        },
+        "name": {
+          "type": "string",
+          "description": "Service name (lowercase, hyphens). Example: 'weather-api'. Required for all actions except 'list'."
+        },
+        "description": {
+          "type": "string",
+          "description": "What this service provides. Required for create."
+        },
+        "auth_type": {
+          "type": "string",
+          "enum": [
+            "api_key",
+            "none"
+          ],
+          "description": "Authentication type. OAuth services cannot be created by agents. Required for create."
+        },
+        "base_url": {
+          "type": "string",
+          "description": "Base URL for the API. Example: 'https://api.example.com/v1'. Required for create."
+        },
+        "auth_param": {
+          "type": "string",
+          "description": "Name of the auth parameter (query or header). Example: 'key', 'api_key', 'Authorization'."
+        },
+        "auth_location": {
+          "type": "string",
+          "enum": [
+            "query",
+            "header"
+          ],
+          "description": "Where to send the auth parameter."
+        },
+        "credential_fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "secret"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              }
+            }
+          },
+          "description": "Custom credential fields for the dashboard UI. Secret fields get stored in Secret Manager."
+        },
+        "rate_limit": {
+          "type": "object",
+          "properties": {
+            "requests_per_minute": {
+              "type": "number"
+            },
+            "requests_per_day": {
+              "type": "number"
+            }
+          }
+        },
+        "additional_params": {
+          "type": "object",
+          "description": "Static parameters to always include with requests."
+        },
+        "documentation": {
+          "type": "string",
+          "description": "URL to API documentation."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why you're performing this action."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  async function findService(serviceName) {\n    var tags = ['interpret:service-def', 'service:' + serviceName];\n    var existing = await ctx.rcrt.queryBreadcrumbs(tags, 1);\n    return existing.length > 0 ? existing[0] : null;\n  }\n\n  function isOAuthService(service) {\n    return (service && service.content && service.content.auth_type === 'oauth') || (service && service.tags && service.tags.indexOf('auth-type:oauth') !== -1);\n  }\n\n  try {\n    switch (input.action) {\n      case 'list': {\n        var allServices = await ctx.rcrt.discoverServices();\n        var services = allServices.map(function(s) { return { name: s.name, description: s.description, auth_type: s.auth_type, connected: s.connected }; });\n        return { success: true, action: 'list', services: services, total: services.length, connected_count: services.filter(function(s) { return s.connected; }).length, message: 'Found ' + services.length + ' services (' + services.filter(function(s) { return s.connected; }).length + ' connected)' };\n      }\n\n      case 'get': {\n        if (!input.name) return { success: false, action: 'get', message: \"'name' is required\" };\n        var service = await findService(input.name);\n        if (!service) return { success: false, action: 'get', message: \"Service '\" + input.name + \"' not found\" };\n        var serviceContent = JSON.parse(JSON.stringify(service.content));\n        if (isOAuthService(service) && serviceContent.oauth) { delete serviceContent.oauth.client_id_secret_ref; delete serviceContent.oauth.client_secret_secret_ref; }\n        return { success: true, action: 'get', service_id: service.id, service_name: input.name, service: serviceContent, is_oauth: isOAuthService(service), message: \"Retrieved service '\" + input.name + \"'\" };\n      }\n\n      case 'create': {\n        if (!input.name) return { success: false, action: 'create', message: \"'name' is required\" };\n        if (!input.description) return { success: false, action: 'create', message: \"'description' is required\" };\n        if (!input.base_url) return { success: false, action: 'create', message: \"'base_url' is required\" };\n        if (!input.auth_type) return { success: false, action: 'create', message: \"'auth_type' is required (api_key or none)\" };\n        if (input.auth_type === 'oauth') return { success: false, action: 'create', message: 'OAuth services cannot be created by agents. They require admin setup via the dashboard.' };\n        var existing = await findService(input.name);\n        if (existing) return { success: false, action: 'create', message: \"Service '\" + input.name + \"' already exists. Use 'update'.\" };\n\n        var tags = ['interpret:service-def', 'service:' + input.name, 'auth-type:' + input.auth_type, 'approved'];\n        var serviceContent = { service_id: input.name, description: input.description, base_url: input.base_url, auth_type: input.auth_type };\n        if (input.auth_type === 'api_key') { serviceContent.auth_param = input.auth_param || 'key'; serviceContent.auth_location = input.auth_location || 'query'; }\n        if (input.credential_fields) serviceContent.credential_fields = input.credential_fields;\n        if (input.rate_limit) serviceContent.rate_limit = input.rate_limit;\n        if (input.additional_params) serviceContent.additional_params = input.additional_params;\n        if (input.documentation) serviceContent.documentation = input.documentation;\n\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify({ name: input.name + '-service', title: 'Service: ' + input.name, tags: tags, content: serviceContent, upsert: true }) });\n        if (!resp.ok) return { success: false, action: 'create', message: 'Create failed: ' + (await resp.text()) };\n        var result = await resp.json();\n        return { success: true, action: 'create', service_id: result.id || (result.breadcrumb && result.breadcrumb.id), service_name: input.name, message: \"Service '\" + input.name + \"' created. Users need to configure credentials in Settings.\" };\n      }\n\n      case 'update': {\n        if (!input.name) return { success: false, action: 'update', message: \"'name' is required\" };\n        var service = await findService(input.name);\n        if (!service) return { success: false, action: 'update', message: \"Service '\" + input.name + \"' not found. Use 'create'.\" };\n        if (isOAuthService(service)) return { success: false, action: 'update', message: 'OAuth services cannot be modified by agents. Contact an admin.' };\n        var updated = JSON.parse(JSON.stringify(service.content));\n        if (input.description) updated.description = input.description;\n        if (input.base_url) updated.base_url = input.base_url;\n        if (input.auth_param) updated.auth_param = input.auth_param;\n        if (input.auth_location) updated.auth_location = input.auth_location;\n        if (input.credential_fields) updated.credential_fields = input.credential_fields;\n        if (input.rate_limit) updated.rate_limit = input.rate_limit;\n        if (input.additional_params) updated.additional_params = Object.assign({}, updated.additional_params || {}, input.additional_params);\n        if (input.documentation) updated.documentation = input.documentation;\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + service.id, { method: 'PATCH', body: JSON.stringify({ content: updated, version: service.version }) });\n        if (!resp.ok) return { success: false, action: 'update', message: 'Update failed: ' + (await resp.text()) };\n        return { success: true, action: 'update', service_id: service.id, service_name: input.name, message: \"Service '\" + input.name + \"' updated\" };\n      }\n\n      case 'delete': {\n        if (!input.name) return { success: false, action: 'delete', message: \"'name' is required\" };\n        var service = await findService(input.name);\n        if (!service) return { success: false, action: 'delete', message: \"Service '\" + input.name + \"' not found\" };\n        if (isOAuthService(service)) return { success: false, action: 'delete', message: 'OAuth services cannot be deleted by agents. Contact an admin.' };\n        var updatedTags = (service.tags || []).concat(['deprecated']);\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + service.id, { method: 'PATCH', body: JSON.stringify({ tags: updatedTags, version: service.version }) });\n        if (!resp.ok) return { success: false, action: 'delete', message: 'Delete failed: ' + (await resp.text()) };\n        return { success: true, action: 'delete', service_name: input.name, message: \"Service '\" + input.name + \"' deprecated\" };\n      }\n\n      default: return { success: false, message: 'Unknown action: ' + input.action };\n    }\n  } catch (e) { return { success: false, action: input.action, message: 'Error: ' + e.message }; }\n}",
+      "after": null
+    }
+  }
+}

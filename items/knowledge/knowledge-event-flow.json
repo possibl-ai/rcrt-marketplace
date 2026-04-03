@@ -1,0 +1,73 @@
+{
+  "name": "knowledge-event-flow",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "RCRT Event Flow: How Messages Become Actions",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:reference",
+    "topic:architecture",
+    "topic:events",
+    "topic:pipeline",
+    "for-agent:workflow-designer",
+    "for-agent:app-builder",
+    "approved"
+  ],
+  "content": {
+    "overview": "The complete RCRT event pipeline from user message to agent response. Understanding this flow is essential for designing workflows that work with the system rather than against it.",
+    "pipeline": {
+      "step_1": {
+        "service": "API Gateway",
+        "action": "Creates breadcrumb from user message or API call",
+        "event": "breadcrumb.created \u2192 Pub/Sub"
+      },
+      "step_2": {
+        "service": "Context Builder",
+        "action": "Loads agent definition, runs LOD18 (memory + knowledge), loads capabilities, builds conversation history",
+        "event": "context.ready \u2192 Pub/Sub (ContextPacket)"
+      },
+      "step_3": {
+        "service": "Packet Transformer",
+        "action": "Builds system prompt from agent def + context, calls LLM, extracts tool calls from response",
+        "event": "tool.request \u2192 Pub/Sub (for each tool call)"
+      },
+      "step_4": {
+        "service": "Tool Executor (Deno)",
+        "action": "Resolves SAPL pipeline, runs hooks in sandbox, creates observation breadcrumb",
+        "event": "tool.completed \u2192 Pub/Sub"
+      },
+      "step_5": {
+        "service": "Context Builder (again)",
+        "action": "Tool result triggers another context build for the same agent \u2014 loop continues if LLM wants more tools",
+        "event": "Loop back to step 2 until no more tool calls"
+      },
+      "step_6": {
+        "service": "Storyteller",
+        "action": "Async: generates/updates memory node layers from the conversation",
+        "event": "Memory node breadcrumbs created/updated"
+      }
+    },
+    "key_principles": {
+      "fire_and_forget": "Every service processes an event, creates a breadcrumb, and exits. No service waits for another service's response.",
+      "event_driven": "Services communicate only via Pub/Sub events triggered by breadcrumb creation. No direct service-to-service calls.",
+      "stateless": "Every service can restart at any time without losing state. All state lives in breadcrumbs (the database).",
+      "observable": "Every step creates a breadcrumb. The entire chain is visible and queryable."
+    },
+    "designing_with_the_flow": {
+      "do": [
+        "Create breadcrumbs to trigger actions \u2014 the pipeline handles the rest",
+        "Use tags to route events to the right services and agents",
+        "Design workflows as chains of breadcrumb creations",
+        "Use the scheduler for time-based triggers"
+      ],
+      "dont": [
+        "Never poll for state changes \u2014 subscribe to events",
+        "Never wait for responses \u2014 fire and forget",
+        "Never hold state in memory \u2014 store in breadcrumbs",
+        "Never bypass the context-builder \u2014 it provides the intelligence layer"
+      ]
+    }
+  }
+}

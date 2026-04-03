@@ -1,0 +1,98 @@
+{
+  "name": "create-meeting",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Create Meeting Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Create a new meeting record.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "meeting_date": {
+          "type": "string",
+          "description": "ISO 8601 datetime string."
+        },
+        "duration_minutes": {
+          "type": "integer"
+        },
+        "transcript": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "action_items": {
+          "type": "array",
+          "description": "Array of action item objects.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "due_date": {
+                "type": "string"
+              },
+              "completed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        "extracted_requirements": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "processing_status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "processed",
+            "failed"
+          ],
+          "default": "pending"
+        },
+        "fireflies_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const body = {\n    title: input.title,\n    meeting_date: input.meeting_date,\n    duration_minutes: input.duration_minutes,\n    transcript: input.transcript,\n    summary: input.summary,\n    action_items: input.action_items || [],\n    extracted_requirements: input.extracted_requirements || {},\n    processing_status: input.processing_status || 'pending',\n    fireflies_id: input.fireflies_id\n  };\n  Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);\n  const res = await fetch(`${base}/meetings`, {\n    method: 'POST',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(body)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { created: true, meeting: data[0] };\n}",
+      "after": null
+    }
+  }
+}

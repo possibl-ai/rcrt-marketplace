@@ -1,0 +1,87 @@
+{
+  "name": "memory-search",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Memory Search Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Search your memory and knowledge base for relevant information. Supports batching multiple queries in a single call using the 'queries' parameter \u2014 use this when you need to search for several things at once instead of making separate calls.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Single search query. For multiple searches, use 'queries' instead to batch them in one call."
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "description": "Batch multiple search queries in a single call. Each query runs in parallel and results are grouped by query. Much more efficient than making separate memory-search calls."
+        },
+        "limit": {
+          "type": "number",
+          "default": 5,
+          "description": "Maximum number of results per query (1-50). Use higher limits for enumeration queries where you need completeness."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Filter results to breadcrumbs containing ALL specified tags. Use topic:, domain:, or knowledge-type: tags for structured filtering (e.g. ['topic:person-connecticut'] for all Connecticut residents, ['domain:vehicle'] for vehicle records)."
+        },
+        "include_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "goals",
+              "conversations",
+              "knowledge",
+              "stories",
+              "all"
+            ]
+          },
+          "description": "Filter by content type. Defaults to 'all' if not specified."
+        },
+        "time_range": {
+          "type": "string",
+          "enum": [
+            "recent",
+            "week",
+            "month",
+            "all"
+          ],
+          "description": "Filter by recency. 'recent' = last 24h, 'week' = last 7 days, 'month' = last 30 days"
+        }
+      }
+    },
+    "meta": {
+      "segment": "memory-search",
+      "conflicts": [],
+      "description": "Search memory and knowledge base for relevant information."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const limit = Math.min(Math.max(input.limit || 5, 1), 50);\n  const fetchLimit = limit * 3;\n  const inputTags = Array.isArray(input.tags) ? input.tags : [];\n\n  const queries = input.queries && input.queries.length > 0\n    ? input.queries.slice(0, 10)\n    : input.query\n      ? [input.query]\n      : [];\n\n  if (queries.length === 0 && inputTags.length === 0) {\n    return { success: false, message: 'Provide \"query\", \"queries\", or \"tags\" to search.' };\n  }\n\n  const isBatch = queries.length > 1;\n\n  const wantTypes = input.include_types || [];\n  const wantAll = wantTypes.length === 0 || wantTypes.includes('all');\n  const wantKnowledge = wantAll || wantTypes.includes('knowledge');\n  const wantConversations = wantAll || wantTypes.includes('conversations');\n  const wantGoals = wantAll || wantTypes.includes('goals');\n  const wantStories = wantAll || wantTypes.includes('stories');\n\n  async function searchSingle(query) {\n    let allResults = [];\n    const seenIds = new Set();\n\n    const addResults = (bcs) => {\n      if (!Array.isArray(bcs)) bcs = bcs?.breadcrumbs || bcs?.results || [];\n      for (const bc of bcs) {\n        if (bc?.id && !seenIds.has(bc.id)) {\n          seenIds.add(bc.id);\n          allResults.push(bc);\n        }\n      }\n    };\n\n    if (wantKnowledge || wantAll) {\n      try {\n        const sp = new URLSearchParams();\n        if (query) sp.set('q', query);\n        sp.set('limit', fetchLimit.toString());\n        if (!wantAll) sp.append('tags', 'interpret:knowledge');\n        for (const t of inputTags) sp.append('tags', t);\n        if (query) {\n          const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs/search?${sp.toString()}`);\n          if (resp.ok) addResults(await resp.json());\n        } else if (inputTags.length > 0) {\n          const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs?${sp.toString()}`);\n          if (resp.ok) addResults(await resp.json());\n        }\n      } catch (e) { /* semantic search unavailable */ }\n    }\n\n    const tagFetches = [];\n    if (wantConversations) tagFetches.push('llm-section:conversation');\n    if (wantGoals) tagFetches.push('interpret:goal');\n    if (wantStories) tagFetches.push('interpret:story');\n    for (const tag of tagFetches) {\n      try {\n        const sp = new URLSearchParams();\n        sp.set('limit', fetchLimit.toString());\n        sp.append('tags', tag);\n        const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs?${sp.toString()}`);\n        if (resp.ok) addResults(await resp.json());\n      } catch (e) { /* continue */ }\n    }\n\n    if (wantKnowledge && allResults.filter(bc => bc.tags?.includes('interpret:knowledge')).length === 0) {\n      try {\n        const sp = new URLSearchParams();\n        sp.set('limit', '50');\n        sp.append('tags', 'interpret:knowledge');\n        const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs?${sp.toString()}`);\n        if (resp.ok) addResults(await resp.json());\n      } catch (e) { /* continue */ }\n    }\n\n    if (input.time_range && input.time_range !== 'all') {\n      const now = new Date();\n      let cutoff;\n      switch (input.time_range) {\n        case 'recent': cutoff = new Date(now.getTime() - 24*60*60*1000); break;\n        case 'week': cutoff = new Date(now.getTime() - 7*24*60*60*1000); break;\n        case 'month': cutoff = new Date(now.getTime() - 30*24*60*60*1000); break;\n      }\n      if (cutoff) allResults = allResults.filter(bc => new Date(bc.created_at) >= cutoff);\n    }\n\n    const queryWords = query.toLowerCase().split(/\\s+/).filter(w => w.length > 2);\n    const scored = allResults.map((bc, idx) => {\n      let score = Math.max(0, fetchLimit - idx);\n      const tagText = Array.isArray(bc.tags) ? bc.tags.join(' ') : '';\n      const searchText = [bc.title || '', bc.content?.text || '', bc.content?.description || '', bc.content?.content || '', bc.content?.story_text || '', bc.content?.objective || '', tagText].join(' ').toLowerCase();\n      for (const word of queryWords) {\n        if (searchText.includes(word)) {\n          score += 3;\n          if ((bc.title || '').toLowerCase().includes(word)) score += 5;\n        }\n      }\n      return { bc, score };\n    });\n\n    const sorted = scored.sort((a, b) => b.score - a.score).slice(0, limit);\n\n    return sorted.map((r, i) => {\n      const bc = r.bc;\n      let type = 'unknown';\n      if (bc.tags) {\n        if (bc.tags.includes('interpret:goal')) type = 'goal';\n        else if (bc.tags.includes('llm-section:conversation')) type = 'conversation';\n        else if (bc.tags.includes('interpret:knowledge')) type = 'knowledge';\n        else if (bc.tags.includes('interpret:story')) type = 'story';\n        else if (bc.tags.includes('interpret:observation')) type = 'observation';\n      }\n      let summary = bc.title || '';\n      if (bc.content) {\n        if (bc.content.description) summary = bc.content.description;\n        else if (bc.content.text) summary = bc.content.text;\n        else if (bc.content.story_text) summary = bc.content.story_text;\n        else if (bc.content.content) summary = bc.content.content;\n        else if (bc.content.objective) summary = bc.content.objective;\n      }\n      if (summary.length > 300) summary = summary.substring(0, 300) + '...';\n      const useful_tags = (bc.tags || []).filter(t => t.startsWith('domain:') || t.startsWith('topic:') || t.startsWith('knowledge-type:'));\n      return { rank: i + 1, type, title: bc.title, summary, tags: useful_tags, created_at: bc.created_at, relevance_score: r.score };\n    });\n  }\n\n  const searchResults = await Promise.all(queries.map(async (q) => {\n    try {\n      return { results: await searchSingle(q), error: null };\n    } catch (e) {\n      return { results: [], error: e.message || 'Search failed' };\n    }\n  }));\n\n  if (!isBatch) {\n    const r = searchResults[0];\n    if (r.error) return { success: false, query: queries[0], message: r.error };\n    return {\n      success: true,\n      query: queries[0],\n      result_count: r.results.length,\n      results: r.results,\n      message: r.results.length > 0\n        ? `Found ${r.results.length} relevant memories for \"${queries[0]}\"`\n        : `No memories found matching \"${queries[0]}\". Try a different query or broader search terms.`\n    };\n  }\n\n  const searches = queries.map((q, i) => ({\n    query: q,\n    result_count: searchResults[i].results.length,\n    results: searchResults[i].results,\n    ...(searchResults[i].error ? { error: searchResults[i].error } : {})\n  }));\n  const totalResults = searches.reduce((sum, s) => sum + s.result_count, 0);\n  return {\n    success: true,\n    batch: true,\n    query_count: searches.length,\n    total_results: totalResults,\n    searches,\n    message: `Completed ${searches.length} searches with ${totalResults} total results`\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 32
+    }
+  }
+}

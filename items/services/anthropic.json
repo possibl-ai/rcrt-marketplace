@@ -1,0 +1,50 @@
+{
+  "name": "Anthropic",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Anthropic Claude API",
+  "tags": [
+    "interpret:service-def",
+    "service:anthropic",
+    "auth-type:api_key",
+    "service-category:llm",
+    "bootstrap"
+  ],
+  "content": {
+    "service_id": "anthropic",
+    "description": "Direct access to Anthropic's Claude models. Lower latency and cost compared to routing through a gateway.",
+    "auth_type": "api_key",
+    "base_url": "https://api.anthropic.com/v1/messages",
+    "auth_param": "x-api-key",
+    "auth_location": "header",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "API Key",
+        "description": "Anthropic API key from console.anthropic.com",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "models": [
+      {
+        "id": "claude-sonnet-4-20250514",
+        "name": "Claude Sonnet 4",
+        "context": 200000
+      },
+      {
+        "id": "claude-haiku-4-20250514",
+        "name": "Claude Haiku 4",
+        "context": 200000
+      },
+      {
+        "id": "claude-opus-4-20250514",
+        "name": "Claude Opus 4",
+        "context": 200000
+      }
+    ],
+    "default_model": "claude-haiku-4-20250514",
+    "documentation": "https://docs.anthropic.com/en/api/getting-started"
+  }
+}

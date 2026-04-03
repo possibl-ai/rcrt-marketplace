@@ -1,0 +1,39 @@
+{
+  "name": "card-chart",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Chart Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Renders a chart from data points. Produces a chart primitive node.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array"
+        }
+      }
+    },
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var children = [];\n  if (input.title) {\n    var h = { type: 'heading', value: input.title, level: 3 };\n    if (input.icon) h.icon = input.icon;\n    children.push(h);\n  }\n  children.push({ type: 'chart', data: input.data || [] });\n  return { type: 'col', gap: '3', children: children };\n}",
+      "after": null
+    },
+    "widget_type": "Chart"
+  }
+}

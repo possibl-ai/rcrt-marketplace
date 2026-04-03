@@ -1,0 +1,60 @@
+{
+  "name": "widget-def-stepper",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Stepper Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "Stepper",
+    "description": "Multi-step progress indicator with labeled steps and status.",
+    "defaults": {
+      "direction": "horizontal"
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "complete",
+                  "current",
+                  "upcoming"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "status"
+            ]
+          }
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ]
+        }
+      },
+      "required": [
+        "steps"
+      ]
+    }
+  }
+}

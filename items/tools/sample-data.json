@@ -1,0 +1,47 @@
+{
+  "name": "sample-data",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Data Sampler",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Sample and analyze existing breadcrumbs by tags. Returns example records plus an inferred content schema showing field names, types, and frequency. Use this before building UI to understand what the data actually looks like.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags to filter breadcrumbs (e.g. ['type:contact'] or ['interpret:pending-action'])"
+        },
+        "limit": {
+          "type": "number",
+          "description": "Number of samples to return (default: 5, max: 20)"
+        }
+      },
+      "required": [
+        "tags"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.tags || input.tags.length === 0) return { success: false, error: 'tags array is required' };\n  const limit = Math.min(Math.max(input.limit || 5, 1), 20);\n\n  const breadcrumbs = await ctx.rcrt.queryBreadcrumbs(input.tags, limit);\n\n  if (breadcrumbs.length === 0) {\n    return { success: true, tags: input.tags, total: 0, samples: [], message: 'No breadcrumbs found matching these tags.' };\n  }\n\n  // Sample breadcrumbs (truncate large content)\n  const samples = breadcrumbs.map(bc => {\n    const content = bc.content || {};\n    const truncated = {};\n    for (const [k, v] of Object.entries(content)) {\n      if (typeof v === 'string' && v.length > 200) {\n        truncated[k] = v.substring(0, 200) + '...';\n      } else if (typeof v === 'object' && v !== null) {\n        const json = JSON.stringify(v);\n        truncated[k] = json.length > 200 ? json.substring(0, 200) + '...' : v;\n      } else {\n        truncated[k] = v;\n      }\n    }\n    return {\n      name: bc.name,\n      title: bc.title,\n      tags: bc.tags,\n      content: truncated,\n      created_at: bc.created_at\n    };\n  });\n\n  // Infer content schema\n  const fieldStats = {};\n  breadcrumbs.forEach(bc => {\n    const content = bc.content || {};\n    for (const [k, v] of Object.entries(content)) {\n      if (!fieldStats[k]) fieldStats[k] = { count: 0, types: new Set(), examples: [] };\n      fieldStats[k].count++;\n      fieldStats[k].types.add(v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);\n      if (fieldStats[k].examples.length < 2) {\n        const example = typeof v === 'string' ? v.substring(0, 80) : (typeof v === 'object' ? '[object]' : String(v));\n        fieldStats[k].examples.push(example);\n      }\n    }\n  });\n\n  const schema = Object.entries(fieldStats).map(([field, stats]) => ({\n    field,\n    types: [...stats.types],\n    frequency: `${stats.count}/${breadcrumbs.length}`,\n    common: stats.count === breadcrumbs.length,\n    examples: stats.examples\n  })).sort((a, b) => b.common - a.common || b.frequency.localeCompare(a.frequency));\n\n  // Tag analysis\n  const tagCounts = {};\n  breadcrumbs.forEach(bc => {\n    (bc.tags || []).forEach(t => {\n      tagCounts[t] = (tagCounts[t] || 0) + 1;\n    });\n  });\n  const tagPatterns = Object.entries(tagCounts)\n    .map(([tag, count]) => ({ tag, count, frequency: `${count}/${breadcrumbs.length}` }))\n    .sort((a, b) => b.count - a.count);\n\n  // Get total count\n  let total = breadcrumbs.length;\n  if (breadcrumbs.length === limit) {\n    try {\n      const countResp = await ctx.rcrt.fetch(`/v1/breadcrumbs?tags=${input.tags.join('&tags=')}&limit=1000`);\n      if (countResp.ok) {\n        const countData = await countResp.json();\n        total = Array.isArray(countData) ? countData.length : (countData.total || breadcrumbs.length);\n      }\n    } catch {}\n  }\n\n  return {\n    success: true,\n    tags: input.tags,\n    total,\n    sample_count: samples.length,\n    samples,\n    content_schema: schema,\n    tag_patterns: tagPatterns,\n    recommendation: schema.filter(s => s.common).length > 0\n      ? `Common fields across all records: ${schema.filter(s => s.common).map(s => s.field).join(', ')}. Build your UI columns/cards around these.`\n      : 'No consistent field pattern found across samples. Data may be heterogeneous.'\n  };\n}",
+      "after": null
+    }
+  }
+}

@@ -1,0 +1,142 @@
+name: Validate and Sync to GCS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install jsonschema
+
+      - name: Validate items against schema
+        run: |
+          python3 -c "
+          import json, jsonschema, glob, sys
+
+          with open('schema/item.schema.json') as f:
+              item_schema = json.load(f)
+
+          errors = 0
+          count = 0
+          for path in sorted(glob.glob('items/**/*.json', recursive=True)):
+              count += 1
+              try:
+                  with open(path) as f:
+                      data = json.load(f)
+                  jsonschema.validate(data, item_schema)
+              except Exception as e:
+                  print(f'FAIL: {path}: {e}')
+                  errors += 1
+
+          print(f'Validated {count} items, {errors} errors')
+          if errors > 0:
+              sys.exit(1)
+          "
+
+      - name: Validate bundles against schema
+        run: |
+          python3 -c "
+          import json, jsonschema, glob, os, sys
+
+          with open('schema/bundle.schema.json') as f:
+              bundle_schema = json.load(f)
+
+          errors = 0
+          all_items = set()
+          for path in glob.glob('items/**/*.json', recursive=True):
+              parts = path.replace('items/', '').replace('.json', '')
+              all_items.add(parts)
+
+          bundle_names = set()
+          for path in sorted(glob.glob('bundles/*.json')):
+              try:
+                  with open(path) as f:
+                      data = json.load(f)
+                  jsonschema.validate(data, bundle_schema)
+                  bundle_names.add(data['name'])
+
+                  # Check referential integrity
+                  for item_ref in data.get('items', []):
+                      if item_ref not in all_items:
+                          print(f'FAIL: {path}: item \"{item_ref}\" not found in items/')
+                          errors += 1
+              except jsonschema.ValidationError as e:
+                  print(f'FAIL: {path}: {e.message}')
+                  errors += 1
+              except Exception as e:
+                  print(f'FAIL: {path}: {e}')
+                  errors += 1
+
+          # Check dependencies reference existing bundles
+          for path in sorted(glob.glob('bundles/*.json')):
+              with open(path) as f:
+                  data = json.load(f)
+              for dep in data.get('dependencies', []):
+                  if dep['bundle'] not in bundle_names:
+                      print(f'FAIL: {path}: dependency \"{dep[\"bundle\"]}\" not a known bundle')
+                      errors += 1
+
+          print(f'Validated {len(bundle_names)} bundles, {errors} errors')
+          if errors > 0:
+              sys.exit(1)
+          "
+
+      - name: Check for duplicate item names
+        run: |
+          python3 -c "
+          import json, glob, sys
+          from collections import defaultdict
+
+          names = defaultdict(list)
+          for path in glob.glob('items/**/*.json', recursive=True):
+              with open(path) as f:
+                  data = json.load(f)
+              name = data.get('name', '')
+              if name:
+                  names[name].append(path)
+
+          dupes = {k: v for k, v in names.items() if len(v) > 1}
+          if dupes:
+              print(f'FAIL: {len(dupes)} duplicate item names:')
+              for name, paths in dupes.items():
+                  print(f'  {name}: {paths}')
+              sys.exit(1)
+          else:
+              print(f'OK: {len(names)} unique item names, no duplicates')
+          "
+
+  sync:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Sync to GCS
+        run: |
+          gsutil -m rsync -r -d items/ gs://${{ secrets.GCS_MARKETPLACE_BUCKET }}/items/
+          gsutil -m rsync -r -d bundles/ gs://${{ secrets.GCS_MARKETPLACE_BUCKET }}/bundles/
+          gsutil -m rsync -r -d data/ gs://${{ secrets.GCS_MARKETPLACE_BUCKET }}/data/
+          echo "Synced to gs://${{ secrets.GCS_MARKETPLACE_BUCKET }}/"

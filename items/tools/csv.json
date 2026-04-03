@@ -1,0 +1,26 @@
+{
+  "name": "csv",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "CSV Parse Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Parses CSV text into an array of objects using header row for field names.",
+    "meta": {
+      "segment": "csv",
+      "domain": "data",
+      "conflicts": [],
+      "description": "Parse CSV text into array of objects."
+    },
+    "hooks": {
+      "before": null,
+      "execute": null,
+      "after": "function after(ctx, data) {\n  const text = typeof data === 'string' ? data : data?.text;\n  if (typeof text !== 'string') return data;\n  const delimiter = ctx.config.csv_delimiter || ',';\n  const lines = text.split('\\n').filter(l => l.trim());\n  if (lines.length < 2) return data;\n  const headers = lines[0].split(delimiter).map(h => h.trim().replace(/^\"|\"$/g, ''));\n  const rows = [];\n  for (let i = 1; i < lines.length; i++) {\n    const values = lines[i].split(delimiter).map(v => v.trim().replace(/^\"|\"$/g, ''));\n    const row = {};\n    headers.forEach((h, idx) => { row[h] = values[idx] || ''; });\n    rows.push(row);\n  }\n  return { headers, rows, row_count: rows.length };\n}"
+    }
+  }
+}

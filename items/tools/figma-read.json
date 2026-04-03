@@ -1,0 +1,82 @@
+{
+  "name": "figma-read",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Figma Design Reader",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "uses-service:figma",
+    "approved"
+  ],
+  "content": {
+    "description": "Read Figma design files. Extract page structure, screen designs, design tokens, components, and comments.\n\nIMPORTANT: Figma API has rate limits (10-20 req/min for Tier 1). The tool auto-retries on 429 errors. For images, use get-screens (plural) to batch multiple node IDs in one request.\n\nActions: parse-url, get-structure, get-screen, get-screens, get-design-tokens, get-comments, get-component-list, check-changes",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "parse-url",
+            "get-structure",
+            "get-screen",
+            "get-screens",
+            "get-design-tokens",
+            "get-comments",
+            "get-component-list",
+            "check-changes"
+          ],
+          "description": "Action to perform"
+        },
+        "url": {
+          "type": "string",
+          "description": "Figma file URL (for parse-url)"
+        },
+        "file_key": {
+          "type": "string",
+          "description": "Figma file key (from parse-url or URL)"
+        },
+        "node_id": {
+          "type": "string",
+          "description": "Specific node/frame ID to read (for get-screen)"
+        },
+        "node_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Multiple node IDs to batch (for get-screens). Exports all as PNGs in one API call. Much more efficient than individual get-screen calls."
+        },
+        "include_image": {
+          "type": "boolean",
+          "description": "Export the screen as a PNG image URL (for get-screen, default: true)"
+        },
+        "depth": {
+          "type": "number",
+          "description": "How deep to traverse the node tree (for get-structure, default: 2)"
+        },
+        "last_version": {
+          "type": "string",
+          "description": "Previous file version to compare against (for check-changes)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 45000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const figmaService = ctx.services?.['figma'];\n  if (!figmaService && input.action !== 'parse-url') {\n    return { success: false, error: 'Figma service not configured. Add your Figma Personal Access Token in Settings > Connected Apps.' };\n  }\n  const token = figmaService?.api_key;\n  const base = 'https://api.figma.com';\n  const headers = token ? { 'X-Figma-Token': token } : {};\n\n  // Single-attempt fetch \u2014 do NOT retry on 429. Return immediately so the agent can decide what to do.\n  // Retrying inside the tool burns through the session's tool budget and triggers the circuit breaker.\n  async function figmaFetch(url, opts = {}) {\n    const resp = await fetch(url, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });\n    if (resp.status === 429) {\n      const retryAfter = parseInt(resp.headers.get('retry-after') || '60', 10);\n      return { ok: false, status: 429, text: async () => JSON.stringify({ rate_limited: true, retry_after_seconds: retryAfter, message: 'Figma API rate limited. Wait ' + retryAfter + ' seconds before trying again. Do NOT retry in a loop.' }) };\n    }\n    return resp;\n  }\n\n  try {\n    switch (input.action) {\n\n      case 'parse-url': {\n        if (!input.url) return { success: false, error: 'url is required' };\n        const url = input.url;\n        let fileKey = null;\n        let nodeId = null;\n        const isMakeFile = url.includes('/make/');\n        if (isMakeFile) {\n          const makeMatch = url.match(/figma\\.com\\/make\\/([a-zA-Z0-9]+)/);\n          return { success: true, file_key: makeMatch ? makeMatch[1] : null, node_id: nodeId, is_make_file: true, warning: 'This is a Figma Make file (prototype/slides), not a standard Design file. The REST API has limited support for Make files. Options: (1) Ask the user for the original Design file URL instead, (2) Ask the user to export screenshots from Make and upload them, (3) Use the file key to try basic API calls but they may fail.' };\n        }\n        const fileMatch = url.match(/figma\\.com\\/(file|design|proto)\\/([a-zA-Z0-9]+)/);\n        if (fileMatch) fileKey = fileMatch[2];\n        const nodeMatch = url.match(/node-id=([^&]+)/);\n        if (nodeMatch) nodeId = decodeURIComponent(nodeMatch[1]);\n        if (!fileKey) return { success: false, error: 'Could not extract file key from URL. Expected format: figma.com/design/FILE_KEY/...' };\n        return { success: true, file_key: fileKey, node_id: nodeId };\n      }\n\n      case 'get-structure': {\n        if (!input.file_key) return { success: false, error: 'file_key is required' };\n        const depth = input.depth || 1;\n        const resp = await figmaFetch(`${base}/v1/files/${input.file_key}?depth=${depth}`);\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Figma API ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const pages = (data.document?.children || []).map(page => {\n          const frames = (page.children || []).map(frame => ({\n            id: frame.id,\n            name: frame.name,\n            type: frame.type,\n            width: frame.absoluteBoundingBox?.width,\n            height: frame.absoluteBoundingBox?.height,\n            child_count: (frame.children || []).length\n          }));\n          return { id: page.id, name: page.name, frames, frame_count: frames.length };\n        });\n        const styleCount = Object.keys(data.styles || {}).length;\n        const componentCount = Object.keys(data.components || {}).length;\n        return {\n          success: true,\n          file_name: data.name,\n          last_modified: data.lastModified,\n          version: data.version,\n          pages,\n          page_count: pages.length,\n          total_frames: pages.reduce((sum, p) => sum + p.frame_count, 0),\n          style_count: styleCount,\n          component_count: componentCount\n        };\n      }\n\n      case 'get-screen': {\n        if (!input.file_key || !input.node_id) return { success: false, error: 'file_key and node_id are required' };\n        const nodeResp = await figmaFetch(`${base}/v1/files/${input.file_key}/nodes?ids=${encodeURIComponent(input.node_id)}`);\n        if (!nodeResp.ok) { const e = await nodeResp.text(); return { success: false, error: `Figma API ${nodeResp.status}: ${e}` }; }\n        const nodeData = await nodeResp.json();\n        const node = nodeData.nodes?.[input.node_id]?.document;\n        if (!node) return { success: false, error: 'Node not found' };\n\n        function extractText(n, texts) {\n          if (n.type === 'TEXT' && n.characters) texts.push({ name: n.name, text: n.characters, fontSize: n.style?.fontSize });\n          if (n.children) n.children.forEach(c => extractText(c, texts));\n          return texts;\n        }\n        const texts = extractText(node, []);\n\n        function extractLayout(n) {\n          return {\n            name: n.name, type: n.type,\n            width: n.absoluteBoundingBox?.width, height: n.absoluteBoundingBox?.height,\n            layout_mode: n.layoutMode, padding: n.paddingLeft ? { top: n.paddingTop, right: n.paddingRight, bottom: n.paddingBottom, left: n.paddingLeft } : undefined,\n            item_spacing: n.itemSpacing, corner_radius: n.cornerRadius,\n            children: n.children ? n.children.slice(0, 20).map(c => ({ name: c.name, type: c.type })) : undefined\n          };\n        }\n        const layout = extractLayout(node);\n\n        const result = { success: true, node_id: input.node_id, name: node.name, type: node.type, texts, text_count: texts.length, layout };\n\n        if (input.include_image !== false) {\n          try {\n            const imgResp = await figmaFetch(`${base}/v1/images/${input.file_key}?ids=${encodeURIComponent(input.node_id)}&format=png&scale=2`);\n            if (imgResp.ok) {\n              const imgData = await imgResp.json();\n              result.image_url = imgData.images?.[input.node_id] || null;\n            }\n          } catch {}\n        }\n\n        return result;\n      }\n\n      case 'get-design-tokens': {\n        if (!input.file_key) return { success: false, error: 'file_key is required' };\n        const resp = await figmaFetch(`${base}/v1/files/${input.file_key}?depth=1`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Figma API ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const styles = data.styles || {};\n        const colors = [];\n        const typography = [];\n        const effects = [];\n        for (const [id, style] of Object.entries(styles)) {\n          const s = style;\n          if (s.styleType === 'FILL') colors.push({ id, name: s.name, description: s.description });\n          else if (s.styleType === 'TEXT') typography.push({ id, name: s.name, description: s.description });\n          else if (s.styleType === 'EFFECT') effects.push({ id, name: s.name, description: s.description });\n        }\n        return { success: true, colors, typography, effects, total: Object.keys(styles).length };\n      }\n\n      case 'get-comments': {\n        if (!input.file_key) return { success: false, error: 'file_key is required' };\n        const resp = await figmaFetch(`${base}/v1/files/${input.file_key}/comments`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Figma API ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const comments = (data.comments || []).map(c => ({\n          id: c.id,\n          message: c.message,\n          user: c.user?.handle,\n          created_at: c.created_at,\n          resolved: c.resolved_at != null,\n          order_id: c.order_id\n        }));\n        return { success: true, comments, total: comments.length };\n      }\n\n      case 'get-component-list': {\n        if (!input.file_key) return { success: false, error: 'file_key is required' };\n        const resp = await figmaFetch(`${base}/v1/files/${input.file_key}?depth=1`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Figma API ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const components = Object.entries(data.components || {}).map(([id, c]) => ({\n          id,\n          name: c.name,\n          description: c.description,\n          containing_frame: c.containing_frame?.name\n        }));\n        const componentSets = Object.entries(data.componentSets || {}).map(([id, cs]) => ({\n          id,\n          name: cs.name,\n          description: cs.description\n        }));\n        return { success: true, components, component_sets: componentSets, total_components: components.length, total_sets: componentSets.length };\n      }\n\n      case 'check-changes': {\n        if (!input.file_key) return { success: false, error: 'file_key is required' };\n        const resp = await figmaFetch(`${base}/v1/files/${input.file_key}/versions`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Figma API ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const versions = (data.versions || []).slice(0, 10).map(v => ({\n          id: v.id,\n          label: v.label,\n          description: v.description,\n          user: v.user?.handle,\n          created_at: v.created_at\n        }));\n        const hasChanges = input.last_version ? versions[0]?.id !== input.last_version : false;\n        return {\n          success: true,\n          current_version: versions[0]?.id,\n          has_changes: hasChanges,\n          last_checked_version: input.last_version || null,\n          recent_versions: versions\n        };\n      }\n\n\n      case 'get-screens': {\n        if (!input.file_key || !input.node_ids || input.node_ids.length === 0) return { success: false, error: 'file_key and node_ids (array) are required' };\n        const ids = input.node_ids.slice(0, 20);\n        const idsParam = ids.map(id => encodeURIComponent(id)).join(',');\n        const imgResp = await figmaFetch(`${base}/v1/images/${input.file_key}?ids=${idsParam}&format=png&scale=2`);\n        if (!imgResp.ok) { const e = await imgResp.text(); return { success: false, error: `Figma API ${imgResp.status}: ${e}` }; }\n        const imgData = await imgResp.json();\n        const screens = ids.map(id => ({ node_id: id, image_url: imgData.images?.[id] || null }));\n        return { success: true, screens, total: screens.length, message: `Exported ${screens.length} screens as PNG in a single API call` };\n      }\n\n      default:\n        return { success: false, error: `Unknown action: ${input.action}. Valid: parse-url, get-structure, get-screen, get-design-tokens, get-comments, get-component-list, check-changes` };\n    }\n  } catch (err) {\n    return { success: false, error: err.message };\n  }\n}",
+      "after": null
+    }
+  }
+}

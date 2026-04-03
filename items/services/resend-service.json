@@ -1,0 +1,38 @@
+{
+  "name": "resend-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Resend Email Service",
+  "tags": [
+    "interpret:service-def",
+    "service:resend",
+    "auth-type:api_key",
+    "approved"
+  ],
+  "content": {
+    "service_id": "resend",
+    "description": "Transactional email API for sending invitations, reminders, and notifications",
+    "base_url": "https://api.resend.com",
+    "auth_type": "api_key",
+    "auth_param": "Authorization",
+    "auth_location": "header",
+    "auth_prefix": "Bearer ",
+    "documentation": "https://resend.com/docs/api-reference",
+    "rate_limit": {
+      "requests_per_minute": 100
+    },
+    "endpoints": {
+      "send": {
+        "method": "POST",
+        "path": "/emails",
+        "description": "Send a single email"
+      },
+      "batch": {
+        "method": "POST",
+        "path": "/emails/batch",
+        "description": "Send multiple emails in a batch"
+      }
+    }
+  }
+}

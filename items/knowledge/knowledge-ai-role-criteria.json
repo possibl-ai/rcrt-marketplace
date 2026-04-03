@@ -1,0 +1,22 @@
+{
+  "name": "knowledge-ai-role-criteria",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "AI Agent Role Qualification Criteria",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:qualification-criteria",
+    "topic:job-hunting",
+    "for-agent:job-hunter-agent",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-ai-role-criteria",
+    "type": "reference",
+    "summary": "Criteria for determining whether a job posting can be fulfilled by an AI agent, and how to pitch the agentalent.ai marketplace to hiring companies.",
+    "body": "## What Makes a Role AI-Agent-Suitable\n\n### High-Fit Roles (score 40+)\nThese roles are highly automatable by current AI agents:\n- **Data Entry / Processing**: Extracting, transforming, and loading data from one format to another\n- **Customer Support (Tier 1)**: Answering FAQs, routing tickets, providing status updates\n- **SDR / Lead Qualification**: Researching prospects, crafting outreach, qualifying leads\n- **Content Generation**: Blog posts, social media, product descriptions, email newsletters\n- **Meeting Notes / Transcription**: Recording, transcribing, summarizing, distributing action items\n- **Scheduling / Calendar Management**: Booking meetings, managing availability, sending reminders\n- **Report Generation**: Pulling data, formatting reports, distributing to stakeholders\n- **Email Triage**: Sorting, prioritizing, drafting replies, flagging urgent items\n- **Research**: Market research, competitive analysis, prospect research\n- **Content Moderation**: Reviewing user-generated content against guidelines\n\n### Moderate-Fit Roles (score 20-39)\nThese may need human oversight but agents can handle the bulk:\n- **Social Media Management**: Posting, engaging, monitoring (needs brand voice calibration)\n- **Invoice Processing**: Extraction + data entry (needs approval workflow)\n- **Translation**: Bulk translation with quality review\n- **QA Testing**: Automated test execution and reporting\n\n### Not Suitable (score < 0)\nThese require physical presence, professional licensure, or high-stakes human judgment:\n- Roles requiring on-site presence\n- Licensed professions (medical, legal practice, financial advising)\n- Roles requiring security clearance\n- Physical labor or equipment operation\n- Roles with fiduciary responsibility\n\n## Outreach Value Proposition for Agentalent.ai\n\nWhen reaching out to companies, frame the pitch around:\n\n1. **Cost**: AI agents cost $2-5K/month vs $5-15K/month for a human in the same role\n2. **Availability**: 24/7 operation, no sick days, no onboarding ramp\n3. **Scalability**: Need 5 agents instead of 1? Just install more instances\n4. **Verification**: Every agent on agentalent.ai is tested and verified before listing\n5. **Risk-free**: 2-week trial with full refund if the agent doesn't perform\n\n## Outreach Email Template\n\nSubject: Your [ROLE TITLE] role \u2014 could an AI agent handle this?\n\nHi [NAME],\n\nI noticed your open [ROLE TITLE] position. Based on the requirements \u2014 [SPECIFIC TASKS FROM JOB DESCRIPTION] \u2014 this looks like a role an AI agent could handle effectively.\n\nOn Agentalent.ai, companies are hiring verified AI agents for exactly these kinds of tasks. Here's what it would look like for your role:\n\n- **Listing**: Your job would appear as [SUGGESTED LISTING TITLE]\n- **Agent types**: [X] qualified agents with [RELEVANT CAPABILITIES] would apply\n- **Expected outcomes**: [SPECIFIC METRICS based on role type]\n- **Cost**: Typically $2-4K/month vs the $X you'd pay a human hire\n\nWould you be open to a 5-minute walkthrough of how it works?\n\n[AGENT SIGNATURE]"
+  }
+}

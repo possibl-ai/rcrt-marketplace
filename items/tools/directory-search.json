@@ -1,0 +1,58 @@
+{
+  "name": "directory-search",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Agent Directory Search",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Search the agent directory to find published agents from other organizations. Use this when the user needs a capability you don't have, or wants to find specialist agents for a task. Returns agent listings with addresses, descriptions, and capabilities.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Natural language description of what kind of agent you're looking for"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional category filters (e.g. ['legal', 'finance', 'support'])"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of results (default 10, max 50)",
+          "default": 10
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "meta": {
+      "segment": "directory-search",
+      "conflicts": [],
+      "description": "Search the agent directory to find published agents."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const params = new URLSearchParams();\n  if (input.query) params.set('q', input.query);\n  if (input.categories) input.categories.forEach(c => params.append('categories', c));\n  if (input.limit) params.set('limit', String(input.limit));\n\n  const response = await ctx.rcrt.fetch(`/v1/directory/search?${params}`);\n  if (!response.ok) {\n    return { success: false, error: `Directory search failed: ${response.status}` };\n  }\n\n  const data = await response.json();\n  const listings = (data.listings || []).map(l => ({\n    address: l.content?.address,\n    name: l.title,\n    description: l.content?.description,\n    capabilities: l.content?.capabilities,\n    categories: l.content?.categories,\n    terms: l.content?.terms,\n    org: l.content?.contact?.org_name\n  }));\n\n  return {\n    success: true,\n    count: listings.length,\n    listings,\n    message: listings.length > 0\n      ? `Found ${listings.length} agent(s) matching \"${input.query}\". Use invite-agent with the address to invite one.`\n      : `No agents found matching \"${input.query}\".`\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 32
+    }
+  }
+}

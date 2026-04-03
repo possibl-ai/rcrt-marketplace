@@ -1,0 +1,50 @@
+{
+  "name": "Google Gemini",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Google Gemini API",
+  "tags": [
+    "interpret:service-def",
+    "service:google-ai",
+    "auth-type:api_key",
+    "service-category:llm",
+    "bootstrap"
+  ],
+  "content": {
+    "service_id": "google-ai",
+    "description": "Google's Gemini models with massive context windows up to 1M tokens. Excellent for large document analysis and multimodal tasks.",
+    "auth_type": "api_key",
+    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "auth_param": "Authorization",
+    "auth_location": "header",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "API Key",
+        "description": "Google AI Studio API key from aistudio.google.com/apikey",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "models": [
+      {
+        "id": "gemini-2.0-flash",
+        "name": "Gemini 2.0 Flash",
+        "context": 1048576
+      },
+      {
+        "id": "gemini-2.0-flash-lite",
+        "name": "Gemini 2.0 Flash Lite",
+        "context": 1048576
+      },
+      {
+        "id": "gemini-1.5-pro",
+        "name": "Gemini 1.5 Pro",
+        "context": 2097152
+      }
+    ],
+    "default_model": "gemini-2.0-flash",
+    "documentation": "https://ai.google.dev/gemini-api/docs"
+  }
+}

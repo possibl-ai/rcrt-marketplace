@@ -1,0 +1,59 @@
+{
+  "name": "prospect-research",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Prospect Research Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Research a prospect company or contact. Gathers company info, recent news, tech stack signals, and key contacts from web sources. Returns a structured prospect profile ready for outreach.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "company": {
+          "type": "string",
+          "description": "Company name to research"
+        },
+        "website": {
+          "type": "string",
+          "description": "Company website URL (optional, will search if not provided)"
+        },
+        "contact_name": {
+          "type": "string",
+          "description": "Specific contact to research (optional)"
+        },
+        "focus": {
+          "type": "string",
+          "enum": [
+            "general",
+            "tech-stack",
+            "hiring",
+            "news",
+            "pain-points"
+          ],
+          "description": "What aspect to focus research on. Default: general."
+        }
+      },
+      "required": [
+        "company"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const company = input.company;\n  const focus = input.focus || 'general';\n  const results = { company, focus, findings: {} };\n\n  // Search for company info\n  const queries = [`${company} company overview`];\n  if (focus === 'tech-stack') queries.push(`${company} tech stack engineering blog`);\n  if (focus === 'hiring') queries.push(`${company} careers hiring jobs`);\n  if (focus === 'news') queries.push(`${company} latest news 2026`);\n  if (focus === 'pain-points') queries.push(`${company} challenges problems reviews`);\n  if (focus === 'general') {\n    queries.push(`${company} latest news`);\n    queries.push(`${company} products services`);\n  }\n\n  for (const query of queries) {\n    try {\n      const searchResp = await ctx.rcrt.fetch(`/v1/tools/web-search/run`, {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ query, num_results: 3 })\n      });\n      if (searchResp.ok) {\n        const data = await searchResp.json();\n        results.findings[query] = data.results || data;\n      }\n    } catch (e) {\n      results.findings[query] = { error: e.message };\n    }\n  }\n\n  // Try to read the company website directly\n  if (input.website) {\n    try {\n      const readResp = await ctx.rcrt.fetch(`/v1/tools/web-read/run`, {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ url: input.website })\n      });\n      if (readResp.ok) {\n        const page = await readResp.json();\n        const content = (page.content || page.text || '').slice(0, 2000);\n        results.findings.website = { url: input.website, excerpt: content };\n      }\n    } catch (e) {\n      results.findings.website = { error: e.message };\n    }\n  }\n\n  results.success = true;\n  results.message = `Research complete for ${company} (focus: ${focus}). ${Object.keys(results.findings).length} sources checked.`;\n  return results;\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 64
+    }
+  }
+}

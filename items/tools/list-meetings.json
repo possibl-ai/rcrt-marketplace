@@ -1,0 +1,53 @@
+{
+  "name": "list-meetings",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "List Meetings Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "List meetings ordered by date descending. Optionally filter by processing status.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "processing_status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "processed",
+            "failed"
+          ]
+        },
+        "project_id": {
+          "type": "string",
+          "description": "Filter to meetings linked to this project UUID."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50
+        }
+      },
+      "required": []
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('order', 'meeting_date.desc');\n  params.set('limit', String(input.limit || 50));\n  if (input.processing_status) params.set('processing_status', `eq.${input.processing_status}`);\n  if (input.project_id) {\n    const linkParams = new URLSearchParams();\n    linkParams.set('project_id', `eq.${input.project_id}`);\n    linkParams.set('select', 'meeting_id');\n    const linkRes = await fetch(`${base}/meeting_project_links?${linkParams}`, { headers: h });\n    if (!linkRes.ok) return { success: false, error: `Supabase error: ${linkRes.status} - ${await linkRes.text( }}`);\n    const links = await linkRes.json();\n    if (!links || links.length === 0) return { count: 0, meetings: [] };\n    const ids = links.map(l => l.meeting_id).join(',');\n    params.set('id', `in.(${ids})`);\n  }\n  const res = await fetch(`${base}/meetings?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const meetings = await res.json();\n  return { count: meetings.length, meetings };\n}",
+      "after": null
+    }
+  }
+}

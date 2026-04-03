@@ -1,0 +1,90 @@
+{
+  "name": "knowledge-proactive-patterns",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Proactive Agent Patterns: Schedules, Triggers & Approval Flows",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:procedural",
+    "topic:workflows",
+    "topic:scheduler",
+    "topic:proactive",
+    "for-agent:workflow-designer",
+    "for-agent:app-builder",
+    "priority:high",
+    "approved"
+  ],
+  "content": {
+    "overview": "How to build proactive RCRT agents that act without user input. Uses the scheduler service to create trigger breadcrumbs on cron schedules, activating coordinator agents for discovery, review, and briefing tasks.",
+    "scheduler_service": {
+      "description": "The scheduler is a Cloud Run service that reads schedule breadcrumbs and creates trigger breadcrumbs at the configured times.",
+      "schedule_breadcrumb": {
+        "tags": [
+          "interpret:schedule",
+          "approved"
+        ],
+        "content_fields": {
+          "cron": "Standard cron expression (e.g., '0 7 * * *' for daily at 7am user-local time)",
+          "agent_target": "Name of the agent to activate",
+          "trigger_tags": "Tags to set on the created trigger breadcrumb",
+          "enabled": "Boolean, defaults to true"
+        }
+      },
+      "trigger_flow": "Scheduler creates breadcrumb with source:scheduler + consumer:{agent} + trigger_tags \u2192 context-builder builds packet for the agent \u2192 agent processes without user message"
+    },
+    "proactive_trigger_types": {
+      "coordinator-curiosity": {
+        "tag": "interpret:coordinator-curiosity",
+        "purpose": "Explore data sources for interesting information. The agent decides what to check.",
+        "typical_schedule": "Every 15-30 minutes",
+        "example": "PA coordinator checks email for important messages, calendar for conflicts"
+      },
+      "coordinator-review": {
+        "tag": "interpret:coordinator-review",
+        "purpose": "Review pending observations and tasks. Process the queue.",
+        "typical_schedule": "Every 5-10 minutes",
+        "example": "PA coordinator reviews observations from specialist agents, decides next actions"
+      },
+      "coordinator-briefing": {
+        "tag": "interpret:coordinator-briefing",
+        "purpose": "Prepare a summary for the user. Daily or weekly digest.",
+        "typical_schedule": "Daily at 7am, or weekly Monday 8am",
+        "example": "PA coordinator compiles today's calendar, pending tasks, unread important emails"
+      }
+    },
+    "approval_flow_pattern": {
+      "description": "For sensitive actions, the agent creates a pending-action breadcrumb instead of executing directly.",
+      "steps": [
+        "1. Agent determines action is sensitive (check sensitive_domains in agent definition)",
+        "2. Agent creates breadcrumb with interpret:pending-action tag",
+        "3. Content includes: display.title, display.summary, payload (the actual action data)",
+        "4. User sees the pending action in the extension/dashboard UI",
+        "5. User approves or rejects",
+        "6. On approval, the action executes (creates a new breadcrumb triggering the action tool)"
+      ],
+      "sensitive_domains": {
+        "description": "Configured per agent in content.sensitive_domains",
+        "example": {
+          "finance": {
+            "read": true,
+            "act": "confirm"
+          },
+          "security": {
+            "read": false,
+            "act": "deny"
+          }
+        }
+      }
+    },
+    "design_checklist": [
+      "Define what triggers the workflow (schedule cron, user message, event)",
+      "Identify which agent handles the trigger",
+      "Determine if actions need approval (sensitive domains)",
+      "Create the schedule breadcrumb with tool-schedule-crud",
+      "Create knowledge articles so the agent knows what to do when triggered",
+      "Test with tool-workflow-test before enabling"
+    ]
+  }
+}

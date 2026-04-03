@@ -1,0 +1,63 @@
+{
+  "name": "dashboard-query",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Dashboard Data Query",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "for-agent:chat",
+    "for-agent:dashboard-architect",
+    "for-agent:dashboard-coder"
+  ],
+  "content": {
+    "description": "Query dashboard data breadcrumbs conversationally. Finds the relevant interpret:dashboard-data breadcrumb by name or topic, evaluates formulas with optional param overrides, and returns structured answers. Use this to answer questions like 'what is our burn at 2000 MAU?' (pass params: {mau: 2000}) without re-fetching or re-rendering the dashboard. The main chat agent uses this to discuss dashboard data naturally.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "description": "Natural language question about the data (used for context in the response)"
+        },
+        "data_name": {
+          "type": "string",
+          "description": "Specific interpret:dashboard-data breadcrumb name. If omitted, searches by topic."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Topic to find data by (e.g. 'costs', 'langfuse', 'team'). Used when data_name is not specified."
+        },
+        "params": {
+          "type": "object",
+          "description": "Override params for formula evaluation (e.g. {mau: 2000, model: 'sonnet'}). Merged with breadcrumb's current params."
+        },
+        "formulas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Specific formula names to evaluate. If omitted, evaluates all formulas."
+        },
+        "include_datasets": {
+          "type": "boolean",
+          "description": "Include raw dataset records in response (may be large). Default false.",
+          "default": false
+        }
+      }
+    },
+    "permissions": {
+      "net": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  // Find the data breadcrumb\n  let dataBCs;\n  if (input.data_name) {\n    dataBCs = await ctx.rcrt.queryBreadcrumbs(['interpret:dashboard-data', 'data-name:' + input.data_name], 1);\n  } else if (input.topic) {\n    dataBCs = await ctx.rcrt.queryBreadcrumbs(['interpret:dashboard-data', 'topic:' + input.topic], 1);\n  } else {\n    // Find most recently updated dashboard-data breadcrumb\n    dataBCs = await ctx.rcrt.queryBreadcrumbs(['interpret:dashboard-data'], 1);\n  }\n\n  if (!dataBCs || dataBCs.length === 0) {\n    return { success: false, error: 'No dashboard data breadcrumb found. ' + (input.topic ? 'No data tagged topic:' + input.topic : 'No interpret:dashboard-data breadcrumbs exist.') };\n  }\n\n  const bc = dataBCs[0];\n  const data = bc.content;\n\n  // Build evaluation scope: params (with overrides) + dataset scalars\n  const mergedParams = { ...(data.params || {}), ...(input.params || {}) };\n  const scope = { ...mergedParams };\n  if (data.datasets) {\n    Object.entries(data.datasets).forEach(([, ds]) => {\n      if (ds.type === 'scalars' && ds.values) Object.assign(scope, ds.values);\n    });\n  }\n\n  // Safe expression evaluator\n  const safeEval = (expr, evalScope) => {\n    const varNames = Object.keys(evalScope);\n    const varValues = Object.values(evalScope);\n    const mathFns = ['abs','ceil','floor','round','min','max','sqrt','pow','log','exp'];\n    const fn = new Function(...varNames, ...mathFns, '\"use strict\"; return (' + expr + ')');\n    return fn(...varValues, ...mathFns.map(f => Math[f]));\n  };\n\n  // Evaluate formulas\n  const formulasToEval = input.formulas ||\n    (data.formulas ? Object.keys(data.formulas) : []);\n\n  const evaluated = {};\n  const errors = {};\n  for (const name of formulasToEval) {\n    const expr = data.formulas?.[name];\n    if (!expr) { errors[name] = 'Formula not found in data breadcrumb'; continue; }\n    try {\n      const result = safeEval(expr, scope);\n      evaluated[name] = isFinite(result) ? result : null;\n      if (!isFinite(result)) errors[name] = 'Result is ' + result;\n    } catch (e) {\n      errors[name] = e.message;\n    }\n  }\n\n  const response = {\n    success: true,\n    data_breadcrumb: bc.name,\n    title: data.title,\n    summary: data.summary,\n    last_refreshed: data.last_refreshed,\n    params_used: mergedParams,\n    param_overrides: input.params || null,\n    evaluated_formulas: evaluated,\n    formula_errors: Object.keys(errors).length > 0 ? errors : null,\n    params_schema: data.params_schema || null\n  };\n\n  if (input.include_datasets && data.datasets) {\n    response.datasets = data.datasets;\n  } else if (data.datasets) {\n    // Include dataset metadata but not records\n    response.dataset_summary = Object.fromEntries(\n      Object.entries(data.datasets).map(([name, ds]) => [name, {\n        type: ds.type,\n        record_count: ds.records?.length || (ds.values ? Object.keys(ds.values).length : 0)\n      }])\n    );\n  }\n\n  return response;\n}",
+      "after": null
+    }
+  }
+}

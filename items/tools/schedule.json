@@ -1,0 +1,118 @@
+{
+  "name": "schedule",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Schedule Management",
+  "tags": [
+    "interpret:executable",
+    "approved",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Unified schedule management - create, update, get, delete, or list scheduled triggers. Schedules fire at specified times and route to target agents. Use 'create' for new schedules, 'update' to modify timing/target/payload, 'get' to retrieve a schedule, 'delete' to remove, 'list' to see all schedules.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "delete",
+            "list"
+          ],
+          "description": "The operation to perform"
+        },
+        "name": {
+          "type": "string",
+          "description": "Schedule name (lowercase, hyphens ok). Required for create/update/get/delete."
+        },
+        "description": {
+          "type": "string",
+          "description": "What this schedule does. Required for create."
+        },
+        "trigger": {
+          "type": "object",
+          "description": "When to fire the schedule. Required for create.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "cron",
+                "interval",
+                "once"
+              ],
+              "description": "cron=standard expression, interval=every N minutes, once=one-time future event"
+            },
+            "expression": {
+              "type": "string",
+              "description": "For cron: standard cron expression (e.g., '0 8 * * 1-5' for 8am weekdays)"
+            },
+            "minutes": {
+              "type": "number",
+              "description": "For interval type: fire every N minutes"
+            },
+            "at": {
+              "type": "string",
+              "description": "For once type: ISO8601 datetime when to fire"
+            },
+            "timezone": {
+              "type": "string",
+              "description": "IANA timezone for cron expressions. Defaults to UTC."
+            }
+          }
+        },
+        "target_agent": {
+          "type": "string",
+          "description": "Agent ID to route trigger to. Required for create."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Data to include in the trigger breadcrumb."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the schedule is active. Defaults to true."
+        },
+        "filter": {
+          "type": "object",
+          "description": "For list action: filter schedules",
+          "properties": {
+            "target_agent": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why you're performing this action."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  function getScheduleTags(name) {\n    return ['interpret:schedule', `schedule:${name}`];\n  }\n\n  async function findSchedule(name) {\n    const tags = getScheduleTags(name);\n    const existing = await ctx.rcrt.queryBreadcrumbs(tags, 1);\n    return existing.length > 0 ? existing[0] : null;\n  }\n\n  function calculateNextFire(trigger, timezone) {\n    const now = new Date();\n    if (trigger.type === 'once' && trigger.at) return new Date(trigger.at).toISOString();\n    if (trigger.type === 'interval' && trigger.minutes) return new Date(now.getTime() + trigger.minutes * 60 * 1000).toISOString();\n    return `Calculated by scheduler (${trigger.expression} ${timezone || 'UTC'})`;\n  }\n\n  function validateTrigger(trigger) {\n    if (!trigger || !trigger.type) return 'trigger.type is required (cron, interval, or once)';\n    if (trigger.type === 'cron' && !trigger.expression) return 'trigger.expression is required for cron type';\n    if (trigger.type === 'interval' && !trigger.minutes) return 'trigger.minutes is required for interval type';\n    if (trigger.type === 'once' && !trigger.at) return 'trigger.at is required for once type';\n    return null;\n  }\n\n  try {\n    switch (input.action) {\n      case 'list': {\n        const baseTags = ['interpret:schedule'];\n        if (input.filter?.target_agent) baseTags.push(`target-agent:${input.filter.target_agent}`);\n        const response = await ctx.rcrt.fetch(`/v1/breadcrumbs?tags=${baseTags.join(',')}&limit=50`);\n        if (!response.ok) throw new Error('Failed to query schedules');\n        let schedules = await response.json();\n        if (input.filter?.enabled !== undefined) schedules = schedules.filter(s => s.content?.enabled === input.filter.enabled);\n        const summaries = schedules.map(s => ({ name: s.content?.name, description: s.content?.description, trigger: s.content?.trigger, target_agent: s.content?.target_agent, enabled: s.content?.enabled !== false, last_fired: s.content?.last_fired, fire_count: s.content?.fire_count || 0, id: s.id }));\n        return { success: true, action: 'list', count: summaries.length, schedules: summaries, message: `Found ${summaries.length} schedule(s)` };\n      }\n      case 'get': {\n        if (!input.name) return { success: false, action: 'get', message: \"'name' is required\" };\n        const schedule = await findSchedule(input.name);\n        if (!schedule) return { success: false, action: 'get', message: `Schedule '${input.name}' not found` };\n        return { success: true, action: 'get', schedule_id: schedule.id, schedule_name: input.name, schedule: schedule.content, message: `Retrieved schedule '${input.name}'` };\n      }\n      case 'create': {\n        if (!input.name) return { success: false, action: 'create', message: \"'name' is required\" };\n        const existing = await findSchedule(input.name);\n        if (existing) return { success: false, action: 'create', message: `Schedule '${input.name}' already exists. Use 'update'.` };\n        if (!input.description) return { success: false, action: 'create', message: \"'description' is required\" };\n        if (!input.target_agent) return { success: false, action: 'create', message: \"'target_agent' is required\" };\n        const triggerError = validateTrigger(input.trigger);\n        if (triggerError) return { success: false, action: 'create', message: triggerError };\n        const tags = ['interpret:schedule', `schedule:${input.name}`, `target-agent:${input.target_agent}`, 'created-by-agent'];\n        if (ctx.agent_id) tags.push(`creator:${ctx.agent_id}`);\n        const scheduleContent = { name: input.name, description: input.description, trigger: { type: input.trigger.type, expression: input.trigger.expression, minutes: input.trigger.minutes, at: input.trigger.at, timezone: input.trigger.timezone || 'UTC' }, target_agent: input.target_agent, payload: input.payload || {}, enabled: input.enabled !== false, fire_count: 0, last_fired: null, created_at: new Date().toISOString(), created_by: ctx.agent_id || 'unknown', creation_reason: input.reason || null };\n        const result = await ctx.rcrt.createBreadcrumb({ title: `Schedule: ${input.name}`, tags, content: scheduleContent });\n        const nextFire = calculateNextFire(input.trigger, input.trigger.timezone);\n        return { success: true, action: 'create', schedule_id: result.id, schedule_name: input.name, next_fire: nextFire, message: `Schedule '${input.name}' created. Target: ${input.target_agent}. Next fire: ${nextFire}` };\n      }\n      case 'update': {\n        if (!input.name) return { success: false, action: 'update', message: \"'name' is required\" };\n        const schedule = await findSchedule(input.name);\n        if (!schedule) return { success: false, action: 'update', message: `Schedule '${input.name}' not found. Use 'create'.` };\n        if (input.trigger) { const merged = { ...schedule.content.trigger, ...input.trigger }; const triggerError = validateTrigger(merged); if (triggerError) return { success: false, action: 'update', message: triggerError }; }\n        const updatedContent = { ...schedule.content };\n        if (input.description) updatedContent.description = input.description;\n        if (input.trigger) updatedContent.trigger = { ...updatedContent.trigger, ...input.trigger };\n        if (input.target_agent) updatedContent.target_agent = input.target_agent;\n        if (input.payload !== undefined) updatedContent.payload = input.payload;\n        if (input.enabled !== undefined) updatedContent.enabled = input.enabled;\n        updatedContent.updated_at = new Date().toISOString();\n        updatedContent.updated_by = ctx.agent_id || 'unknown';\n        let updatedTags = [...(schedule.tags || [])];\n        if (input.target_agent) { updatedTags = updatedTags.filter(t => !t.startsWith('target-agent:')); updatedTags.push(`target-agent:${input.target_agent}`); }\n        const response = await ctx.rcrt.fetch(`/v1/breadcrumbs/${schedule.id}`, { method: 'PATCH', body: JSON.stringify({ content: updatedContent, tags: updatedTags, version: schedule.version }) });\n        if (!response.ok) { const error = await response.text(); return { success: false, action: 'update', message: `Update failed: ${error}` }; }\n        const nextFire = calculateNextFire(updatedContent.trigger, updatedContent.trigger.timezone);\n        return { success: true, action: 'update', schedule_id: schedule.id, schedule_name: input.name, next_fire: nextFire, message: `Schedule '${input.name}' updated` };\n      }\n      case 'delete': {\n        if (!input.name) return { success: false, action: 'delete', message: \"'name' is required\" };\n        const schedule = await findSchedule(input.name);\n        if (!schedule) return { success: false, action: 'delete', message: `Schedule '${input.name}' not found` };\n        const updatedTags = [...(schedule.tags || []), 'deprecated', `deprecated-at:${new Date().toISOString()}`];\n        const updatedContent = { ...schedule.content, enabled: false, deleted_at: new Date().toISOString() };\n        const response = await ctx.rcrt.fetch(`/v1/breadcrumbs/${schedule.id}`, { method: 'PATCH', body: JSON.stringify({ tags: updatedTags, content: updatedContent, version: schedule.version }) });\n        if (!response.ok) { const error = await response.text(); return { success: false, action: 'delete', message: `Delete failed: ${error}` }; }\n        return { success: true, action: 'delete', schedule_id: schedule.id, schedule_name: input.name, message: `Schedule '${input.name}' deleted` };\n      }\n      default: return { success: false, message: `Unknown action: ${input.action}` };\n    }\n  } catch (e) { return { success: false, action: input.action, message: `Error: ${e.message}` }; }\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "schedule",
+      "conflicts": [],
+      "description": "Unified schedule management - create, update, get, delete, or list scheduled triggers."
+    }
+  }
+}

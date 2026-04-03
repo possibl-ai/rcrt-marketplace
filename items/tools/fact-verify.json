@@ -1,0 +1,64 @@
+{
+  "name": "fact-verify",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Fact Verify Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Verify a factual claim against the knowledge base and available sources. Creates a ValidatedFact artifact with provenance and accuracy scoring. Use during L0.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "claim": {
+          "type": "string",
+          "description": "The factual claim to verify"
+        },
+        "source": {
+          "type": "string",
+          "description": "Where this claim originated"
+        },
+        "domain": {
+          "type": "string",
+          "description": "Domain context (e.g., finance, healthcare)"
+        },
+        "materiality": {
+          "type": "string",
+          "enum": [
+            "critical",
+            "supporting",
+            "contextual"
+          ],
+          "description": "How material this fact is. Critical facts block progression if unverified."
+        }
+      },
+      "required": [
+        "claim",
+        "materiality"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 32
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const searchParams = new URLSearchParams(); searchParams.set('limit', '20'); searchParams.append('tags', 'interpret:knowledge');\n  const response = await ctx.rcrt.fetch(`/v1/breadcrumbs?${searchParams.toString()}`);\n  let evidence = [];\n  if (response.ok) {\n    let breadcrumbs = await response.json(); if (!Array.isArray(breadcrumbs)) breadcrumbs = breadcrumbs.breadcrumbs || breadcrumbs.results || [];\n    const claimWords = input.claim.toLowerCase().split(/\\s+/).filter(w => w.length > 3);\n    for (const bc of breadcrumbs) {\n      const text = [bc.title || '', bc.content?.text || '', bc.content?.content || '', bc.content?.description || ''].join(' ').toLowerCase();\n      let matches = 0; for (const word of claimWords) { if (text.includes(word)) matches++; }\n      if (matches > 0) evidence.push({ source: bc.title, relevance: matches / claimWords.length, breadcrumb_id: bc.id });\n    }\n    evidence.sort((a, b) => b.relevance - a.relevance); evidence = evidence.slice(0, 5);\n  }\n\n  const hasStrongEvidence = evidence.some(e => e.relevance > 0.5);\n  const hasAnyEvidence = evidence.length > 0;\n  let verdict = hasStrongEvidence ? 'verified' : hasAnyEvidence ? 'partially_verified' : 'unverified';\n\n  const acc_sub = { factuality: hasStrongEvidence ? 0.9 : hasAnyEvidence ? 0.5 : 0.1, source_reliability: input.source ? 0.7 : 0.3, temporal_validity: 0.8, context_fit: input.domain ? 0.8 : 0.5, consistency: hasStrongEvidence ? 0.9 : 0.5 };\n  const overall_acc = Object.values(acc_sub).reduce((a, b) => a + b, 0) / Object.values(acc_sub).length;\n\n  const tags = ['interpret:observation', 'artifact:validated-fact', 'phase:l0-facts', 'llm-section:conversation', `verdict:${verdict}`, `materiality:${input.materiality}`];\n  if (ctx.session_tag) tags.push(`session:${ctx.session_tag}`);\n\n  const breadcrumb = { title: `Fact: ${input.claim.substring(0, 80)}${input.claim.length > 80 ? '...' : ''}`, tags: tags, content: { claim: input.claim, verdict, source: input.source || 'user_statement', domain: input.domain || 'general', materiality: input.materiality, evidence, accuracy_sub_scores: acc_sub, overall_acc: Math.round(overall_acc * 100) / 100, verified_by: ctx.agent_id || 'loop-chat', verified_at: new Date().toISOString() } };\n\n  const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n  if (!createResponse.ok) throw new Error(`Failed to record validated fact: ${await createResponse.text()}`);\n  const result = await createResponse.json();\n\n  return { success: true, fact_id: result.id, claim: input.claim, verdict, overall_acc: Math.round(overall_acc * 100) / 100, evidence_count: evidence.length, materiality: input.materiality, message: verdict === 'verified' ? `Verified: \"${input.claim.substring(0, 60)}...\" (ACC: ${Math.round(overall_acc * 100)}%)` : verdict === 'partially_verified' ? `Partially verified: \"${input.claim.substring(0, 60)}...\" (ACC: ${Math.round(overall_acc * 100)}%)` : `Unverified: \"${input.claim.substring(0, 60)}...\"${input.materiality === 'critical' ? ' RED LINE: Critical fact is unverified.' : ' Flagged for awareness.'}` };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "fact-verify",
+      "conflicts": [],
+      "description": "Verify a factual claim with provenance and accuracy scoring."
+    }
+  }
+}

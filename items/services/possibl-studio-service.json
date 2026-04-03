@@ -1,0 +1,34 @@
+{
+  "name": "possibl-studio-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Possibl Studio Supabase Service",
+  "tags": [
+    "interpret:service-def",
+    "service:possibl-studio",
+    "auth-type:bearer",
+    "approved"
+  ],
+  "content": {
+    "service_id": "possibl-studio",
+    "description": "Supabase PostgREST API for Possibl Studio project and team management database.",
+    "base_url": "https://xvpgowvxfbuktktnegdh.supabase.co",
+    "auth_type": "bearer",
+    "auth_param": "Authorization",
+    "auth_location": "header",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "Supabase Service Role Key",
+        "type": "secret",
+        "required": true,
+        "description": "The service_role key from Supabase project settings > API"
+      }
+    ],
+    "additional_headers": {
+      "apikey": "{{api_key}}"
+    },
+    "documentation": "https://supabase.com/docs/guides/api"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "name": "widget-def-stats-row",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "StatsRow Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "StatsRow",
+    "description": "Row of 2\u20135 metrics with optional icons and trends.",
+    "defaults": {
+      "columns": 4
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "stats": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "icon": {
+                "type": "string"
+              },
+              "trend": {
+                "type": "string",
+                "description": "e.g. up, down, flat, or delta text"
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "currency",
+                  "percentage",
+                  "compact"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "description": "Attribution or data source label"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 5,
+          "description": "Grid column count for layout"
+        }
+      },
+      "required": [
+        "stats"
+      ]
+    }
+  }
+}

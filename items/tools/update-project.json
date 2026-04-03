@@ -1,0 +1,80 @@
+{
+  "name": "update-project",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Update Project Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Update fields on an existing project (name, description, status, health, owner_id, dates, requirements).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "description": "UUID of the project to update."
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "initiated",
+            "in_progress",
+            "on_hold",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "health": {
+          "type": "string",
+          "enum": [
+            "green",
+            "yellow",
+            "red"
+          ]
+        },
+        "owner_id": {
+          "type": "string"
+        },
+        "start_date": {
+          "type": "string"
+        },
+        "end_date": {
+          "type": "string"
+        },
+        "requirements": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "project_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const updates = {\n    name: input.name,\n    description: input.description,\n    status: input.status,\n    health: input.health,\n    owner_id: input.owner_id,\n    start_date: input.start_date,\n    end_date: input.end_date,\n    requirements: input.requirements,\n    updated_at: new Date().toISOString()\n  };\n  Object.keys(updates).forEach(k => updates[k] === undefined && delete updates[k]);\n  const params = new URLSearchParams();\n  params.set('id', `eq.${input.project_id}`);\n  const res = await fetch(`${base}/projects?${params}`, {\n    method: 'PATCH',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(updates)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { updated: true, project: data[0] };\n}",
+      "after": null
+    }
+  }
+}

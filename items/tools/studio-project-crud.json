@@ -1,0 +1,67 @@
+{
+  "name": "studio-project-crud",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Project Management",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Create, read, update, delete project records. All data stored as RCRT breadcrumbs with 'type:project' tag. Fields: name, description, status, health, owner_id, start_date, target_date.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "get",
+            "create",
+            "update",
+            "delete"
+          ],
+          "description": "CRUD action"
+        },
+        "id": {
+          "type": "string",
+          "description": "Project breadcrumb ID (for get/update/delete)"
+        },
+        "data": {
+          "type": "object",
+          "description": "Project fields (for create/update)"
+        },
+        "status": {
+          "type": "string",
+          "description": "Filter by status tag (for list)"
+        },
+        "limit": {
+          "type": "number",
+          "description": "Max results for list (default 50)"
+        },
+        "health": {
+          "type": "string",
+          "description": "Filter by health (on_track, at_risk, off_track)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const TAG = 'type:project';\n  switch (input.action) {\n    case 'list': {\n      const tags = [TAG];\n      if (input.status) tags.push(`status:${input.status}`);\n    if (input.health) tags.push(`health:${input.health}`);\n      const items = await ctx.rcrt.queryBreadcrumbs(tags, input.limit || 50);\n      return {\n        success: true,\n        items: items.map(i => ({ id: i.id, name: i.name, title: i.title, ...i.content, created_at: i.created_at })),\n        total: items.length\n      };\n    }\n    case 'get': {\n      if (!input.id) return { success: false, error: 'id required' };\n      const resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + input.id);\n      if (!resp.ok) return { success: false, error: 'not found' };\n      const bc = await resp.json();\n      return { success: true, item: { id: bc.id, name: bc.name, title: bc.title, ...bc.content } };\n    }\n    case 'create': {\n      if (!input.data) return { success: false, error: 'data required' };\n      const itemName = (input.data.name || input.data.title || 'project').toLowerCase().replace(/[^a-z0-9-]/g, '-');\n      const tags = [TAG, 'status:active'];\n      if (input.data.project_id) tags.push('project:' + input.data.project_id);\n      if (input.data.assignee_id) tags.push('assignee:' + input.data.assignee_id);\n      const bc = await ctx.rcrt.createBreadcrumb({\n        name: 'project-' + itemName + '-' + Date.now().toString(36),\n        title: input.data.name || input.data.title || 'Project',\n        tags,\n        content: input.data\n      });\n      return { success: true, id: bc.id, action: 'created' };\n    }\n    case 'update': {\n      if (!input.id || !input.data) return { success: false, error: 'id and data required' };\n      const resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + input.id);\n      if (!resp.ok) return { success: false, error: 'not found' };\n      const existing = await resp.json();\n      const updResp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + input.id, {\n        method: 'PATCH',\n        body: JSON.stringify({ content: { ...existing.content, ...input.data }, version: existing.version })\n      });\n      if (!updResp.ok) return { success: false, error: 'update failed: ' + await updResp.text() };\n      return { success: true, action: 'updated' };\n    }\n    case 'delete': {\n      if (!input.id) return { success: false, error: 'id required' };\n      const resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + input.id, { method: 'DELETE' });\n      if (!resp.ok) return { success: false, error: 'delete failed' };\n      return { success: true, action: 'deleted' };\n    }\n    default:\n      return { success: false, error: 'Unknown action. Valid: list, get, create, update, delete' };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

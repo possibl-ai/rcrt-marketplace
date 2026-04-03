@@ -1,0 +1,35 @@
+{
+  "name": "bayleys-app-bindings",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Bayleys App Bindings",
+  "tags": [
+    "interpret:app-binding",
+    "approved"
+  ],
+  "content": {
+    "bindings": [
+      {
+        "domain": "admin.bayleys.co.nz",
+        "workspace": "bayleys-internal",
+        "config": "bayleys-admin-frontend-config"
+      },
+      {
+        "domain": "assess.bayleys.co.nz",
+        "workspace": "bayleys-assessments",
+        "config": "bayleys-assessment-frontend-config"
+      },
+      {
+        "slug": "bayleys-admin",
+        "workspace": "bayleys-internal",
+        "config": "bayleys-admin-frontend-config"
+      },
+      {
+        "slug": "bayleys-assess",
+        "workspace": "bayleys-assessments",
+        "config": "bayleys-assessment-frontend-config"
+      }
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "name": "knowledge-sydney-market",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Sydney Property Market Intelligence",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "topic:market-data",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "sydney-market",
+    "summary": "Sydney property market data for key suburbs \u2014 median prices, growth trends, days on market, and guide-to-sale price deltas for first home buyer relevant areas.",
+    "content": {
+      "date": "March 2026",
+      "suburbs": [
+        {
+          "name": "Lane Cove North",
+          "postcode": "2066",
+          "median_apartment": 1350000,
+          "median_house": 2850000,
+          "yoy_growth": "4.2%",
+          "avg_days_on_market": 28,
+          "guide_to_sale_delta": "+5.8%",
+          "auction_clearance": "72%",
+          "profile": "Family-friendly, bushland, good schools, quiet streets"
+        },
+        {
+          "name": "Surry Hills",
+          "postcode": "2010",
+          "median_apartment": 1100000,
+          "median_house": 2200000,
+          "yoy_growth": "3.8%",
+          "avg_days_on_market": 22,
+          "guide_to_sale_delta": "+8.2%",
+          "auction_clearance": "78%",
+          "profile": "Inner-city, vibrant dining/nightlife, heritage terraces, walkable"
+        },
+        {
+          "name": "Marrickville",
+          "postcode": "2204",
+          "median_apartment": 880000,
+          "median_house": 1950000,
+          "yoy_growth": "6.1%",
+          "avg_days_on_market": 19,
+          "guide_to_sale_delta": "+7.5%",
+          "auction_clearance": "75%",
+          "profile": "Up-and-coming, diverse food scene, good transport, artists/creatives"
+        },
+        {
+          "name": "Mosman",
+          "postcode": "2088",
+          "median_apartment": 1800000,
+          "median_house": 4500000,
+          "yoy_growth": "2.1%",
+          "avg_days_on_market": 42,
+          "guide_to_sale_delta": "+3.2%",
+          "auction_clearance": "65%",
+          "profile": "Premium harbourside, Taronga Zoo, affluent families, prestige"
+        },
+        {
+          "name": "Bondi Junction",
+          "postcode": "2022",
+          "median_apartment": 950000,
+          "median_house": 3200000,
+          "yoy_growth": "5.3%",
+          "avg_days_on_market": 24,
+          "guide_to_sale_delta": "+6.1%",
+          "auction_clearance": "74%",
+          "profile": "Transport hub, Westfield, close to beach, young professionals"
+        }
+      ],
+      "market_trends": {
+        "sydney_wide": {
+          "median_house": 1627000,
+          "median_unit": 830000,
+          "clearance_rate": "71%",
+          "interest_rate": "4.35%",
+          "trend": "Moderate growth continuing, first home buyer activity up 12% YoY due to stamp duty concessions"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "tool-workflow-test",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Workflow Test",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Dry-run a workflow trigger. Shows what agent would be activated, what tags the trigger breadcrumb would have, and validates the schedule configuration \u2014 without actually executing the workflow.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "schedule_name": {
+          "type": "string",
+          "description": "Name of the schedule to test"
+        }
+      },
+      "required": [
+        "schedule_name"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  try {\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(input.schedule_name));\n    if (!resp.ok) return { success: false, error: 'Failed to look up schedule' };\n    var list = await resp.json();\n    if (list.length === 0) return { success: false, error: 'Schedule not found: ' + input.schedule_name };\n    var sched = list[0];\n    var content = sched.content || {};\n    var issues = [];\n    if (!content.cron) issues.push('Missing cron expression');\n    if (!content.agent_target) issues.push('Missing agent_target');\n    if (content.enabled === false) issues.push('Schedule is disabled');\n    var agentResp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(content.agent_target || ''));\n    var agentExists = false;\n    var agentDef = null;\n    if (agentResp.ok) {\n      var agents = await agentResp.json();\n      if (agents.length > 0) {\n        agentExists = true;\n        agentDef = { name: agents[0].name, title: agents[0].title, tags: agents[0].tags };\n      }\n    }\n    if (!agentExists && content.agent_target) issues.push('Target agent \"' + content.agent_target + '\" not found');\n    var triggerPreview = {\n      would_create: {\n        type: 'breadcrumb',\n        tags: ['source:scheduler', 'consumer:' + (content.agent_target || 'unknown')].concat(content.trigger_tags || []),\n        created_by: { type: 'system', id: 'scheduler' }\n      },\n      target_agent: agentDef,\n      cron: content.cron,\n      next_trigger: 'Simulated \u2014 actual timing depends on scheduler service'\n    };\n    return {\n      success: issues.length === 0,\n      schedule_name: input.schedule_name,\n      valid: issues.length === 0,\n      issues: issues,\n      trigger_preview: triggerPreview,\n      message: issues.length === 0 ? 'Workflow looks valid. The scheduler would create a trigger breadcrumb with the shown tags, activating ' + content.agent_target + '.' : 'Workflow has issues: ' + issues.join('; ')\n    };\n  } catch (e) { return { success: false, error: e.message }; }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

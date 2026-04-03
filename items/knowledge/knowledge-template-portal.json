@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-template-portal",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "rcrt-template-portal \u2014 Agent Guide",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:templates",
+    "topic:portal",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-template-portal",
+    "type": "reference",
+    "summary": "rcrt-template-portal is a customer-facing portal with token-based auth (?token= URL param), guided multi-step flows, and public-safe data access. Use for: assessments, onboarding, surveys, customer submissions. The token auth and flow engine are pre-built.",
+    "body": "## What This Template Does\n\nA public-facing portal authenticated via a URL token parameter. Supports guided step-by-step flows, form submissions that create RCRT breadcrumbs, and read access to shared content. Use for customer-facing experiences: assessment portals, onboarding flows, survey tools, client submission forms.\n\n## Rules\n- Token auth is pre-built \u2014 never replace with Firebase auth on portal routes\n- Never expose internal breadcrumbs \u2014 use the portal-safe API endpoints only\n- Flow state is managed by the Stepper component \u2014 do not build custom step logic\n\n## Pre-Built \u2014 Do Not Reimplement\n\n| What | Import | Usage |\n|---|---|---|\n| Stepper | @rcrt/ui | `<Stepper steps={steps} currentStep={step} onComplete={fn} />` |\n| Form | @rcrt/ui | `<Form schema={schema} onSubmit={fn} />` |\n| PortalLayout | src/components/layout/PortalLayout.tsx | Wraps portal pages |\n| usePortalAuth | src/hooks/usePortalAuth.ts | const { token, isValid } = usePortalAuth() |\n| usePortalData | src/hooks/usePortalData.ts | Breadcrumb queries scoped to portal token |\n\n## File Structure\n\n```\nsrc/\n  App.tsx                \u2190 CONFIG: portal routes use token auth\n  pages/\n    WelcomePage.tsx      \u2190 TOUCH: landing/intro\n    StepPage.tsx         \u2190 TOUCH: each step in the flow\n    CompletePage.tsx     \u2190 TOUCH: completion/thank you\n  components/\n    layout/\n      PortalLayout.tsx   \u2190 LEAVE: portal shell with progress\n  hooks/\n    usePortalAuth.ts     \u2190 LEAVE: ?token= auth handling\n    usePortalData.ts     \u2190 LEAVE: portal-scoped data access\n  lib/\n    auth.tsx             \u2190 LEAVE: DO NOT MODIFY\n```\n\n## Token Auth Pattern\n\nPortal access is via `?token=` URL param. The template reads this automatically:\n```tsx\nconst { token, isValid, tenantId } = usePortalAuth();\nif (!isValid) return <InvalidTokenPage />;\n// token is valid, proceed with scoped data access\n```\n\n## Guided Flow Pattern\n\n```tsx\nconst STEPS = [\n  { id: 'intro',    label: 'Introduction', component: IntroStep },\n  { id: 'details',  label: 'Your Details', component: DetailsStep },\n  { id: 'complete', label: 'Complete',     component: CompleteStep },\n];\n\n<Stepper steps={STEPS} onComplete={(results) => submitFlow(results)} />\n```\n\n## Submitting Data\n\nFlow completion creates a breadcrumb visible to the organisation:\n```tsx\nconst { create } = usePortalData();\nawait create({ name: 'submission-' + Date.now(), tags: ['type:portal-submission'], content: results });\n```"
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "name": "config-card-transitions",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Card Transition Config",
+  "tags": [
+    "interpret:service-config",
+    "service:card-transitions",
+    "bootstrap"
+  ],
+  "content": {
+    "version": 1,
+    "archetypes": {
+      "interpret:pending-action": {
+        "state_prefix": "status:",
+        "card_style": "elevated",
+        "states": {
+          "pending": {
+            "badge": "Action Required",
+            "badge_style": "warning",
+            "transitions": [
+              {
+                "type": "tag",
+                "to": "approved",
+                "label": "Approve",
+                "style": "primary"
+              },
+              {
+                "type": "tag",
+                "to": "rejected",
+                "label": "Reject",
+                "style": "ghost"
+              }
+            ]
+          },
+          "approved": {
+            "resolved": true,
+            "badge": "Approved",
+            "badge_style": "success"
+          },
+          "rejected": {
+            "resolved": true,
+            "badge": "Rejected",
+            "badge_style": "muted"
+          }
+        }
+      },
+      "interpret:goal": {
+        "state_prefix": "goal-status:",
+        "card_style": "compact",
+        "states": {
+          "active": {
+            "badge": "Active",
+            "badge_style": "info",
+            "transitions": [
+              {
+                "type": "tag",
+                "to": "completed",
+                "label": "Complete",
+                "style": "primary"
+              },
+              {
+                "type": "tag",
+                "to": "paused",
+                "label": "Pause",
+                "style": "secondary"
+              },
+              {
+                "type": "tag",
+                "to": "archived",
+                "label": "Archive",
+                "style": "ghost"
+              }
+            ]
+          },
+          "completed": {
+            "resolved": true,
+            "badge": "Completed",
+            "badge_style": "success"
+          },
+          "paused": {
+            "badge": "Paused",
+            "badge_style": "muted",
+            "transitions": [
+              {
+                "type": "tag",
+                "to": "active",
+                "label": "Resume",
+                "style": "primary"
+              },
+              {
+                "type": "tag",
+                "to": "archived",
+                "label": "Archive",
+                "style": "ghost"
+              }
+            ]
+          },
+          "archived": {
+            "resolved": true,
+            "badge": "Archived",
+            "badge_style": "muted"
+          }
+        }
+      },
+      "interpret:feed-thread": {
+        "state_prefix": "thread-status:",
+        "card_style": "thread",
+        "states": {
+          "open": {
+            "transitions": [
+              {
+                "type": "chat",
+                "label": "Reply",
+                "style": "secondary"
+              },
+              {
+                "type": "tag",
+                "to": "read",
+                "label": "Mark Read",
+                "style": "secondary"
+              },
+              {
+                "type": "tag",
+                "to": "dismissed",
+                "label": "Dismiss",
+                "style": "ghost"
+              }
+            ]
+          },
+          "read": {
+            "transitions": [
+              {
+                "type": "chat",
+                "label": "Reply",
+                "style": "secondary"
+              },
+              {
+                "type": "tag",
+                "to": "dismissed",
+                "label": "Dismiss",
+                "style": "ghost"
+              }
+            ]
+          },
+          "dismissed": {
+            "resolved": true,
+            "badge": "Dismissed",
+            "badge_style": "muted"
+          }
+        }
+      },
+      "intent:proactive": {
+        "state_prefix": null,
+        "card_style": "notification",
+        "states": {
+          "default": {
+            "transitions": [
+              {
+                "type": "chat",
+                "label": "Reply",
+                "style": "secondary"
+              },
+              {
+                "type": "dismiss",
+                "label": "Dismiss",
+                "style": "ghost"
+              }
+            ]
+          }
+        }
+      },
+      "interpret:knowledge": {
+        "state_prefix": null,
+        "card_style": "compact",
+        "states": {
+          "default": {
+            "badge": "Knowledge",
+            "badge_style": "info",
+            "transitions": [
+              {
+                "type": "dismiss",
+                "label": "Dismiss",
+                "style": "ghost"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "section_types": {
+      "preview": {
+        "description": "Expandable markdown text block \u2014 email body, document content, meeting notes"
+      },
+      "metadata": {
+        "description": "Key-value pairs in compact grid \u2014 to/from/subject, event details, amounts"
+      },
+      "context": {
+        "description": "Muted explanatory paragraph \u2014 background info, why this exists"
+      },
+      "items": {
+        "description": "Structured list with optional status/urgency \u2014 agenda, checklist, email summary"
+      },
+      "metrics": {
+        "description": "Number cards with labels and trends \u2014 stats, counts, financials"
+      },
+      "choices": {
+        "description": "Selectable option chips \u2014 alternative responses, configuration options"
+      }
+    }
+  }
+}

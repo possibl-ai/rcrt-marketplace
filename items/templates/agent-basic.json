@@ -1,0 +1,97 @@
+{
+  "name": "agent-basic",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Agent Template: Basic",
+  "tags": [
+    "interpret:template",
+    "template:agent-basic",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "agent-basic",
+    "description": "Basic agent template with standard context config - LLM provides only the creative parts",
+    "variables": [
+      {
+        "name": "agent_id",
+        "description": "Unique agent identifier (lowercase, hyphens ok)",
+        "required": true
+      },
+      {
+        "name": "name",
+        "description": "Human-readable display name",
+        "required": true
+      },
+      {
+        "name": "description",
+        "description": "What this agent does (1-2 sentences)",
+        "required": true
+      },
+      {
+        "name": "tools",
+        "description": "Array of tool names the agent can use",
+        "required": true,
+        "type": "array"
+      },
+      {
+        "name": "system_prompt",
+        "description": "Agent instructions and personality",
+        "required": true
+      },
+      {
+        "name": "model",
+        "description": "LLM model to use",
+        "required": false,
+        "default": "anthropic/claude-haiku-4.5"
+      },
+      {
+        "name": "include_emergent_tools",
+        "description": "Include emergent behavior tools (think, observe, knowledge, discover-capabilities)",
+        "required": false,
+        "default": true
+      }
+    ],
+    "default_tools": [
+      "think",
+      "observe",
+      "memory-search",
+      "discover-capabilities"
+    ],
+    "emergent_prompt_prefix": "You are an emergent agent. Before significant actions, use 'think' to query knowledge and 'discover-capabilities' to see what's available. After actions, use 'observe' to record outcomes for learning.",
+    "scaffold": {
+      "scope": "tenant",
+      "engine_config": {
+        "type": "llm",
+        "tool": "openrouter"
+      },
+      "context_config": {
+        "semantic_weight": 0.3,
+        "goal_weight": 0.15,
+        "task_weight": 0.1,
+        "conversation_weight": 0.35,
+        "causal_weight": 0,
+        "momentum_factor": 0.3,
+        "budget_allocation": {
+          "r3_fraction": 0.4,
+          "r2_fraction": 0.3,
+          "r1_fraction": 0.2
+        },
+        "token_budget": 8000
+      },
+      "response_config": {
+        "format": "text",
+        "max_tokens": 1024,
+        "temperature": 0.7
+      },
+      "reasoning_config": {
+        "enabled": true,
+        "max_steps": 10,
+        "user_visibility": "collapsed"
+      },
+      "capabilities": {
+        "knowledge_search": true
+      }
+    }
+  }
+}

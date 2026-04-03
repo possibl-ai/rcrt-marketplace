@@ -1,0 +1,40 @@
+{
+  "name": "renderable-tool-calendar",
+  "parent_names": [
+    "widget-def-data-table"
+  ],
+  "title": "Calendar Events Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "tool:calendar-read",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "DataTable",
+    "tool_name": "calendar-read",
+    "description": "Renders calendar events as a DataTable with title, time, location, and status.",
+    "template": {
+      "title": "Upcoming Events",
+      "columns": [
+        {
+          "key": "summary",
+          "label": "Event"
+        },
+        {
+          "key": "start",
+          "label": "When"
+        },
+        {
+          "key": "location",
+          "label": "Where"
+        },
+        {
+          "key": "status",
+          "label": "Status"
+        }
+      ]
+    }
+  }
+}

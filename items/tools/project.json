@@ -1,0 +1,73 @@
+{
+  "name": "project",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Project Manager",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "uses-service:github",
+    "approved"
+  ],
+  "content": {
+    "description": "Manage Code Studio projects. Create projects from RCRT templates, track project status, and manage project configuration.\n\nActions:\n- create: Create a new project config\n- get: Get a project by name\n- list: List all projects\n- update: Update project config\n- init-repo: Create a GitHub repo from an RCRT template and set up preview config\n- status: Get live project status (last commit, CI, preview URL)",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "get",
+            "list",
+            "update",
+            "init-repo",
+            "status"
+          ],
+          "description": "Action to perform"
+        },
+        "name": {
+          "type": "string",
+          "description": "Project name (slug, e.g. 'my-crm')"
+        },
+        "description": {
+          "type": "string",
+          "description": "Project description"
+        },
+        "template": {
+          "type": "string",
+          "description": "Template repo name for init-repo (e.g. rcrt-template-chatbot)"
+        },
+        "repo_owner": {
+          "type": "string",
+          "description": "GitHub owner for the project repo"
+        },
+        "repo_name": {
+          "type": "string",
+          "description": "GitHub repo name for the project"
+        },
+        "deploy_url": {
+          "type": "string",
+          "description": "Production deploy URL (Cloud Run)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const CONFIG_TAG = 'interpret:project-config';\n\n  switch (input.action) {\n\n    case 'list': {\n      const configs = await ctx.rcrt.queryBreadcrumbs([CONFIG_TAG], 50);\n      return {\n        success: true,\n        projects: configs.map(c => ({\n          name: c.name,\n          title: c.title,\n          repo: c.content?.repo_owner ? `${c.content.repo_owner}/${c.content.repo_name}` : null,\n          template: c.content?.template,\n          deploy_url: c.content?.deploy_url,\n          created_at: c.created_at\n        })),\n        total: configs.length\n      };\n    }\n\n    case 'get': {\n      if (!input.name) return { success: false, error: 'get requires a project name' };\n      const configs = await ctx.rcrt.queryBreadcrumbs([CONFIG_TAG], 50);\n      const project = configs.find(c => c.name === `project:${input.name}` || c.name === input.name);\n      if (!project) return { success: false, error: `Project not found: ${input.name}` };\n      return { success: true, project: { id: project.id, name: project.name, ...project.content, version: project.version } };\n    }\n\n    case 'create': {\n      if (!input.name) return { success: false, error: 'create requires a name' };\n      const bcName = `project:${input.name}`;\n      const content = {\n        project_name: input.name,\n        description: input.description || '',\n        repo_owner: input.repo_owner || '',\n        repo_name: input.repo_name || input.name,\n        template: input.template || '',\n        deploy_url: input.deploy_url || '',\n        created_at: new Date().toISOString()\n      };\n\n      const resp = await ctx.rcrt.fetch('/v1/breadcrumbs', {\n        method: 'POST',\n        body: JSON.stringify({\n          name: bcName,\n          title: `Project: ${input.name}`,\n          tags: [CONFIG_TAG, `project:${input.name}`, 'approved'],\n          content,\n          upsert: true\n        })\n      });\n      if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Failed to create project: ${e}` }; }\n      const result = await resp.json();\n      return {\n        success: true,\n        action: result.action || 'created',\n        project: { id: result.breadcrumb?.id || result.id, name: bcName, ...content },\n        widget: { type: 'ProjectCard', config: { name: input.name, status: 'created', template: input.template } }\n      };\n    }\n\n    case 'update': {\n      if (!input.name) return { success: false, error: 'update requires a project name' };\n      const configs = await ctx.rcrt.queryBreadcrumbs([CONFIG_TAG], 50);\n      const project = configs.find(c => c.name === `project:${input.name}` || c.name === input.name);\n      if (!project) return { success: false, error: `Project not found: ${input.name}` };\n\n      const updatedContent = { ...project.content };\n      if (input.description !== undefined) updatedContent.description = input.description;\n      if (input.repo_owner) updatedContent.repo_owner = input.repo_owner;\n      if (input.repo_name) updatedContent.repo_name = input.repo_name;\n      if (input.deploy_url) updatedContent.deploy_url = input.deploy_url;\n      if (input.template) updatedContent.template = input.template;\n\n      const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs/${project.id}`, {\n        method: 'PATCH',\n        body: JSON.stringify({ content: updatedContent, version: project.version })\n      });\n      if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Failed to update: ${e}` }; }\n      return { success: true, action: 'updated', project: { id: project.id, name: project.name, ...updatedContent } };\n    }\n\n    case 'init-repo': {\n      if (!input.name) return { success: false, error: 'init-repo requires a project name' };\n      if (!input.template) return { success: false, error: 'init-repo requires a template (e.g. rcrt-template-chatbot)' };\n\n      const githubService = ctx.services?.['github'];\n      if (!githubService) return { success: false, error: 'GitHub not connected. Connect in Settings > Connected Apps.' };\n      const token = githubService.access_token || githubService.token;\n      if (!token) return { success: false, error: 'No GitHub access token.' };\n\n      const ghHeaders = {\n        'Authorization': `Bearer ${token}`,\n        'Accept': 'application/vnd.github.baptiste-preview+json',\n        'Content-Type': 'application/json',\n        'User-Agent': 'RCRT-Code-Studio'\n      };\n\n      const tmplOwner = 'possibl-ai';\n      const repoOwner = input.repo_owner || tmplOwner;\n      const repoName = input.repo_name || input.name;\n\n      // Create repo from template\n      const createResp = await fetch(`https://api.github.com/repos/${tmplOwner}/${input.template}/generate`, {\n        method: 'POST', headers: ghHeaders,\n        body: JSON.stringify({\n          owner: repoOwner, name: repoName,\n          description: input.description || `RCRT app from ${input.template}`,\n          private: true, include_all_branches: false\n        })\n      });\n      if (!createResp.ok) { const e = await createResp.text(); return { success: false, error: `Failed to create repo: ${e}` }; }\n      const repoData = await createResp.json();\n\n      // Create project config breadcrumb\n      const projectContent = {\n        project_name: input.name,\n        description: input.description || '',\n        repo_owner: repoData.owner?.login || repoOwner,\n        repo_name: repoData.name || repoName,\n        template: input.template,\n        deploy_url: input.deploy_url || '',\n        repo_url: repoData.html_url,\n        created_at: new Date().toISOString()\n      };\n\n      await ctx.rcrt.fetch('/v1/breadcrumbs', {\n        method: 'POST',\n        body: JSON.stringify({\n          name: `project:${input.name}`,\n          title: `Project: ${input.name}`,\n          tags: [CONFIG_TAG, `project:${input.name}`, 'approved'],\n          content: projectContent,\n          upsert: true\n        })\n      });\n\n      // Create preview config breadcrumb\n      await ctx.rcrt.fetch('/v1/breadcrumbs', {\n        method: 'POST',\n        body: JSON.stringify({\n          name: `preview-config:${projectContent.repo_owner}/${projectContent.repo_name}`,\n          title: `Preview: ${projectContent.repo_owner}/${projectContent.repo_name}`,\n          tags: ['interpret:preview-config'],\n          content: {\n            repo_owner: projectContent.repo_owner,\n            repo_name: projectContent.repo_name,\n            deploy_url: input.deploy_url || '',\n            auto_refresh: true\n          },\n          upsert: true\n        })\n      });\n\n      // Auto-configure .env so the app connects to this workspace\n      try {\n        const apiUrl = ctx.rcrt.url || '';\n        const tenantId = ctx.tenant_id || '';\n        const envLines = [\n          `VITE_API_URL=${apiUrl}`,\n          `VITE_TENANT_ID=${tenantId}`,\n          `VITE_RCRT_API_KEY=`,\n          `# Firebase config (optional - for production auth)`,\n          `VITE_FIREBASE_API_KEY=`,\n          `VITE_FIREBASE_AUTH_DOMAIN=`,\n          `VITE_FIREBASE_PROJECT_ID=`\n        ];\n        // Generate a workspace API key (tk_ prefix, never expires)\n        try {\n          const keyResp = await ctx.rcrt.fetch(`/v1/tenants/${tenantId}/api-key`, { method: 'POST' });\n          if (keyResp.ok) {\n            const keyData = await keyResp.json();\n            if (keyData.key) envLines[2] = `VITE_RCRT_API_KEY=${keyData.key}`;\n          }\n        } catch {}\n        // Try to get Firebase config from workspace settings\n        try {\n          const fbConfigs = await ctx.rcrt.queryBreadcrumbs(['interpret:service-config', 'service:firebase'], 1);\n          if (fbConfigs.length > 0) {\n            const fb = fbConfigs[0].content || {};\n            if (fb.api_key) envLines[4] = `VITE_FIREBASE_API_KEY=${fb.api_key}`;\n            if (fb.auth_domain) envLines[5] = `VITE_FIREBASE_AUTH_DOMAIN=${fb.auth_domain}`;\n            if (fb.project_id) envLines[6] = `VITE_FIREBASE_PROJECT_ID=${fb.project_id}`;\n          }\n        } catch {}\n        const envContent = envLines.join('\\n') + '\\n';\n        const envEncoded = btoa(unescape(encodeURIComponent(envContent)));\n        await fetch(`https://api.github.com/repos/${projectContent.repo_owner}/${projectContent.repo_name}/contents/.env`, {\n          method: 'PUT', headers: ghHeaders,\n          body: JSON.stringify({ message: 'Configure .env with RCRT workspace connection', content: envEncoded, branch: 'main' })\n        });\n      } catch {}\n\n      return {\n        success: true,\n        action: 'initialized',\n        project: projectContent,\n        repo_url: repoData.html_url,\n        message: `Project '${input.name}' created from ${input.template}. Repo: ${repoData.html_url}`,\n        widget: { type: 'ProjectCard', config: { name: input.name, owner: projectContent.repo_owner, repo: projectContent.repo_name, url: repoData.html_url, template: input.template, status: 'initialized' } }\n      };\n    }\n\n    case 'status': {\n      if (!input.name) return { success: false, error: 'status requires a project name' };\n      const configs = await ctx.rcrt.queryBreadcrumbs([CONFIG_TAG], 50);\n      const project = configs.find(c => c.name === `project:${input.name}` || c.name === input.name);\n      if (!project) return { success: false, error: `Project not found: ${input.name}` };\n\n      const pc = project.content;\n      const status = { project: input.name, repo: `${pc.repo_owner}/${pc.repo_name}`, template: pc.template, deploy_url: pc.deploy_url };\n\n      if (pc.repo_owner && pc.repo_name) {\n        const githubService = ctx.services?.['github'];\n        const token = githubService?.access_token || githubService?.token;\n        if (token) {\n          const ghHeaders = { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'RCRT-Code-Studio' };\n          try {\n            const commitResp = await fetch(`https://api.github.com/repos/${pc.repo_owner}/${pc.repo_name}/commits/main?per_page=1`, { headers: ghHeaders });\n            if (commitResp.ok) {\n              const commit = await commitResp.json();\n              status.last_commit = { sha: commit.sha?.substring(0, 7), message: commit.commit?.message, date: commit.commit?.author?.date };\n            }\n          } catch {}\n          try {\n            const ciResp = await fetch(`https://api.github.com/repos/${pc.repo_owner}/${pc.repo_name}/actions/runs?branch=main&per_page=1`, { headers: ghHeaders });\n            if (ciResp.ok) {\n              const ciData = await ciResp.json();\n              if (ciData.workflow_runs?.length > 0) {\n                const run = ciData.workflow_runs[0];\n                status.ci = { status: run.conclusion || run.status, workflow: run.name, url: run.html_url };\n              }\n            }\n          } catch {}\n        }\n      }\n\n      status.widget = { type: 'ProjectCard', config: { name: input.name, repo: status.repo, status: status.ci?.status || 'unknown', last_commit: status.last_commit, deploy_url: pc.deploy_url } };\n      return { success: true, ...status };\n    }\n\n    default:\n      return { success: false, error: `Unknown action: ${input.action}. Valid: create, get, list, update, init-repo, status` };\n  }\n}",
+      "after": null
+    }
+  }
+}

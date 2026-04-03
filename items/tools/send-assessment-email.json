@@ -1,0 +1,82 @@
+{
+  "name": "send-assessment-email",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Send Assessment Email",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "uses-service:resend",
+    "approved"
+  ],
+  "content": {
+    "description": "Send assessment invitation or reminder emails to participants. Supports templated emails with merge fields ({{first_name}}, {{last_name}}, {{survey_link}}, {{deadline}}). Can send to individual participants or batch send to all pending participants in a survey.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "send_invite",
+            "send_reminder",
+            "send_batch_invites",
+            "send_batch_reminders",
+            "send_dashboard_invite"
+          ],
+          "description": "Type of email to send"
+        },
+        "survey_slug": {
+          "type": "string",
+          "description": "Survey identifier slug"
+        },
+        "participant_id": {
+          "type": "string",
+          "description": "Participant breadcrumb ID (for individual sends)"
+        },
+        "from_name": {
+          "type": "string",
+          "description": "Sender display name"
+        },
+        "from_email": {
+          "type": "string",
+          "description": "Sender email address (must be verified in Resend)"
+        },
+        "subject_override": {
+          "type": "string",
+          "description": "Override the default email subject"
+        },
+        "base_url": {
+          "type": "string",
+          "description": "Base URL for assessment links (e.g. https://capability.closer.ai)"
+        },
+        "dashboard_link": {
+          "type": "string",
+          "description": "The dashboard invite accept link (for send_dashboard_invite action)"
+        }
+      },
+      "required": [
+        "action",
+        "survey_slug"
+      ]
+    },
+    "meta": {
+      "segment": "send-assessment-email",
+      "conflicts": [],
+      "description": "Send assessment invitation or reminder emails to participants."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const { action, survey_slug, participant_id, from_name, from_email, subject_override, base_url } = input;\n\n  const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));\n\n  const resend = ctx.services && ctx.services.resend;\n  if (!resend || !resend.api_key) {\n    throw new Error('Resend service not configured. Add API key via service credentials.');\n  }\n\n  async function getSurvey(slug) {\n    const res = await ctx.rcrt.queryBreadcrumbs(['interpret:survey-definition', `survey:${slug}`], 1);\n    if (!res.length) throw new Error(`Survey '${slug}' not found`);\n    return res[0];\n  }\n\n  async function getParticipant(id) {\n    const res = await ctx.rcrt.fetch(`/v1/breadcrumbs/${id}`);\n    if (!res.ok) throw new Error(`Participant '${id}' not found: ${res.status}`);\n    return res.json();\n  }\n\n  async function getParticipants(slug, status) {\n    const tags = ['interpret:survey-participant', `survey:${slug}`];\n    const res = await ctx.rcrt.queryBreadcrumbs(tags, 500);\n    return status ? res.filter(p => p.content.status === status) : res;\n  }\n\n  function renderTemplate(template, data) {\n    let text = template || '';\n    for (const [key, value] of Object.entries(data)) {\n      text = text.replace(new RegExp(`\\\\{\\\\{${key}\\\\}\\\\}`, 'g'), value || '');\n    }\n    return text;\n  }\n\n  async function sendEmail(to, subject, body) {\n    const emailFrom = 'assessments@closer.solutions';\n    const displayName = from_name || 'Bayleys Assessment';\n    const response = await fetch('https://api.resend.com/emails', {\n      method: 'POST',\n      headers: {\n        'Authorization': `Bearer ${resend.api_key}`,\n        'Content-Type': 'application/json',\n      },\n      body: JSON.stringify({\n        from: `${displayName} <${emailFrom}>`,\n        to: [to],\n        subject: subject,\n        html: body,\n      }),\n    });\n    if (!response.ok) {\n      const errText = await response.text();\n      console.error(`Resend API error ${response.status}: ${errText}`);\n      return false;\n    }\n    const result = await response.json();\n    console.log(`Email sent to ${to}, Resend ID: ${result.id}`);\n    return true;\n  }\n\n  function buildMergeData(participant, survey, linkBase) {\n    const assessBase = linkBase || base_url || survey.content.config?.portal_url;\n    if (!assessBase) throw new Error('No portal URL configured. Set config.portal_url on the survey definition.');\n    return {\n      first_name: participant.content.first_name || '',\n      last_name: participant.content.last_name || '',\n      full_name: `${participant.content.first_name || ''} ${participant.content.last_name || ''}`.trim(),\n      survey_link: `${assessBase}/?token=${participant.content.token}`,\n      survey_title: survey.content.title || 'Capability Assessment',\n      deadline: survey.content.config?.end_date || 'the deadline',\n    };\n  }\n\n  try {\n    const survey = await getSurvey(survey_slug);\n    const templates = survey.content.email_templates || {};\n    let sent = 0;\n    let failed = 0;\n    const results = [];\n\n    if (action === 'send_invite' || action === 'send_reminder') {\n      if (!participant_id) return { success: false, message: 'participant_id required for individual sends' };\n      const participant = await getParticipant(participant_id);\n      const mergeData = buildMergeData(participant, survey);\n      const templateKey = action === 'send_invite' ? `invite_${participant.content.type || 'salesperson'}` : 'reminder';\n      const template = templates[templateKey] || templates.invite_salesperson || templates.reminder || {};\n      const subject = subject_override || template.subject || `${survey.content.title} - ${action === 'send_invite' ? 'Invitation' : 'Reminder'}`;\n      const body = renderTemplate(template.body, mergeData);\n      const ok = await sendEmail(participant.content.email, subject, body);\n      if (ok) {\n        sent = 1;\n        const updateContent = { ...participant.content };\n        if (action === 'send_invite') {\n          updateContent.status = 'invited';\n          updateContent.invited_at = new Date().toISOString();\n        } else {\n          updateContent.reminder_count = (updateContent.reminder_count || 0) + 1;\n          updateContent.last_reminder_at = new Date().toISOString();\n        }\n        await ctx.rcrt.fetch(`/v1/breadcrumbs/${participant.id}`, {\n          method: 'PATCH',\n          body: JSON.stringify({ content: updateContent, version: participant.version }),\n        });\n      } else {\n        failed = 1;\n      }\n    } else if (action === 'send_batch_invites' || action === 'send_batch_reminders') {\n      const status = action === 'send_batch_invites' ? 'pending' : 'invited';\n      const participants = await getParticipants(survey_slug, status);\n      for (const participant of participants) {\n        const mergeData = buildMergeData(participant, survey);\n        const templateKey = action === 'send_batch_invites' ? `invite_${participant.content.type || 'salesperson'}` : 'reminder';\n        const template = templates[templateKey] || templates.invite_salesperson || templates.reminder || {};\n        const subject = subject_override || template.subject || survey.content.title;\n        const body = renderTemplate(template.body, mergeData);\n        const ok = await sendEmail(participant.content.email, subject, body);\n        if (ok) {\n          sent++;\n          const updateContent = { ...participant.content };\n          if (action === 'send_batch_invites') {\n            updateContent.status = 'invited';\n            updateContent.invited_at = new Date().toISOString();\n          } else {\n            updateContent.reminder_count = (updateContent.reminder_count || 0) + 1;\n            updateContent.last_reminder_at = new Date().toISOString();\n          }\n          await ctx.rcrt.fetch(`/v1/breadcrumbs/${participant.id}`, {\n            method: 'PATCH',\n            body: JSON.stringify({ content: updateContent, version: participant.version }),\n          });\n        } else {\n          failed++;\n        }\n        results.push({ email: participant.content.email, success: ok });\n        await delay(250);\n      }\n    }\n\n    if (action === 'send_dashboard_invite') {\n      if (!participant_id) return { success: false, message: 'participant_id required' };\n      const participant = await getParticipant(participant_id);\n      const name = `${participant.content.first_name || ''} ${participant.content.last_name || ''}`.trim();\n      const dashLink = input.dashboard_link || base_url || 'https://bayleys-admin-5ihhegeywq-uc.a.run.app';\n      const subject = 'Bayleys Assessment Dashboard - Your Login';\n      const body = `<p>Hi ${participant.content.first_name || 'there'},</p><p>You've been invited to the <strong>Bayleys Assessment Dashboard</strong> where you can view your team's assessment progress, see results, and get AI-powered insights.</p><p>Click the button below to set up your account and access the dashboard:</p><p><a href=\"${dashLink}\" style=\"display:inline-block;padding:12px 24px;background:#00264B;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;\">Access Dashboard</a></p><p>Once logged in, you'll be able to:</p><ul><li>View your team members' assessment progress</li><li>See completion rates and send reminders</li><li>Access AI-powered reports and insights</li><li>Complete your own assessments</li></ul><p>If you have any questions, reach out to Harry at <a href=\"mailto:harry@enablese.com.au\">harry@enablese.com.au</a></p><p>Best regards,<br/>Bayleys Assessment Platform</p><hr style=\"border:none;border-top:1px solid #e2e8f0;margin:24px 0 16px 0\"><p style=\"font-size:12px;color:#64748b;\">This email was sent from an unmonitored mailbox. Please do not reply directly to this message.</p>`;\n      const ok = await sendEmail(participant.content.email, subject, body);\n      return { success: ok, action: 'send_dashboard_invite', sent: ok ? 1 : 0, failed: ok ? 0 : 1, message: ok ? `Dashboard invite sent to ${participant.content.email}` : 'Failed to send' };\n    }\n\n    return {\n      success: sent > 0 || failed === 0,\n      action,\n      survey: survey_slug,\n      sent,\n      failed,\n      results: results.length > 0 ? results : undefined,\n      message: `${action}: ${sent} sent, ${failed} failed`,\n    };\n  } catch (e) {\n    return { success: false, action, message: `Error: ${e.message}` };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 60000,
+      "memory_mb": 128
+    }
+  }
+}

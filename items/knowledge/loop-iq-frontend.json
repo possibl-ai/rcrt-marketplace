@@ -1,0 +1,144 @@
+{
+  "name": "loop-iq-frontend",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Loop.IQ Frontend Configuration",
+  "tags": [
+    "interpret:frontend-config",
+    "app:loop-iq",
+    "approved"
+  ],
+  "content": {
+    "app_id": "loop-iq",
+    "tagline": "Governed Reasoning",
+    "version": "2.0",
+    "theme": {
+      "primary": "#6366f1",
+      "primary_foreground": "#ffffff",
+      "surface": "#1a1a2e",
+      "background": "#0f0f1a",
+      "border": "#2a2a3e",
+      "accent": "#818cf8",
+      "logo_url": "/assets/loop-logo.svg",
+      "favicon_url": "/assets/loop-favicon.ico"
+    },
+    "auth": {
+      "provider": "firebase",
+      "require_org_selection": true
+    },
+    "layout": {
+      "type": "sidebar",
+      "sidebar_position": "left",
+      "header_show_org": false,
+      "header_show_workspace": true
+    },
+    "pages": [
+      {
+        "id": "home",
+        "path": "/",
+        "label": "Home",
+        "icon": "home",
+        "component": "HomePage",
+        "config": {
+          "show_stats": true,
+          "show_recent_sessions": true
+        }
+      },
+      {
+        "id": "workspaces",
+        "path": "/workspaces",
+        "label": "Workspaces",
+        "icon": "folder",
+        "component": "WorkspaceList"
+      },
+      {
+        "id": "new-session",
+        "path": "/session/new",
+        "label": "Start Reasoning",
+        "icon": "plus",
+        "component": "ChatInterface",
+        "config": {
+          "agent": "loop-chat",
+          "create_session": true
+        },
+        "highlight": true
+      },
+      {
+        "id": "session",
+        "path": "/session/:id",
+        "component": "ChatInterface",
+        "config": {
+          "agent": "loop-chat"
+        },
+        "hidden": true
+      },
+      {
+        "id": "sessions",
+        "path": "/sessions",
+        "label": "Sessions",
+        "icon": "message-square",
+        "component": "SessionList"
+      },
+      {
+        "id": "knowledge",
+        "path": "/knowledge",
+        "label": "Knowledge",
+        "icon": "book-open",
+        "component": "KnowledgeViewer"
+      },
+      {
+        "id": "governance",
+        "path": "/governance",
+        "label": "Governance",
+        "icon": "shield",
+        "component": "GovernancePage"
+      },
+      {
+        "id": "apps",
+        "path": "/apps",
+        "label": "Apps",
+        "icon": "plug",
+        "component": "AppsPage"
+      },
+      {
+        "id": "settings",
+        "path": "/settings",
+        "label": "Settings",
+        "icon": "settings",
+        "component": "SettingsPage",
+        "min_role": "org_admin",
+        "sidebar_section": "admin"
+      }
+    ],
+    "chat": {
+      "default_agent": "loop-chat",
+      "allow_agent_switch": false,
+      "show_tool_calls": true,
+      "show_artifacts": true,
+      "start_button_label": "Start Reasoning",
+      "input_placeholder": "What would you like to reason about?"
+    },
+    "health": {
+      "required_agents": [
+        "loop-chat",
+        "loop-challenger"
+      ],
+      "required_tools": [
+        "fact-verify",
+        "challenge",
+        "set-context-frame",
+        "record-reasoning",
+        "proof-bundle",
+        "compute-metrics",
+        "hitl-request",
+        "ask"
+      ],
+      "required_knowledge": [
+        "dialectic-flow",
+        "dialectic-hierarchy"
+      ],
+      "warn_only": true
+    }
+  }
+}

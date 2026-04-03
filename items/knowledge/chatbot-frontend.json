@@ -1,0 +1,90 @@
+{
+  "name": "chatbot-frontend",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Chatbot Widget Frontend Configuration",
+  "tags": [
+    "interpret:frontend-config",
+    "interpret:frontend-template",
+    "app:chatbot",
+    "approved"
+  ],
+  "content": {
+    "app_id": "chatbot",
+    "tagline": "Intelligent Assistant",
+    "version": "2.0",
+    "theme": {
+      "primary": "#3b82f6",
+      "primary_foreground": "#ffffff",
+      "surface": "#1e293b",
+      "background": "#0f172a",
+      "border": "#334155",
+      "accent": "#60a5fa"
+    },
+    "auth": {
+      "provider": "firebase",
+      "require_org_selection": true
+    },
+    "layout": {
+      "type": "sidebar",
+      "sidebar_position": "left",
+      "header_show_org": false,
+      "header_show_workspace": false
+    },
+    "pages": [
+      {
+        "id": "chat",
+        "path": "/",
+        "label": "Chat",
+        "icon": "message-square",
+        "component": "ChatInterface",
+        "config": {
+          "agent": "chat",
+          "create_session": true
+        }
+      },
+      {
+        "id": "session",
+        "path": "/session/:id",
+        "component": "ChatInterface",
+        "config": {
+          "agent": "chat"
+        },
+        "hidden": true
+      },
+      {
+        "id": "sessions",
+        "path": "/sessions",
+        "label": "History",
+        "icon": "clock",
+        "component": "SessionList"
+      },
+      {
+        "id": "settings",
+        "path": "/settings",
+        "label": "Settings",
+        "icon": "settings",
+        "component": "SettingsPage",
+        "min_role": "org_admin",
+        "sidebar_section": "admin"
+      }
+    ],
+    "chat": {
+      "default_agent": "chat",
+      "allow_agent_switch": false,
+      "show_tool_calls": false,
+      "show_artifacts": false,
+      "start_button_label": "New Conversation",
+      "input_placeholder": "Type a message..."
+    },
+    "health": {
+      "required_agents": [
+        "chat"
+      ],
+      "required_tools": [],
+      "required_knowledge": [],
+      "warn_only": true
+    }
+  }
+}

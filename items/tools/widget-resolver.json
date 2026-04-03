@@ -1,0 +1,26 @@
+{
+  "name": "widget-resolver",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Widget Resolver Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "SAPL after hook that resolves interpret:renderable widget definitions for tool output. Runs as part of every tool's pipeline via platform inheritance. Looks up a renderable for the tool, resolves it against output data, and attaches content.widget to the result. If no renderable exists, creates a JIT generation task for the ui-generator agent.",
+    "meta": {
+      "segment": "widget-resolver",
+      "domain": "ui",
+      "conflicts": [],
+      "description": "Resolves widget definitions for tool output and attaches content.widget to observations."
+    },
+    "hooks": {
+      "before": null,
+      "execute": null,
+      "after": "async function after(ctx, result) {\n  if (!result || typeof result !== 'object') return result;\n  if (result.widget) return result;\n  if (result.action) return result;\n\n  const toolName = ctx.agent_id || '';\n  if (!toolName || !ctx.rcrt) return result;\n\n  try {\n    const renderables = await ctx.rcrt.queryBreadcrumbs(\n      ['interpret:renderable', 'tool:' + toolName],\n      1\n    );\n\n    if (renderables && renderables.length > 0) {\n      const def = renderables[0];\n      const widgetType = def.content?.widget_type || 'GenericCard';\n      const template = def.content?.template;\n\n      if (template && typeof template === 'object') {\n        const resolvedConfig = {};\n        for (const [key, value] of Object.entries(template)) {\n          if (typeof value === 'string' && value.startsWith('{{') && value.endsWith('}}')) {\n            const path = value.slice(2, -2).trim();\n            resolvedConfig[key] = resolvePath(result, path);\n          } else {\n            resolvedConfig[key] = value;\n          }\n        }\n        result.widget = { type: widgetType, config: resolvedConfig };\n      } else {\n        result.widget = { type: widgetType, config: result };\n      }\n    }\n  } catch (e) {\n    // Widget resolution is non-critical \u2014 tool output is still valid without it\n  }\n\n  return result;\n\n  function resolvePath(obj, path) {\n    const parts = path.split('.');\n    let current = obj;\n    for (const part of parts) {\n      if (current == null) return undefined;\n      current = current[part];\n    }\n    return current;\n  }\n}"
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "name": "knowledge-sapl-patterns",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "SAPL Composition Patterns: Building Segment Chains",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:reference",
+    "topic:sapl",
+    "topic:segments",
+    "topic:composition",
+    "for-agent:segment-builder",
+    "for-agent:app-builder",
+    "priority:high",
+    "approved"
+  ],
+  "content": {
+    "overview": "SAPL (Semantic Address Programming Language) composes tools from segment chains. The tree structure determines execution order. Parent chain depth = when hooks run. This guide covers the composition model, execution phases, and patterns for building new integrations.",
+    "execution_model": {
+      "three_phases": {
+        "before": "Runs root \u2192 leaf (general \u2192 specific). Each segment's before hook modifies the pipeline context: sets URLs, injects auth, configures options.",
+        "execute": "First non-null result wins. Usually the `fetch` segment provides the execute hook (HTTP request).",
+        "after": "Runs root \u2192 leaf. Each segment's after hook transforms the result: extracts data, normalizes format."
+      },
+      "example_chain": {
+        "address": "web.fetch.apikey.openweathermap",
+        "execution_order": [
+          "web.before \u2192 set default headers, user agent",
+          "fetch.before \u2192 set HTTP method, content-type",
+          "apikey.before \u2192 inject API key from resolved service credentials",
+          "openweathermap.before \u2192 set URL, add query params (city, units)",
+          "fetch.execute \u2192 perform the HTTP fetch, return JSON response",
+          "openweathermap.after \u2192 extract temperature, conditions from raw response"
+        ]
+      }
+    },
+    "platform_segment_library": {
+      "description": "These segments are available at the platform level for composition.",
+      "segments": {
+        "web": {
+          "depth": 0,
+          "provides": "Default headers, user agent",
+          "parents": [
+            "platform"
+          ]
+        },
+        "fetch": {
+          "depth": 1,
+          "provides": "HTTP execution (the execute hook), method/content-type config",
+          "parents": [
+            "web"
+          ]
+        },
+        "apikey": {
+          "depth": 2,
+          "provides": "API key injection from resolved service credentials",
+          "parents": [
+            "fetch"
+          ],
+          "conflicts": [
+            "oauth",
+            "bearer"
+          ]
+        },
+        "oauth": {
+          "depth": 2,
+          "provides": "OAuth access token injection",
+          "parents": [
+            "fetch"
+          ],
+          "conflicts": [
+            "apikey",
+            "bearer"
+          ]
+        },
+        "bearer": {
+          "depth": 2,
+          "provides": "Bearer token injection",
+          "parents": [
+            "fetch"
+          ],
+          "conflicts": [
+            "apikey",
+            "oauth"
+          ]
+        }
+      }
+    },
+    "building_new_integration": {
+      "steps": [
+        "1. Create a service definition (interpret:service-def) with base_url, auth_type, credential_fields",
+        "2. Create a segment (interpret:segment) that parents the right auth segment (apikey/oauth/bearer)",
+        "3. Set meta.service_config on the segment \u2014 this tells the executor which service to resolve",
+        "4. Write the before hook to construct the URL from input parameters",
+        "5. Write the after hook to extract useful data from the raw API response",
+        "6. Create composed tools that parent your segment \u2014 they inherit the full chain automatically"
+      ],
+      "meta_service_config": {
+        "description": "CRITICAL: Without meta.service_config, the executor won't resolve credentials for your service.",
+        "required_fields": {
+          "base_url": "Default API base URL",
+          "auth_type": "api_key | oauth | bearer",
+          "auth_param": "Header or query param name for auth",
+          "auth_location": "header | query"
+        }
+      }
+    },
+    "override_pattern": {
+      "description": "An org or workspace can override a platform segment by creating a same-name segment lower in the tree.",
+      "example": "Platform has segment 'auth' with API key validation. Org-Acme creates segment 'auth' under its org node with SSO validation. All tools under org-acme automatically get SSO auth instead of API key auth.",
+      "rule": "Override is natural \u2014 no special mechanism. Same-name at lower depth replaces ancestor."
+    },
+    "conflict_declaration": {
+      "description": "Segments at the same depth that can't coexist declare conflicts in meta.conflicts.",
+      "example": "apikey declares conflicts: ['oauth', 'bearer']. A tool can't parent both apikey and oauth \u2014 the resolver would error.",
+      "rule": "Only siblings at the same depth can conflict. Different depths are fine \u2014 a segment can have both apikey (depth 2) and a domain segment (depth 3) in its chain."
+    },
+    "standalone_vs_composed": {
+      "standalone": "A tool with its own hooks.execute that calls fetch() directly. No segment chain. Good for one-off integrations.",
+      "composed": "A tool that parents a segment chain and inherits all hooks. No execute hook of its own. Good for API platforms with many endpoints.",
+      "decision": "If you'll have 1-2 tools hitting the same API, go standalone. If 3+, create a segment chain."
+    }
+  }
+}

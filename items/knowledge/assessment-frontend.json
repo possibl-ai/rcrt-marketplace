@@ -1,0 +1,117 @@
+{
+  "name": "assessment-frontend",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Assessment Portal Frontend Configuration",
+  "tags": [
+    "interpret:frontend-config",
+    "interpret:frontend-template",
+    "app:assessment",
+    "approved"
+  ],
+  "content": {
+    "app_id": "assessment",
+    "tagline": "Capability Assessment",
+    "version": "1.0",
+    "theme": {
+      "primary": "#00264B",
+      "primary_foreground": "#ffffff",
+      "surface": "#f8fafc",
+      "background": "#ffffff",
+      "border": "#e2e8f0",
+      "accent": "#FFD89D"
+    },
+    "fonts": {
+      "heading": "'Gotham', 'Gotham SSm', system-ui, sans-serif",
+      "body": "system-ui, -apple-system, sans-serif"
+    },
+    "auth": {
+      "provider": "token",
+      "require_org_selection": false,
+      "token_param": "token"
+    },
+    "layout": {
+      "type": "fullwidth",
+      "sidebar_position": "none",
+      "header_show_org": false,
+      "header_show_workspace": false
+    },
+    "pages": [
+      {
+        "id": "dashboard",
+        "path": "/",
+        "label": "My Assessments",
+        "icon": "clipboard-list",
+        "component": "AssessmentDashboard",
+        "config": {
+          "show_progress": true
+        }
+      },
+      {
+        "id": "assess",
+        "path": "/assess/:id",
+        "component": "AssessmentPage",
+        "config": {
+          "auto_save": true,
+          "show_progress_bar": true
+        },
+        "hidden": true
+      },
+      {
+        "id": "results",
+        "path": "/results",
+        "label": "My Results",
+        "icon": "bar-chart-2",
+        "component": "ResultsPage",
+        "config": {
+          "show_radar_chart": true,
+          "show_comparison": true
+        }
+      },
+      {
+        "id": "results-detail",
+        "path": "/results/:id",
+        "component": "ResultsPage",
+        "hidden": true
+      },
+      {
+        "id": "team",
+        "path": "/team",
+        "label": "Team Results",
+        "icon": "users",
+        "component": "TeamResultsPage",
+        "min_role": "leader",
+        "config": {
+          "show_heatmap": true
+        }
+      },
+      {
+        "id": "master",
+        "path": "/master",
+        "label": "Master Report",
+        "icon": "trending-up",
+        "component": "MasterReportPage",
+        "min_role": "org_admin",
+        "config": {
+          "show_distribution": true,
+          "allow_export": true
+        }
+      }
+    ],
+    "chat": {
+      "default_agent": "assessment-conductor",
+      "allow_agent_switch": false,
+      "show_tool_calls": false,
+      "show_artifacts": false
+    },
+    "health": {
+      "required_agents": [],
+      "required_tools": [
+        "submit-assessment"
+      ],
+      "required_knowledge": [],
+      "warn_only": true
+    }
+  }
+}

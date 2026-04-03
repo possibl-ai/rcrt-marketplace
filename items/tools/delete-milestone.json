@@ -1,0 +1,42 @@
+{
+  "name": "delete-milestone",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Delete Milestone Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Delete a milestone. Tasks linked to it will have their milestone_id set to null.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "milestone_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "milestone_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('id', `eq.${input.milestone_id}`);\n  const res = await fetch(`${base}/milestones?${params}`, {\n    method: 'DELETE',\n    headers: h\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  return { deleted: true, milestone_id: input.milestone_id };\n}",
+      "after": null
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "name": "bayleys-assessment-frontend-config",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Bayleys Assessment Portal Frontend Config",
+  "tags": [
+    "interpret:frontend-config",
+    "app:bayleys-assessment",
+    "approved"
+  ],
+  "content": {
+    "app_id": "bayleys-assessment",
+    "name": "Bayleys Capability Assessment",
+    "version": "2.0.0",
+    "shell": {
+      "mode": "standalone"
+    },
+    "theme": {
+      "primary": "#1e40af",
+      "primary_foreground": "#ffffff",
+      "surface": "#1a1a2e",
+      "background": "#0f0f1a",
+      "border": "#2a2a3e",
+      "accent": "#3b82f6",
+      "logo_url": "/assets/bayleys-logo.svg"
+    },
+    "auth": {
+      "provider": "token",
+      "token_param": "token",
+      "token_endpoint": "/v1/assessment/me"
+    },
+    "layout": {
+      "type": "minimal",
+      "header": {
+        "logo_url": "/assets/bayleys-logo.svg",
+        "title": "Bayleys C&I Assessment",
+        "show_user": false,
+        "show_workspace": false
+      }
+    },
+    "pages": [
+      {
+        "id": "dashboard",
+        "path": "/",
+        "label": "Dashboard",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "assessment-dashboard"
+        }
+      },
+      {
+        "id": "assess",
+        "path": "/assess/:assessmentId",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "assessment-form"
+        },
+        "hidden": true
+      },
+      {
+        "id": "results",
+        "path": "/results",
+        "label": "My Results",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "assessment-results"
+        },
+        "hidden": true
+      },
+      {
+        "id": "team",
+        "path": "/team",
+        "label": "Team Results",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "team-results"
+        },
+        "hidden": true
+      }
+    ],
+    "health": {
+      "required_agents": [],
+      "required_tools": [],
+      "required_knowledge": [],
+      "warn_only": true
+    }
+  }
+}

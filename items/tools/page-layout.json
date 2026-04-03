@@ -1,0 +1,168 @@
+{
+  "name": "page-layout",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Page Layout Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Full CRUD for page renderables. Pages are SAPL renderables (grid of widget slots). Widget names are dynamically resolved to SAPL renderable names by querying available renderables at create time. Slots carry widget_type for React widget bridge (live data binding) and optional source for data binding. Layout can be a flat grid (rows) or structured sections with optional hero.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "list",
+            "delete"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "Page renderable name"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "number",
+          "default": 12
+        },
+        "gap": {
+          "type": "string",
+          "default": "md"
+        },
+        "hero": {
+          "type": "object",
+          "description": "Optional hero block prepended above the grid or sections. Renders as a HeroSection slot (card-hero) with bg mapped to config.bg_gradient.",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "subtitle": {
+              "type": "string"
+            },
+            "bg": {
+              "type": "string",
+              "description": "Background gradient or token passed as config.bg_gradient"
+            }
+          }
+        },
+        "sections": {
+          "type": "array",
+          "description": "When non-empty, layout becomes a column of section wrappers each containing a grid of rows. Omit or leave empty to use flat top-level rows instead.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string",
+                "description": "Shown as the section node subtitle"
+              },
+              "style": {
+                "type": "object",
+                "description": "Passed through on the generated section SAPL node"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "widgets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "widget": {
+                            "type": "string"
+                          },
+                          "span": {
+                            "type": "number"
+                          },
+                          "config": {
+                            "type": "object"
+                          },
+                          "source": {
+                            "type": "object",
+                            "description": "Data source binding (breadcrumbs, breadcrumb-count, breadcrumb-aggregate, static, session-stream, api)"
+                          }
+                        },
+                        "required": [
+                          "widget",
+                          "config"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "rows"
+            ]
+          }
+        },
+        "rows": {
+          "type": "array",
+          "description": "Flat row layout when sections is omitted or empty. Each row contains widgets for one grid row.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "widgets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "widget": {
+                      "type": "string"
+                    },
+                    "span": {
+                      "type": "number"
+                    },
+                    "config": {
+                      "type": "object"
+                    },
+                    "source": {
+                      "type": "object",
+                      "description": "Data source binding (breadcrumbs, breadcrumb-count, breadcrumb-aggregate, static, session-stream, api)"
+                    }
+                  },
+                  "required": [
+                    "widget",
+                    "config"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "action",
+        "name"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (input.action === 'list') {\n    var results = await ctx.rcrt.queryBreadcrumbs(['interpret:renderable', 'interpret:segment'], 100);\n    var pages = results.filter(function(r) { return r.tags && r.tags.indexOf('page:true') >= 0; });\n    return { success: true, pages: pages.map(function(p) { return { id: p.id, name: p.title || p.id, tags: p.tags }; }) };\n  }\n\n  if (input.action === 'get') {\n    var all = await ctx.rcrt.queryBreadcrumbs([], 500);\n    var match = all.find(function(r) { return r.title === input.name || r.title === input.name + ' Page Layout'; });\n    return match ? { success: true, page: match } : { success: false, error: 'not found' };\n  }\n\n  if (input.action === 'delete') {\n    var all = await ctx.rcrt.queryBreadcrumbs([], 500);\n    var matches = all.filter(function(r) { return r.title === input.name || r.title === input.name + ' Page Layout'; });\n    if (matches.length === 0) return { success: false, error: 'not found: ' + input.name };\n    var deleted = [];\n    for (var i = 0; i < matches.length; i++) {\n      await ctx.rcrt.fetch('/v1/breadcrumbs/' + matches[i].id, { method: 'DELETE' });\n      deleted.push(matches[i].id);\n    }\n    return { success: true, deleted: deleted, name: input.name };\n  }\n\n  if (input.action === 'create' || input.action === 'update') {\n    var useSections = input.sections && input.sections.length > 0;\n    if (!useSections && !input.rows) return { success: false, error: 'rows required (or use non-empty sections)' };\n    if (useSections) {\n      for (var vi = 0; vi < input.sections.length; vi++) {\n        if (!input.sections[vi].rows) return { success: false, error: 'each section requires rows' };\n      }\n    }\n\n    var allRenderables = await ctx.rcrt.queryBreadcrumbs(['interpret:renderable', 'interpret:segment'], 200);\n    var widgetMap = {};\n    for (var ri = 0; ri < allRenderables.length; ri++) {\n      var rbc = allRenderables[ri];\n      var rName = rbc.name || rbc.title;\n      var wType = rbc.content && rbc.content.widget_type;\n      if (wType) widgetMap[wType] = rName;\n      widgetMap[rName] = rName;\n    }\n\n    var all = await ctx.rcrt.queryBreadcrumbs([], 500);\n    var existing = all.filter(function(r) { return r.title === input.name || r.title === input.name + ' Page Layout'; });\n    for (var d = 0; d < existing.length; d++) {\n      await ctx.rcrt.fetch('/v1/breadcrumbs/' + existing[d].id, { method: 'DELETE' });\n    }\n\n    var tags = ['interpret:renderable', 'interpret:segment', 'approved', 'page:true'];\n    if (input.app_id) tags.push('app:' + input.app_id);\n\n    var columns = input.columns || 12;\n    var gap = input.gap || '4';\n    if (gap === 'sm') gap = '2';\n    if (gap === 'md') gap = '4';\n    if (gap === 'lg') gap = '6';\n\n    var unmapped = [];\n    var mappedRows = null;\n    var mappedSections = null;\n\n    function mapWidget(widgets, w) {\n      var origName = widgets[w].widget;\n      if (widgetMap[origName]) {\n        widgets[w].widget_type = origName;\n        widgets[w].widget = widgetMap[origName];\n      } else {\n        widgets[w].widget_type = origName;\n        unmapped.push(origName);\n      }\n    }\n\n    if (useSections) {\n      mappedSections = JSON.parse(JSON.stringify(input.sections));\n      for (var sr = 0; sr < mappedSections.length; sr++) {\n        var secRows = mappedSections[sr].rows || [];\n        for (var tr = 0; tr < secRows.length; tr++) {\n          var widgets = secRows[tr].widgets || [];\n          for (var w = 0; w < widgets.length; w++) {\n            mapWidget(widgets, w);\n          }\n        }\n      }\n    } else {\n      mappedRows = JSON.parse(JSON.stringify(input.rows));\n      for (var r = 0; r < mappedRows.length; r++) {\n        var rowWidgets = mappedRows[r].widgets || [];\n        for (var w2 = 0; w2 < rowWidgets.length; w2++) {\n          mapWidget(rowWidgets, w2);\n        }\n      }\n    }\n\n    var hookCode = '';\n    if (useSections) {\n      hookCode = 'function execute(input, ctx) {\\n';\n      hookCode += '  var topChildren = [];\\n';\n      if (input.hero) {\n        hookCode += '  var heroData = ' + JSON.stringify(input.hero) + ';\\n';\n        hookCode += '  topChildren.push({ type: \"slot\", name: \"card-hero\", widget_type: \"HeroSection\", config: { title: heroData.title, subtitle: heroData.subtitle, bg_gradient: heroData.bg } });\\n';\n      }\n      hookCode += '  var sections = ' + JSON.stringify(mappedSections) + ';\\n';\n      hookCode += '  var columns = ' + columns + ';\\n';\n      hookCode += '  var gapStr = \"' + gap + '\";\\n';\n      hookCode += '  for (var s = 0; s < sections.length; s++) {\\n';\n      hookCode += '    var sec = sections[s];\\n';\n      hookCode += '    var gridChildren = [];\\n';\n      hookCode += '    var rows = sec.rows || [];\\n';\n      hookCode += '    for (var r = 0; r < rows.length; r++) {\\n';\n      hookCode += '      var rowWidgets = rows[r].widgets || [];\\n';\n      hookCode += '      for (var w = 0; w < rowWidgets.length; w++) {\\n';\n      hookCode += '        var widget = rowWidgets[w];\\n';\n      hookCode += '        var slot = { type: \"slot\", name: widget.widget, config: widget.config || {}, span: widget.span || columns };\\n';\n      hookCode += '        if (widget.widget_type) slot.widget_type = widget.widget_type;\\n';\n      hookCode += '        if (widget.source) slot.source = widget.source;\\n';\n      hookCode += '        gridChildren.push(slot);\\n';\n      hookCode += '      }\\n';\n      hookCode += '    }\\n';\n      hookCode += '    var sectionNode = { type: \"section\", children: [{ type: \"grid\", columns: columns, gap: gapStr, children: gridChildren }] };\\n';\n      hookCode += '    if (sec.title != null) sectionNode.title = sec.title;\\n';\n      hookCode += '    if (sec.description != null) sectionNode.subtitle = sec.description;\\n';\n      hookCode += '    if (sec.style) sectionNode.style = sec.style;\\n';\n      hookCode += '    topChildren.push(sectionNode);\\n';\n      hookCode += '  }\\n';\n      hookCode += '  return { type: \"col\", gap: \"6\", children: topChildren };\\n';\n      hookCode += '}';\n    } else if (input.hero) {\n      hookCode = 'function execute(input, ctx) {\\n';\n      hookCode += '  var topChildren = [];\\n';\n      hookCode += '  var heroData = ' + JSON.stringify(input.hero) + ';\\n';\n      hookCode += '  topChildren.push({ type: \"slot\", name: \"card-hero\", widget_type: \"HeroSection\", config: { title: heroData.title, subtitle: heroData.subtitle, bg_gradient: heroData.bg } });\\n';\n      hookCode += '  var children = [];\\n';\n      hookCode += '  var rows = ' + JSON.stringify(mappedRows) + ';\\n';\n      hookCode += '  for (var r = 0; r < rows.length; r++) {\\n';\n      hookCode += '    var rowWidgets = rows[r].widgets || [];\\n';\n      hookCode += '    for (var w = 0; w < rowWidgets.length; w++) {\\n';\n      hookCode += '      var widget = rowWidgets[w];\\n';\n      hookCode += '      var slot = { type: \"slot\", name: widget.widget, config: widget.config || {}, span: widget.span || ' + columns + ' };\\n';\n      hookCode += '      if (widget.widget_type) slot.widget_type = widget.widget_type;\\n';\n      hookCode += '      if (widget.source) slot.source = widget.source;\\n';\n      hookCode += '      children.push(slot);\\n';\n      hookCode += '    }\\n';\n      hookCode += '  }\\n';\n      hookCode += '  topChildren.push({ type: \"grid\", columns: ' + columns + ', gap: \"' + gap + '\", children: children });\\n';\n      hookCode += '  return { type: \"col\", gap: \"6\", children: topChildren };\\n';\n      hookCode += '}';\n    } else {\n      hookCode = 'function execute(input, ctx) {\\n';\n      hookCode += '  var children = [];\\n';\n      hookCode += '  var rows = ' + JSON.stringify(mappedRows) + ';\\n';\n      hookCode += '  for (var r = 0; r < rows.length; r++) {\\n';\n      hookCode += '    var rowWidgets = rows[r].widgets || [];\\n';\n      hookCode += '    for (var w = 0; w < rowWidgets.length; w++) {\\n';\n      hookCode += '      var widget = rowWidgets[w];\\n';\n      hookCode += '      var slot = { type: \"slot\", name: widget.widget, config: widget.config || {}, span: widget.span || ' + columns + ' };\\n';\n      hookCode += '      if (widget.widget_type) slot.widget_type = widget.widget_type;\\n';\n      hookCode += '      if (widget.source) slot.source = widget.source;\\n';\n      hookCode += '      children.push(slot);\\n';\n      hookCode += '    }\\n';\n      hookCode += '  }\\n';\n      hookCode += '  return { type: \"grid\", columns: ' + columns + ', gap: \"' + gap + '\", children: children };\\n';\n      hookCode += '}';\n    }\n\n    var result = await ctx.rcrt.createBreadcrumb({\n      name: input.name,\n      title: input.name,\n      tags: tags,\n      content: {\n        description: 'Page renderable: ' + input.name,\n        hooks: { before: null, execute: hookCode, after: null }\n      }\n    });\n\n    var response = { success: true, id: result.id, name: input.name, tags: tags };\n    if (unmapped.length > 0) {\n      response.warnings = ['No renderable found for: ' + unmapped.join(', ') + '. These widgets will fail to render. Available renderables: ' + Object.keys(widgetMap).join(', ')];\n    }\n    return response;\n  }\n\n  return { success: false, error: 'unknown action' };\n}",
+      "after": null
+    }
+  }
+}

@@ -1,0 +1,299 @@
+{
+  "name": "knowledge-jira-integration",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Jira Integration: Definitive Build Guide",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:reference",
+    "topic:jira",
+    "topic:integration",
+    "for-agent:app-builder",
+    "priority:critical",
+    "approved"
+  ],
+  "content": {
+    "overview": "This is the EXACT specification for building a working Jira Cloud integration. Follow it precisely \u2014 every field name, auth_type, and tag matters. Deviating from this guide will result in broken credential resolution.",
+    "critical_backend_constraint": {
+      "problem": "The RCRT service resolver only handles auth_type 'oauth' and 'api_key'. It does NOT handle 'basic'. If you set auth_type to 'basic', the resolver returns no credentials and the tools fail silently.",
+      "solution": "Use auth_type 'api_key' even though Jira uses Basic auth at the HTTP level. The tool code constructs the Basic auth header manually from the resolved credentials.",
+      "naming_rule": "The secret credential field MUST be named 'api_key' (not 'api_token', not 'token', not 'secret'). This exact name causes the backend to store the value as 'secret_ref', which is the only key the credential extractor knows how to find."
+    },
+    "credential_resolution_flow": {
+      "step_1": "User enters base_url, email, and api_key in the Org services section (or Me section in the extension)",
+      "step_2": "Backend stores: base_url (text) and email (text) directly in the breadcrumb content; api_key (secret) in Secret Manager with a 'secret_ref' pointer",
+      "step_3": "When a tool with 'uses-service:jira' runs, the executor calls /v1/system/services/jira/resolve",
+      "step_4": "The resolver returns: { api_key: '<decrypted token>', additional_params: { email: '<email>', base_url: '<url>' } }",
+      "step_5": "The tool accesses: ctx.services.jira.api_key for the token, ctx.services.jira.additional_params.email and .base_url for the text fields"
+    },
+    "service_definition": {
+      "exact_spec": {
+        "name": "jira-service",
+        "parent_names": [
+          "platform"
+        ],
+        "title": "Jira Cloud",
+        "tags": [
+          "interpret:service-def",
+          "service:jira",
+          "auth-type:api_key",
+          "service-category:project-management",
+          "approved"
+        ],
+        "content": {
+          "service_id": "jira",
+          "description": "Atlassian Jira Cloud \u2014 issue tracking, project management, and agile workflows.",
+          "base_url": "https://yourcompany.atlassian.net",
+          "auth_type": "api_key",
+          "credential_fields": [
+            {
+              "key": "base_url",
+              "label": "Jira Workspace URL",
+              "description": "Your Jira Cloud workspace URL, e.g. https://yourcompany.atlassian.net",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "email",
+              "label": "Atlassian Account Email",
+              "description": "The email address of your Atlassian account",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "api_key",
+              "label": "API Token",
+              "description": "Generate at https://id.atlassian.com/manage/api-tokens \u2014 do NOT use your Jira account password",
+              "type": "secret",
+              "required": true
+            }
+          ],
+          "documentation": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/"
+        }
+      },
+      "critical_fields": {
+        "service_id_must_be": "jira",
+        "auth_type_must_be": "api_key",
+        "secret_field_key_must_be": "api_key",
+        "service_tag_must_be": "service:jira",
+        "reason": "All of these must match exactly. The tools use 'uses-service:jira' which resolves via the 'service:jira' tag. The 'api_key' field name triggers the correct storage/extraction path."
+      }
+    },
+    "tool_pattern": {
+      "architecture": "Standalone tools with execute hooks (Pattern 3). NOT segment chains. Each tool has its own execute hook that reads credentials from ctx.services.jira and constructs the Basic auth header.",
+      "required_tags": [
+        "interpret:executable",
+        "llm-section:capabilities",
+        "uses-service:jira",
+        "approved"
+      ],
+      "tag_explanation": {
+        "uses-service:jira": "This tag triggers the service resolver to call /v1/system/services/jira/resolve and populate ctx.services.jira before the tool runs. Without this tag, ctx.services will be empty.",
+        "llm-section:capabilities": "Makes the tool visible to agents as a capability they can use."
+      },
+      "credential_access_template": "async function execute(input, ctx) {\n  const svc = ctx.services?.jira;\n  if (!svc?.api_key) return { success: false, error: 'Jira not connected. Add your workspace URL, email, and API token in the Org services section (or Me section in the extension).' };\n  const email = svc.additional_params?.email;\n  const baseUrl = (svc.additional_params?.base_url || '').replace(/\\/$/, '');\n  if (!email || !baseUrl) return { success: false, error: 'Missing email or base_url in Jira credentials. Check the services section.' };\n  const auth = 'Basic ' + btoa(email + ':' + svc.api_key);\n  // Now use auth, baseUrl to call Jira REST API v3\n}",
+      "why_not_segments": "Segment chains inject auth via the apikey/oauth/bearer segments, which set a single Authorization header from ctx.services. But Jira needs Basic auth constructed from TWO fields (email + api_key). No existing segment supports this, so standalone tools with execute hooks are required."
+    },
+    "jira_api_reference": {
+      "base_path": "/rest/api/3",
+      "auth_header": "Authorization: Basic btoa(email + ':' + api_token)",
+      "content_type": "application/json",
+      "deprecated_endpoints_do_not_use": {
+        "POST /rest/api/3/search": "REMOVED as of May 2025. Use GET /rest/api/3/search/jql with query parameters instead.",
+        "GET /rest/api/3/search": "REMOVED as of May 2025. Replaced by GET /rest/api/3/search/jql."
+      },
+      "pagination_note": "The new /rest/api/3/search/jql endpoint uses nextPageToken instead of startAt. Pass nextPageToken from the previous response to get the next page. Do NOT use startAt \u2014 it is not supported.",
+      "endpoints": {
+        "list_projects": {
+          "method": "GET",
+          "path": "/project/search",
+          "params": "maxResults, startAt"
+        },
+        "search_issues": {
+          "method": "GET",
+          "path": "/search/jql",
+          "params": "jql (URL-encoded), maxResults, fields (comma-separated), nextPageToken (for pagination)"
+        },
+        "get_issue": {
+          "method": "GET",
+          "path": "/issue/{issueKey}"
+        },
+        "create_issue": {
+          "method": "POST",
+          "path": "/issue",
+          "body": "{ fields: { project, summary, issuetype, ... } }"
+        },
+        "add_comment": {
+          "method": "POST",
+          "path": "/issue/{issueKey}/comment",
+          "body": "{ body: ADF }"
+        },
+        "update_issue": {
+          "method": "PUT",
+          "path": "/issue/{issueKey}",
+          "body": "{ fields: { ... } }"
+        },
+        "get_transitions": {
+          "method": "GET",
+          "path": "/issue/{issueKey}/transitions"
+        },
+        "transition_issue": {
+          "method": "POST",
+          "path": "/issue/{issueKey}/transitions",
+          "body": "{ transition: { id } }"
+        }
+      },
+      "atlassian_document_format": {
+        "description": "Jira API v3 uses Atlassian Document Format (ADF) for description and comment bodies, not plain text.",
+        "minimal_paragraph": "{ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'your text' }] }] }",
+        "when_to_use": "description field on create/update, body field on add comment"
+      },
+      "jql_examples": [
+        "project = PROJ AND status != Done ORDER BY created DESC",
+        "assignee = currentUser() AND status = 'In Progress'",
+        "issuetype = Bug AND priority = High AND created >= -7d",
+        "sprint in openSprints() AND project = PROJ",
+        "labels = 'urgent' AND resolution = Unresolved"
+      ]
+    },
+    "complete_tool_examples": {
+      "jira_list_projects": {
+        "name": "jira-list-projects",
+        "parent_names": [
+          "platform"
+        ],
+        "tags": [
+          "interpret:executable",
+          "llm-section:capabilities",
+          "uses-service:jira",
+          "approved"
+        ],
+        "content": {
+          "description": "List all accessible Jira projects in the connected workspace",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "max_results": {
+                "type": "number",
+                "description": "Maximum number of projects to return"
+              }
+            }
+          },
+          "hooks": {
+            "before": null,
+            "execute": "async function execute(input, ctx) {\n  const svc = ctx.services?.jira;\n  if (!svc?.api_key) return { success: false, error: 'Jira not connected. Add your workspace URL, email, and API token in the Org services section (or Me section in the extension).' };\n  const email = svc.additional_params?.email;\n  const baseUrl = (svc.additional_params?.base_url || '').replace(/\\/$/, '');\n  if (!email || !baseUrl) return { success: false, error: 'Missing email or base_url in Jira credentials. Check the services section.' };\n  const auth = 'Basic ' + btoa(email + ':' + svc.api_key);\n  try {\n    const resp = await fetch(`${baseUrl}/rest/api/3/project/search?maxResults=${input.max_results || 50}`, {\n      method: 'GET',\n      headers: { 'Authorization': auth, 'Accept': 'application/json' }\n    });\n    if (!resp.ok) return { success: false, error: `Jira API error ${resp.status}: ${await resp.text()}` };\n    const data = await resp.json();\n    return { success: true, projects: (data.values || []).map(p => ({ key: p.key, name: p.name, id: p.id })), total: data.total };\n  } catch (e) { return { success: false, error: e.message }; }\n}",
+            "after": null
+          },
+          "permissions": {
+            "net": true
+          },
+          "limits": {
+            "timeout_ms": 15000,
+            "memory_mb": 64
+          }
+        }
+      },
+      "jira_search_issues": {
+        "name": "jira-search-issues",
+        "parent_names": [
+          "platform"
+        ],
+        "tags": [
+          "interpret:executable",
+          "llm-section:capabilities",
+          "uses-service:jira",
+          "approved"
+        ],
+        "content": {
+          "description": "Search Jira issues using JQL",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "jql": {
+                "type": "string",
+                "description": "JQL query string"
+              },
+              "max_results": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "jql"
+            ]
+          },
+          "hooks": {
+            "before": null,
+            "execute": "async function execute(input, ctx) {\n  const svc = ctx.services?.jira;\n  if (!svc?.api_key) return { success: false, error: 'Jira not connected.' };\n  const email = svc.additional_params?.email;\n  const baseUrl = (svc.additional_params?.base_url || '').replace(/\\/$/, '');\n  if (!email || !baseUrl) return { success: false, error: 'Missing Jira credentials.' };\n  const auth = 'Basic ' + btoa(email + ':' + svc.api_key);\n  try {\n    const params = new URLSearchParams({ jql: input.jql, maxResults: String(input.max_results || 25), fields: 'summary,status,assignee,priority,issuetype,created,updated' });\n    const resp = await fetch(`${baseUrl}/rest/api/3/search/jql?${params}`, {\n      method: 'GET',\n      headers: { 'Authorization': auth, 'Accept': 'application/json' }\n    });\n    if (!resp.ok) return { success: false, error: `Jira API error ${resp.status}: ${await resp.text()}` };\n    const data = await resp.json();\n    return { success: true, issues: (data.issues || []).map(i => ({ key: i.key, summary: i.fields?.summary, status: i.fields?.status?.name, assignee: i.fields?.assignee?.displayName, priority: i.fields?.priority?.name, type: i.fields?.issuetype?.name })), total: data.total };\n  } catch (e) { return { success: false, error: e.message }; }\n}",
+            "after": null
+          },
+          "permissions": {
+            "net": true
+          },
+          "limits": {
+            "timeout_ms": 15000,
+            "memory_mb": 64
+          }
+        }
+      }
+    },
+    "common_mistakes": [
+      {
+        "mistake": "Using auth_type 'basic' on the service definition",
+        "consequence": "The resolver's switch statement has no 'basic' case \u2014 it falls to 'default' which returns no credentials. Tools get empty ctx.services.jira.",
+        "fix": "Always use auth_type 'api_key'. The tool code constructs the Basic auth header manually."
+      },
+      {
+        "mistake": "Naming the secret field 'api_token' instead of 'api_key'",
+        "consequence": "The credential storage stores it as 'api_token_ref' instead of 'secret_ref'. The extractAPIKey function only looks for 'secret_ref', so the token is never found.",
+        "fix": "The secret credential field MUST be named 'api_key'. This is a backend requirement, not a choice."
+      },
+      {
+        "mistake": "Using a segment chain instead of standalone tools",
+        "consequence": "The apikey segment injects a single header (e.g. X-API-Key). Jira needs 'Basic btoa(email:token)' which requires combining two fields. No existing segment supports this.",
+        "fix": "Use standalone tools with execute hooks that construct the auth header from ctx.services.jira.api_key and ctx.services.jira.additional_params.email."
+      },
+      {
+        "mistake": "Forgetting the 'uses-service:jira' tag on tools",
+        "consequence": "The tool executor won't resolve the jira service. ctx.services will be empty.",
+        "fix": "Every Jira tool MUST have the 'uses-service:jira' tag."
+      },
+      {
+        "mistake": "Using service name 'jira-cloud' instead of 'jira'",
+        "consequence": "The service definition has service_id 'jira' and tag 'service:jira'. If tools reference 'jira-cloud', the resolver can't find the credentials.",
+        "fix": "Use 'jira' consistently everywhere: service_id, service tag, uses-service tag."
+      },
+      {
+        "mistake": "Using the deprecated POST /rest/api/3/search endpoint for JQL search",
+        "consequence": "This endpoint has been removed by Atlassian. Requests will fail.",
+        "fix": "Use GET /rest/api/3/search/jql with query parameters: jql, maxResults, fields (comma-separated string). Do NOT use POST with a JSON body."
+      },
+      {
+        "mistake": "Using startAt for pagination with the new search endpoint",
+        "consequence": "The /rest/api/3/search/jql endpoint does not support startAt. Requests with startAt are ignored or fail.",
+        "fix": "Use nextPageToken from the response to paginate. Pass it as a query parameter on subsequent requests."
+      },
+      {
+        "mistake": "Sending plain text in description or comment fields",
+        "consequence": "Jira API v3 requires Atlassian Document Format (ADF). Plain text strings cause 400 errors.",
+        "fix": "Wrap text in ADF: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'your text' }] }] }"
+      }
+    ],
+    "post_build_setup_guide_template": "After building the Jira integration, ALWAYS tell the user:\n\n1. **Go to the Org services section** (or Me section in the extension)\n2. **Find 'Jira Cloud'** and click Configure\n3. **Enter your workspace URL** \u2014 e.g. https://yourcompany.atlassian.net\n4. **Enter your Atlassian email** \u2014 the one you use to log into Jira\n5. **Generate an API token** at https://id.atlassian.com/manage/api-tokens\n6. **Paste the token** into the API Token field\n7. **Click Save**\n8. **Test by asking**: 'List my Jira projects'\n\nImportant: Use an API token, NOT your Jira password. API tokens are generated at id.atlassian.com.",
+    "checklist_before_deploying": [
+      "Service definition has auth_type 'api_key' (NOT 'basic')",
+      "Secret credential field is named 'api_key' (NOT 'api_token')",
+      "service_id is 'jira' in the service definition",
+      "Service tag is 'service:jira'",
+      "All tools have 'uses-service:jira' tag",
+      "All tools have 'interpret:executable' and 'llm-section:capabilities' tags",
+      "All tools check ctx.services?.jira?.api_key before calling the API",
+      "All tools read email from ctx.services.jira.additional_params.email",
+      "All tools read base_url from ctx.services.jira.additional_params.base_url",
+      "Search uses GET /rest/api/3/search/jql (NOT the deprecated POST /rest/api/3/search)",
+      "Description and comment bodies use ADF format, not plain text",
+      "All tools have permissions: { net: true }"
+    ]
+  }
+}

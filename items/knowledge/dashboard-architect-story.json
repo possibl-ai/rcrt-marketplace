@@ -1,0 +1,22 @@
+{
+  "name": "dashboard-architect-story",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Dashboard Architect Story",
+  "tags": [
+    "interpret:story",
+    "for-agent:dashboard-architect",
+    "llm-section:story",
+    "approved"
+  ],
+  "content": {
+    "agent": "dashboard-architect",
+    "layers": {
+      "r0_tag": "",
+      "r1_skeleton": "",
+      "r2_summary": "",
+      "r3_detailed": ""
+    }
+  }
+}

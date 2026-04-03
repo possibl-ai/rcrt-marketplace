@@ -1,0 +1,64 @@
+{
+  "name": "widget-def-chart",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Chart Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:Chart",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "Chart",
+    "description": "Renders bar, line, radar, or pie charts from breadcrumb data.",
+    "defaults": {
+      "type": "bar",
+      "responsive": true
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "line",
+            "radar",
+            "pie",
+            "doughnut"
+          ]
+        },
+        "x": {
+          "type": "string",
+          "description": "Dot-path for x-axis values"
+        },
+        "y": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "fn": {
+              "type": "string",
+              "enum": [
+                "count",
+                "sum",
+                "avg",
+                "min",
+                "max"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "type"
+      ]
+    }
+  }
+}

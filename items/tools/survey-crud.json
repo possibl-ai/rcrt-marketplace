@@ -1,0 +1,230 @@
+{
+  "name": "survey-crud",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Survey CRUD",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Create, read, update, or delete survey definitions. Used by the survey-creator agent to build and refine assessments. Surveys are stored as interpret:survey-definition breadcrumbs with clusters, questions, variants, email templates, and configuration.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "delete",
+            "list",
+            "add-participant",
+            "bulk-import",
+            "list-participants"
+          ],
+          "description": "The operation to perform"
+        },
+        "slug": {
+          "type": "string",
+          "description": "Survey slug identifier (lowercase, hyphens). Required for create/update/get/delete."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable survey title. Required for create."
+        },
+        "description": {
+          "type": "string",
+          "description": "Survey description"
+        },
+        "config": {
+          "type": "object",
+          "description": "Survey configuration",
+          "properties": {
+            "portal_url": {
+              "type": "string",
+              "description": "REQUIRED. URL of the participant-facing assessment portal (e.g. https://bayleys-assessment-5ihhegeywq-uc.a.run.app). Used to generate magic links in invitation emails."
+            },
+            "start_date": {
+              "type": "string",
+              "description": "ISO date for survey start"
+            },
+            "end_date": {
+              "type": "string",
+              "description": "ISO date for survey end"
+            },
+            "reminder_days": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "description": "Days after invite to send reminders"
+            },
+            "rating_scale": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Rating scale labels in order"
+            }
+          }
+        },
+        "clusters": {
+          "type": "array",
+          "description": "Question clusters",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "rating-scale",
+                        "multiple-choice",
+                        "open-text",
+                        "numeric-range"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "required": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sections": {
+          "type": "array",
+          "description": "Additional sections (e.g. agent-metrics, leader-questions)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "questions": {
+                "type": "array"
+              }
+            }
+          }
+        },
+        "variants": {
+          "type": "object",
+          "description": "Participant type variants mapping to clusters and sections"
+        },
+        "email_templates": {
+          "type": "object",
+          "description": "Email templates keyed by type (invite_salesperson, invite_leader, reminder, completion)"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "closed"
+          ],
+          "description": "Survey status"
+        },
+        "participant": {
+          "type": "object",
+          "description": "Participant details for add-participant action",
+          "properties": {
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string",
+              "description": "Required"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "salesperson",
+                "leader",
+                "senior-leader"
+              ],
+              "description": "Default: salesperson"
+            },
+            "group": {
+              "type": "string"
+            },
+            "manager_email": {
+              "type": "string"
+            }
+          }
+        },
+        "leader_id": {
+          "type": "string",
+          "description": "Participant breadcrumb ID of the leader (for assign-team)"
+        },
+        "team_member_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of participant breadcrumb IDs to assign as team members (for assign-team)"
+        },
+        "participants": {
+          "type": "array",
+          "description": "Array of participant objects for bulk-import action",
+          "items": {
+            "$ref": "#/properties/participant"
+          }
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "meta": {
+      "segment": "survey-crud",
+      "conflicts": [],
+      "description": "Create, read, update, or delete survey definitions."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  function surveyTags(slug) {\n    return ['interpret:survey-definition', `survey:${slug}`];\n  }\n\n  async function findSurvey(slug) {\n    const results = await ctx.rcrt.queryBreadcrumbs(surveyTags(slug), 1);\n    return results.length > 0 ? results[0] : null;\n  }\n\n  try {\n    switch (input.action) {\n      case 'list': {\n        const results = await ctx.rcrt.queryBreadcrumbs(['interpret:survey-definition'], 50);\n        const surveys = results.map(s => ({\n          slug: s.name.replace('survey:', ''),\n          title: s.content.title,\n          status: s.content.status,\n          cluster_count: (s.content.clusters || []).length,\n          question_count: (s.content.clusters || []).reduce((sum, c) => sum + (c.questions || []).length, 0),\n          id: s.id\n        }));\n        return { success: true, action: 'list', count: surveys.length, surveys };\n      }\n\n      case 'get': {\n        if (!input.slug) return { success: false, message: 'slug is required' };\n        const survey = await findSurvey(input.slug);\n        if (!survey) return { success: false, message: `Survey '${input.slug}' not found` };\n        return { success: true, action: 'get', survey_id: survey.id, survey: survey.content, name: survey.name };\n      }\n\n      case 'create': {\n        if (!input.slug) return { success: false, message: 'slug is required' };\n        if (!input.title) return { success: false, message: 'title is required' };\n        const existing = await findSurvey(input.slug);\n        if (existing) return { success: false, message: `Survey '${input.slug}' already exists. Use update.` };\n\n        const surveyContent = {\n          title: input.title,\n          description: input.description || '',\n          status: input.status || 'draft',\n          config: input.config || {\n            portal_url: null,\n            start_date: null,\n            end_date: null,\n            reminder_days: [3, 4, 5, 6],\n            rating_scale: ['limited', 'developing', 'satisfactory', 'advanced', 'expert', 'na']\n          },\n          clusters: input.clusters || [],\n          sections: input.sections || [],\n          variants: input.variants || {},\n          email_templates: input.email_templates || {},\n          created_at: new Date().toISOString(),\n          created_by: ctx.agent_id || 'unknown'\n        };\n\n        const tags = [...surveyTags(input.slug), 'approved'];\n        const result = await ctx.rcrt.createBreadcrumb({\n          name: `survey:${input.slug}`,\n          title: input.title,\n          tags,\n          content: surveyContent\n        });\n\n        const totalQuestions = (surveyContent.clusters || []).reduce((sum, c) => sum + (c.questions || []).length, 0)\n          + (surveyContent.sections || []).reduce((sum, s) => sum + (s.questions || []).length, 0);\n\n        return {\n          success: true,\n          action: 'create',\n          survey_id: result.id,\n          slug: input.slug,\n          cluster_count: surveyContent.clusters.length,\n          section_count: surveyContent.sections.length,\n          question_count: totalQuestions,\n          message: `Survey '${input.title}' created with ${surveyContent.clusters.length} clusters and ${totalQuestions} questions.`\n        };\n      }\n\n      case 'update': {\n        if (!input.slug) return { success: false, message: 'slug is required' };\n        const survey = await findSurvey(input.slug);\n        if (!survey) return { success: false, message: `Survey '${input.slug}' not found. Use create.` };\n\n        const updated = { ...survey.content };\n        if (input.title) updated.title = input.title;\n        if (input.description !== undefined) updated.description = input.description;\n        if (input.config) updated.config = { ...updated.config, ...input.config };\n        if (input.clusters) updated.clusters = input.clusters;\n        if (input.sections) updated.sections = input.sections;\n        if (input.variants) updated.variants = input.variants;\n        if (input.email_templates) updated.email_templates = { ...updated.email_templates, ...input.email_templates };\n        if (input.status) updated.status = input.status;\n        updated.updated_at = new Date().toISOString();\n        updated.updated_by = ctx.agent_id || 'unknown';\n\n        const response = await ctx.rcrt.fetch(`/v1/breadcrumbs/${survey.id}`, {\n          method: 'PATCH',\n          body: JSON.stringify({ content: updated, version: survey.version })\n        });\n        if (!response.ok) return { success: false, message: `Update failed: ${await response.text()}` };\n\n        const totalQuestions = (updated.clusters || []).reduce((sum, c) => sum + (c.questions || []).length, 0)\n          + (updated.sections || []).reduce((sum, s) => sum + (s.questions || []).length, 0);\n\n        return {\n          success: true,\n          action: 'update',\n          survey_id: survey.id,\n          slug: input.slug,\n          cluster_count: (updated.clusters || []).length,\n          question_count: totalQuestions,\n          message: `Survey '${updated.title}' updated.`\n        };\n      }\n\n      case 'delete': {\n        if (!input.slug) return { success: false, message: 'slug is required' };\n        const survey = await findSurvey(input.slug);\n        if (!survey) return { success: false, message: `Survey '${input.slug}' not found` };\n        const response = await ctx.rcrt.fetch(`/v1/breadcrumbs/${survey.id}`, { method: 'DELETE' });\n        if (!response.ok) return { success: false, message: `Delete failed: ${await response.text()}` };\n        return { success: true, action: 'delete', slug: input.slug, message: `Survey '${input.slug}' deleted.` };\n      }\n\n      case 'add-participant': {\n        if (!input.slug) return { success: false, message: 'slug is required' };\n        if (!input.participant) return { success: false, message: 'participant object is required (first_name, last_name, email, type)' };\n        const p = input.participant;\n        if (!p.email) return { success: false, message: 'participant.email is required' };\n        const survey = await findSurvey(input.slug);\n        if (!survey) return { success: false, message: `Survey '${input.slug}' not found` };\n\n        const typeMap = { 'Staff': 'salesperson', 'staff': 'salesperson', 'Leadership': 'leader', 'leadership': 'leader', 'Manager': 'leader', 'manager': 'leader' };\n        const pType = typeMap[p.type] || p.type || 'salesperson';\n        const genToken = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);\n\n        const participantToken = genToken();\n        const group = p.group || 'default';\n        const pContent = {\n          first_name: p.first_name || '',\n          last_name: p.last_name || '',\n          email: p.email,\n          type: pType,\n          group: group,\n          manager_email: p.manager_email || null,\n          status: 'pending',\n          token: participantToken,\n          assessments: { self: { status: 'pending' } },\n        };\n        const pTags = ['interpret:survey-participant', `survey:${input.slug}`, `group:${group}`];\n        const pResult = await ctx.rcrt.createBreadcrumb({\n          name: `participant:${participantToken}`,\n          title: `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.email,\n          tags: pTags,\n          content: pContent,\n        });\n\n        let managerCreated = false;\n        let managerUpdated = false;\n        if (p.manager_email) {\n          const mgrEmails = p.manager_email.split(/\\s+and\\s+|,\\s*/);\n          for (const mgrEmail of mgrEmails) {\n            const trimmed = mgrEmail.trim().toLowerCase();\n            if (!trimmed) continue;\n            const existing = await ctx.rcrt.queryBreadcrumbs(['interpret:survey-participant', `survey:${input.slug}`], 500);\n            let mgr = existing.find(e => e.content && e.content.email && e.content.email.toLowerCase() === trimmed);\n            if (mgr) {\n              const freshResp = await ctx.rcrt.fetch(`/v1/breadcrumbs/${mgr.id}`);\n              if (freshResp.ok) mgr = await freshResp.json();\n            }\n            if (!mgr) {\n              const mgrToken = genToken();\n              const mgrParts = trimmed.split('@')[0].split('.');\n              const mgrFirst = mgrParts[0] ? mgrParts[0].charAt(0).toUpperCase() + mgrParts[0].slice(1) : '';\n              const mgrLast = mgrParts[1] ? mgrParts[1].charAt(0).toUpperCase() + mgrParts[1].slice(1) : '';\n              const mgrResult = await ctx.rcrt.createBreadcrumb({\n                name: `participant:${mgrToken}`,\n                title: `${mgrFirst} ${mgrLast}`.trim() || trimmed,\n                tags: ['interpret:survey-participant', `survey:${input.slug}`, `group:${group}`],\n                content: { first_name: mgrFirst, last_name: mgrLast, email: trimmed, type: 'leader', group: group, manager_email: null, status: 'pending', token: mgrToken, assessments: { self: { status: 'pending' }, team: [{ subject_id: pResult.id, subject_name: `${p.first_name || ''} ${p.last_name || ''}`.trim(), status: 'pending' }] } },\n              });\n              managerCreated = true;\n            } else {\n              const mgrContent = { ...mgr.content };\n              if (!mgrContent.assessments) mgrContent.assessments = { self: { status: 'pending' } };\n              if (!mgrContent.assessments.team) mgrContent.assessments.team = [];\n              const alreadyHas = mgrContent.assessments.team.some(t => t.subject_id === pResult.id);\n              if (!alreadyHas) {\n                mgrContent.assessments.team.push({ subject_id: pResult.id, subject_name: `${p.first_name || ''} ${p.last_name || ''}`.trim(), status: 'pending' });\n                if (mgrContent.type === 'salesperson') mgrContent.type = 'leader';\n                await ctx.rcrt.fetch(`/v1/breadcrumbs/${mgr.id}`, { method: 'PATCH', body: JSON.stringify({ content: mgrContent, version: mgr.version }) });\n                managerUpdated = true;\n              }\n            }\n          }\n        }\n\n        let msg = `Added ${p.first_name || ''} ${p.last_name || ''} (${p.email}) as ${pType}`;\n        if (managerCreated) msg += `. Manager auto-created from ${p.manager_email}`;\n        else if (managerUpdated) msg += `. Added to manager's team list`;\n        return { success: true, action: 'add-participant', participant_id: pResult.id, token: participantToken, email: p.email, type: pType, manager_created: managerCreated, manager_updated: managerUpdated, message: msg };\n      }\n\n      case 'bulk-import': {\n        if (!input.slug) return { success: false, message: 'slug is required' };\n        if (!input.participants || !Array.isArray(input.participants)) return { success: false, message: 'participants array is required' };\n        const survey = await findSurvey(input.slug);\n        if (!survey) return { success: false, message: `Survey '${input.slug}' not found` };\n\n        const results = [];\n        for (const p of input.participants) {\n          try {\n            const sub = await execute({ action: 'add-participant', slug: input.slug, participant: p }, ctx);\n            results.push({ email: p.email, success: sub.success, message: sub.message });\n          } catch (e) {\n            results.push({ email: p.email, success: false, message: e.message });\n          }\n        }\n        const added = results.filter(r => r.success).length;\n        const failed = results.filter(r => !r.success).length;\n        return { success: true, action: 'bulk-import', added, failed, total: input.participants.length, message: `Imported ${added} participants (${failed} failed)` };\n      }\n\n      case 'list-participants': {\n        if (!input.slug) return { success: false, message: 'slug is required' };\n        const parts = await ctx.rcrt.queryBreadcrumbs(['interpret:survey-participant', `survey:${input.slug}`], 200);\n        const participants = parts.map(p => ({\n          id: p.id,\n          name: `${p.content.first_name || ''} ${p.content.last_name || ''}`.trim(),\n          email: p.content.email,\n          type: p.content.type,\n          status: p.content.status,\n          group: p.content.group,\n        }));\n        return { success: true, action: 'list-participants', count: participants.length, participants };\n      }\n\n      case 'assign-team': {\n        if (!input.slug) return { success: false, message: 'slug is required' };\n        if (!input.leader_id) return { success: false, message: 'leader_id is required' };\n        if (!input.team_member_ids || !input.team_member_ids.length) return { success: false, message: 'team_member_ids array is required' };\n\n        const leaderResp = await ctx.rcrt.fetch(`/v1/breadcrumbs/${input.leader_id}`);\n        if (!leaderResp.ok) return { success: false, message: 'Leader participant not found' };\n        const leader = await leaderResp.json();\n\n        const teamEntries = [];\n        for (const memberId of input.team_member_ids) {\n          const memberResp = await ctx.rcrt.fetch(`/v1/breadcrumbs/${memberId}`);\n          if (!memberResp.ok) continue;\n          const member = await memberResp.json();\n          teamEntries.push({\n            subject_id: memberId,\n            subject_name: `${member.content.first_name || ''} ${member.content.last_name || ''}`.trim() || member.content.email,\n            status: 'pending',\n          });\n        }\n\n        const updatedContent = { ...leader.content };\n        updatedContent.type = 'leader';\n        if (!updatedContent.assessments) updatedContent.assessments = {};\n        updatedContent.assessments.team = teamEntries;\n\n        await ctx.rcrt.fetch(`/v1/breadcrumbs/${input.leader_id}`, {\n          method: 'PATCH',\n          body: JSON.stringify({ content: updatedContent, version: leader.version }),\n        });\n\n        return {\n          success: true,\n          action: 'assign-team',\n          leader_id: input.leader_id,\n          team_size: teamEntries.length,\n          message: `Assigned ${teamEntries.length} team members to leader. They will assess: ${teamEntries.map(t => t.subject_name).join(', ')}`,\n        };\n      }\n\n      default:\n        return { success: false, message: `Unknown action: ${input.action}` };\n    }\n  } catch (e) {\n    return { success: false, action: input.action, message: `Error: ${e.message}` };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    }
+  }
+}

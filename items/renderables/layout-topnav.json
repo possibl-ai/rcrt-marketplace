@@ -1,0 +1,21 @@
+{
+  "name": "layout-topnav",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Top Navigation Layout Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Header row with title and nav links, then a content slot.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var title = input.title != null ? String(input.title) : 'App';\n  var nav = input.nav_items || input.nav || [];\n  var links = [];\n  var k;\n  for (k = 0; k < nav.length; k++) {\n    var item = nav[k];\n    if (item && item.label) {\n      links.push({ type: 'link', value: String(item.label), href: String(item.path || '#') });\n    }\n  }\n  return {\n    type: 'col',\n    gap: '0',\n    children: [\n      { type: 'row', gap: '4', justify: 'between', align: 'center', className: 'h-14 border-b border-border px-6', children: [\n        { type: 'text', value: title, variant: 'heading' },\n        { type: 'row', gap: '4', align: 'center', children: links }\n      ]},\n      { type: 'slot', name: input.active_page || input.content_slot || 'main', config: input.page_config || {} }\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

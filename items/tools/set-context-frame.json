@@ -1,0 +1,75 @@
+{
+  "name": "set-context-frame",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Set Context Frame Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Lock the problem context for this dialectic session. Records industry, timeframe, objective, constraints, and policies. All subsequent reasoning is bound to this frame. Use during L2.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "industry": {
+          "type": "string",
+          "description": "Industry or domain context"
+        },
+        "timeframe": {
+          "type": "string",
+          "description": "Relevant time horizon"
+        },
+        "objective": {
+          "type": "string",
+          "description": "What the user is trying to understand or decide"
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Known constraints"
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Applicable regulatory frameworks"
+        },
+        "stakeholders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Key stakeholders"
+        }
+      },
+      "required": [
+        "objective"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 16
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (ctx.session_tag) {\n    const searchParams = new URLSearchParams(); searchParams.set('limit', '1'); searchParams.append('tags', 'artifact:context-frame'); searchParams.append('tags', `session:${ctx.session_tag}`);\n    const existingResponse = await ctx.rcrt.fetch(`/v1/breadcrumbs?${searchParams.toString()}`);\n    if (existingResponse.ok) { let existing = await existingResponse.json(); if (!Array.isArray(existing)) existing = existing.breadcrumbs || existing.results || []; if (existing.length > 0) return { success: false, message: 'Context frame already locked for this session. Use hitl-request with Reframe to change.', existing_frame: existing[0].content }; }\n  }\n\n  const tags = ['interpret:observation', 'artifact:context-frame', 'phase:l2-context', 'llm-section:conversation'];\n  if (input.industry) tags.push(`industry:${input.industry.toLowerCase().replace(/\\s+/g, '-')}`);\n  if (ctx.session_tag) tags.push(`session:${ctx.session_tag}`);\n\n  const breadcrumb = {\n    title: `Context Frame: ${input.objective.substring(0, 80)}${input.objective.length > 80 ? '...' : ''}`,\n    tags: tags,\n    content: { industry: input.industry || 'general', timeframe: input.timeframe || 'not specified', objective: input.objective, constraints: input.constraints || [], policies: input.policies || [], stakeholders: input.stakeholders || [], locked_by: ctx.agent_id || 'loop-chat', locked_at: new Date().toISOString() }\n  };\n\n  const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n  if (!createResponse.ok) throw new Error(`Failed to record context frame: ${await createResponse.text()}`);\n  const result = await createResponse.json();\n\n  return { success: true, frame_id: result.id, objective: input.objective, industry: input.industry || 'general', timeframe: input.timeframe || 'not specified', constraint_count: (input.constraints || []).length, policy_count: (input.policies || []).length, message: `Context frame locked. Objective: \"${input.objective.substring(0, 100)}\"` };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "set-context-frame",
+      "conflicts": [],
+      "description": "Lock the problem context for this dialectic session."
+    }
+  }
+}

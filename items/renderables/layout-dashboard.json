@@ -1,0 +1,21 @@
+{
+  "name": "layout-dashboard",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Dashboard Shell Layout Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Sidebar column with nav links and main area with page slot.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var nav = input.nav_items || [];\n  var navLinks = [];\n  var i;\n  for (i = 0; i < nav.length; i++) {\n    var item = nav[i];\n    if (item && item.label) {\n      navLinks.push({ type: 'link', value: String(item.label), href: String(item.path || '#') });\n    }\n  }\n  var sideChildren;\n  if (navLinks.length > 0) {\n    sideChildren = [{ type: 'list', variant: 'default', items: navLinks }];\n  } else {\n    sideChildren = [{ type: 'text', value: 'Navigation', variant: 'muted' }];\n  }\n  return {\n    type: 'row',\n    gap: '0',\n    children: [\n      { type: 'col', gap: '2', className: 'w-56 border-r border-border bg-card p-3 min-h-screen', children: sideChildren },\n      { type: 'col', gap: '0', className: 'flex-1 min-h-screen overflow-y-auto', children: [\n        { type: 'slot', name: input.active_page || 'home', config: input.page_config || {} }\n      ]}\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

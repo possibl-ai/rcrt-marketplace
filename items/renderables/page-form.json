@@ -1,0 +1,22 @@
+{
+  "name": "page-form",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Form Page Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap",
+    "page:true"
+  ],
+  "content": {
+    "description": "Centered column with heading and form slot.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var h = input.title != null ? String(input.title) : 'Form';\n  return {\n    type: 'col',\n    gap: '4',\n    align: 'center',\n    className: 'min-h-screen py-10 px-4 max-w-lg mx-auto w-full',\n    children: [\n      { type: 'heading', level: 1, value: h },\n      { type: 'slot', name: input.form_slot || 'form', config: input.form_config || {} }\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

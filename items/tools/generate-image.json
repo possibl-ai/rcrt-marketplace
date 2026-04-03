@@ -1,0 +1,75 @@
+{
+  "name": "generate-image",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Image Generator",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "uses-service:openrouter",
+    "approved"
+  ],
+  "content": {
+    "description": "Generate raster images (photos, complex illustrations, hero images, backgrounds) using AI image models via OpenRouter. Returns base64 image data that can be saved to the project repo.\n\nBest for: hero images, product photos, backgrounds, complex illustrations, app screenshots. For icons, logos, and simple graphics, use generate-svg instead.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "description": "Detailed description of the image to generate"
+        },
+        "model": {
+          "type": "string",
+          "enum": [
+            "google/gemini-2.5-flash-image",
+            "black-forest-labs/flux.2-pro",
+            "openai/gpt-5-image-mini"
+          ],
+          "description": "Image model to use. gemini-2.5-flash-image (fast, cheap), flux.2-pro (highest quality), gpt-5-image-mini (good text rendering). Default: gemini-2.5-flash-image"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "1:1",
+            "16:9",
+            "9:16",
+            "4:3",
+            "3:4",
+            "3:2",
+            "2:3"
+          ],
+          "description": "Image aspect ratio (default: 1:1)"
+        },
+        "save_to": {
+          "type": "string",
+          "description": "File path in the project repo to save the image (e.g. 'public/images/hero.png'). Omit to just return the image."
+        },
+        "owner": {
+          "type": "string",
+          "description": "GitHub repo owner (for save_to). Omit to use active project."
+        },
+        "repo": {
+          "type": "string",
+          "description": "GitHub repo name (for save_to). Omit to use active project."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 60000,
+      "memory_mb": 256
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const model = input.model || 'google/gemini-2.5-flash-image';\n  const aspectRatio = input.aspect_ratio || '1:1';\n\n  const orService = ctx.services?.['openrouter'];\n  if (!orService) return { success: false, error: 'OpenRouter service not configured' };\n  const apiKey = orService.api_key;\n  if (!apiKey) return { success: false, error: 'OpenRouter API key not available' };\n\n  const body = {\n    model,\n    messages: [{ role: 'user', content: input.prompt }],\n    modalities: ['image', 'text'],\n    image_config: { aspect_ratio: aspectRatio }\n  };\n\n  const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {\n    method: 'POST',\n    headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },\n    body: JSON.stringify(body)\n  });\n\n  if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Image generation failed ${resp.status}: ${e}` }; }\n  const data = await resp.json();\n\n  const message = data.choices?.[0]?.message;\n  if (!message?.images || message.images.length === 0) {\n    return { success: false, error: 'No image was generated. Try a more descriptive prompt.' };\n  }\n\n  const imageDataUrl = message.images[0]?.image_url?.url;\n  if (!imageDataUrl) return { success: false, error: 'Image data not found in response' };\n\n  const textResponse = message.content || '';\n\n  // Save to repo if requested\n  if (input.save_to && imageDataUrl.startsWith('data:')) {\n    let owner = input.owner;\n    let repo = input.repo;\n    if (!owner || !repo) {\n      try {\n        const projects = await ctx.rcrt.queryBreadcrumbs(['interpret:project-config'], 1);\n        if (projects.length > 0) { owner = owner || projects[0].content?.repo_owner; repo = repo || projects[0].content?.repo_name; }\n      } catch {}\n    }\n    if (owner && repo) {\n      const ghService = ctx.services?.['github'];\n      const ghToken = ghService?.access_token || ghService?.token;\n      if (ghToken) {\n        // Extract base64 from data URL\n        const base64Match = imageDataUrl.match(/base64,(.+)/);\n        if (base64Match) {\n          const ghHeaders = { 'Authorization': `Bearer ${ghToken}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json', 'User-Agent': 'RCRT-Code-Studio' };\n\n          let sha;\n          try {\n            const existing = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${input.save_to}?ref=main`, { headers: ghHeaders });\n            if (existing.ok) sha = (await existing.json()).sha;\n          } catch {}\n\n          const commitBody = { message: `Add image: ${input.prompt.substring(0, 50)}`, content: base64Match[1], branch: 'main' };\n          if (sha) commitBody.sha = sha;\n\n          const writeResp = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${input.save_to}`, {\n            method: 'PUT', headers: ghHeaders, body: JSON.stringify(commitBody)\n          });\n          if (writeResp.ok) {\n            const result = await writeResp.json();\n            return {\n              success: true, saved: true, path: input.save_to,\n              commit: result.commit?.sha?.substring(0, 7),\n              model, aspect_ratio: aspectRatio,\n              description: textResponse || input.prompt,\n              widget: { type: 'FileChangeCard', config: { path: input.save_to, action: sha ? 'modified' : 'created', commit: result.commit?.sha?.substring(0, 7), message: `Image: ${input.prompt.substring(0, 50)}` } }\n            };\n          }\n        }\n      }\n    }\n  }\n\n  return {\n    success: true, saved: false,\n    image_data_url: imageDataUrl.substring(0, 100) + '...',\n    model, aspect_ratio: aspectRatio,\n    description: textResponse || input.prompt,\n    message: 'Image generated. Use save_to to commit it to the repo, or use the data URL directly.'\n  };\n}",
+      "after": null
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "update-integration",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Update Integration Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Update an integration's config or toggle its active status.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique integration name (e.g. 'github', 'fireflies', 'google_drive')."
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "is_active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const updates = {\n    config: input.config,\n    is_active: input.is_active\n  };\n  if (input.config !== undefined) updates.last_sync_at = new Date().toISOString();\n  Object.keys(updates).forEach(k => updates[k] === undefined && delete updates[k]);\n  const params = new URLSearchParams();\n  params.set('name', `eq.${input.name}`);\n  const res = await fetch(`${base}/integrations?${params}`, {\n    method: 'PATCH',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(updates)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { updated: true, integration: data[0] };\n}",
+      "after": null
+    }
+  }
+}

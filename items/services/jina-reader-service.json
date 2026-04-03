@@ -1,0 +1,33 @@
+{
+  "name": "jina-reader-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Jina Reader Service",
+  "tags": [
+    "interpret:service-def",
+    "service:jina-reader",
+    "auth-type:bearer",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "service_id": "jina-reader",
+    "description": "Jina AI Reader API - converts any web page to clean markdown text for LLM consumption. Handles JavaScript rendering, PDFs, and images. Works without authentication at lower rate limits.",
+    "base_url": "https://r.jina.ai",
+    "auth_type": "bearer",
+    "auth_param": "Authorization",
+    "auth_location": "header",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "Jina API Key (optional)",
+        "type": "secret",
+        "required": false,
+        "description": "Get from https://jina.ai \u2014 optional, increases rate limits"
+      }
+    ],
+    "optional_auth": true,
+    "documentation": "https://github.com/jina-ai/reader"
+  }
+}

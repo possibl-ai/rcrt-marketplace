@@ -1,0 +1,54 @@
+{
+  "name": "frontend-config",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Frontend Config Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Full CRUD for frontend configuration breadcrumbs (interpret:frontend-config). Uses upsert on create \u2014 updates existing configs with the same app_id. Supports delete by app_id.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "list",
+            "delete"
+          ]
+        },
+        "app_id": {
+          "type": "string",
+          "description": "Unique app identifier"
+        },
+        "config": {
+          "type": "object",
+          "description": "Frontend config content (for create/update)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (input.action === 'list') {\n    var configs = await ctx.rcrt.queryBreadcrumbs(['interpret:frontend-config'], 50);\n    return { success: true, configs: configs.map(function(c) { return { id: c.id, title: c.title, app_id: c.content && c.content.app_id }; }) };\n  }\n\n  if (input.action === 'get') {\n    if (!input.app_id) return { success: false, error: 'app_id required' };\n    var configs = await ctx.rcrt.queryBreadcrumbs(['interpret:frontend-config', 'app:' + input.app_id], 1);\n    if (!configs.length) return { success: false, error: 'not found' };\n    return { success: true, config: configs[0] };\n  }\n\n  if (input.action === 'delete') {\n    if (!input.app_id) return { success: false, error: 'app_id required' };\n    var configs = await ctx.rcrt.queryBreadcrumbs(['interpret:frontend-config', 'app:' + input.app_id], 1);\n    if (!configs.length) return { success: false, error: 'not found' };\n    var delResp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + configs[0].id, { method: 'DELETE' });\n    return { success: delResp.ok, deleted: input.app_id };\n  }\n\n  if (input.action === 'create' || input.action === 'update') {\n    if (!input.app_id || !input.config) return { success: false, error: 'app_id and config required' };\n    var body = {\n      name: input.app_id + '-frontend-config',\n      title: (input.config.name || input.app_id) + ' Frontend Config',\n      tags: ['interpret:frontend-config', 'app:' + input.app_id, 'approved'],\n      content: Object.assign({}, input.config, { app_id: input.app_id }),\n      upsert: true\n    };\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(body) });\n    var result = await resp.json();\n    return { success: resp.ok, id: result.id || result.breadcrumb?.id, action: result.action || 'created' };\n  }\n\n  return { success: false, error: 'unknown action' };\n}",
+      "after": null
+    }
+  }
+}

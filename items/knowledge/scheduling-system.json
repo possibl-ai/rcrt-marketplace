@@ -1,0 +1,82 @@
+{
+  "name": "scheduling-system",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Knowledge: Scheduling System",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge:scheduling-system",
+    "knowledge-type:reference",
+    "topic:scheduling",
+    "topic:proactive",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "scheduling-system",
+    "type": "reference",
+    "summary": "How to create, manage, and understand scheduled triggers in RCRT. Schedules are breadcrumbs that fire at specified times and route to target agents.",
+    "content": {
+      "overview": "The RCRT scheduling system uses schedule breadcrumbs (interpret:schedule) to define when and how agents should be triggered. A central scheduler service processes these breadcrumbs every minute and creates trigger breadcrumbs for matching schedules.",
+      "core_concepts": {
+        "schedule_breadcrumb": "A breadcrumb with interpret:schedule tag that defines a recurring or one-time trigger",
+        "trigger_breadcrumb": "Created by the scheduler when a schedule fires - routes to the target agent",
+        "target_agent": "The agent that receives the trigger (e.g., pa-monitor, site-inspector)",
+        "payload": "Data passed to the target agent when the schedule fires"
+      },
+      "schedule_tool": {
+        "description": "Use the 'schedule' tool to manage schedules",
+        "actions": {
+          "create": "Create a new schedule",
+          "update": "Modify an existing schedule",
+          "get": "Retrieve a schedule definition",
+          "delete": "Remove a schedule (soft delete)",
+          "list": "List all schedules with optional filters"
+        }
+      },
+      "trigger_types": {
+        "cron": {
+          "description": "Standard cron expression for recurring schedules",
+          "examples": [
+            {
+              "expression": "0 7 * * 1-5",
+              "meaning": "7:00 AM, Monday through Friday"
+            },
+            {
+              "expression": "0 8,17 * * *",
+              "meaning": "8:00 AM and 5:00 PM every day"
+            },
+            {
+              "expression": "*/30 * * * *",
+              "meaning": "Every 30 minutes"
+            }
+          ],
+          "timezone": "Specify timezone in IANA format. Defaults to UTC."
+        },
+        "interval": {
+          "description": "Fire every N minutes",
+          "example": {
+            "minutes": 30,
+            "meaning": "Every 30 minutes from first fire"
+          }
+        },
+        "once": {
+          "description": "One-time trigger at a specific datetime",
+          "example": {
+            "at": "2026-02-10T14:00:00Z",
+            "meaning": "Fire once at this exact time"
+          }
+        }
+      },
+      "best_practices": [
+        "Use descriptive names that explain what the schedule does",
+        "Include helpful message in payload for the target agent",
+        "Set appropriate timezone for user-facing schedules",
+        "Use interval type for regular checks, cron for specific times",
+        "Consider user quiet hours when scheduling notifications"
+      ]
+    },
+    "created_at": "2026-03-01T00:00:00Z",
+    "created_by": "system"
+  }
+}

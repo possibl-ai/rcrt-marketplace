@@ -1,0 +1,38 @@
+{
+  "name": "widget-def-notification-list",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "NotificationList Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "NotificationList",
+    "description": "List of notification items, typically from a breadcrumb or query source.",
+    "defaults": {
+      "limit": 10
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags used to query notification breadcrumbs"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

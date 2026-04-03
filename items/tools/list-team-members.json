@@ -1,0 +1,50 @@
+{
+  "name": "list-team-members",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "List Team Members Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "List all team member profiles. Optionally filter by active status or role.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "is_active": {
+          "type": "boolean",
+          "description": "Filter by active status. Omit to return all members."
+        },
+        "role": {
+          "type": "string",
+          "description": "Filter by role (e.g. 'developer', 'designer', 'manager')."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum number of results to return. Default 50.",
+          "default": 50
+        }
+      },
+      "required": []
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('order', 'name.asc');\n  params.set('limit', String(input.limit || 50));\n  if (input.is_active !== undefined) params.set('is_active', `eq.${input.is_active}`);\n  if (input.role) params.set('role', `eq.${input.role}`);\n  const res = await fetch(`${base}/profiles?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const members = await res.json();\n  return { count: members.length, members };\n}",
+      "after": null
+    }
+  }
+}

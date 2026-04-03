@@ -1,0 +1,22 @@
+{
+  "name": "card-markdown",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Markdown Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Renders markdown-style text content. Supports title and markdown body via heading and markdown primitives.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var children = [];\n  if (input.title) {\n    var h = { type: 'heading', value: input.title, level: 3 };\n    if (input.icon) h.icon = input.icon;\n    children.push(h);\n  }\n  if (input.content) children.push({ type: 'markdown', content: String(input.content) });\n  return { type: 'card', children: children };\n}",
+      "after": null
+    },
+    "widget_type": "MarkdownBlock"
+  }
+}

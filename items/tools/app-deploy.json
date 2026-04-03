@@ -1,0 +1,104 @@
+{
+  "name": "app-deploy",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "App Deploy Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Deploy a complete RCRT application configuration. Creates services, knowledge, tools, and agents in the specified scope.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "app_name": {
+          "type": "string",
+          "description": "Application name"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "workspace",
+            "org"
+          ]
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "service",
+                  "knowledge",
+                  "tool_spec",
+                  "agent_spec"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "content": {
+                "type": "object"
+              },
+              "spec": {
+                "type": "object"
+              },
+              "template_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          }
+        },
+        "credentials": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "service": {
+                "type": "string"
+              },
+              "api_key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "service",
+              "api_key"
+            ]
+          }
+        }
+      },
+      "required": [
+        "app_name",
+        "scope",
+        "resources"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 60000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const results = { app_name: input.app_name, scope: input.scope, resources_created: [], resources_failed: [] };\n\n  for (const resource of input.resources) {\n    try {\n      if (resource.type === 'tool_spec' || resource.type === 'agent_spec') {\n        if (!resource.spec) throw new Error(`${resource.type} requires spec`);\n        const endpoint = resource.type === 'tool_spec' ? '/v1/tools/from-spec' : '/v1/agents/from-spec';\n        const body = resource.type === 'tool_spec' ? { spec: { ...resource.spec, scope: input.scope === 'org' ? 'org' : 'tenant' }, template_id: resource.template_id, upsert: true } : { spec: { ...resource.spec, scope: input.scope === 'org' ? 'org' : 'tenant' }, upsert: true };\n        const response = await ctx.rcrt.fetch(endpoint, { method: 'POST', body: JSON.stringify(body) });\n        if (!response.ok) { results.resources_failed.push({ title: resource.title || resource.spec?.name, error: await response.text() }); continue; }\n        const result = await response.json();\n        results.resources_created.push({ title: resource.title || resource.spec?.name, type: resource.type, id: result.breadcrumb?.id });\n        continue;\n      }\n\n      if (!resource.tags || !resource.content || !resource.title) throw new Error('Requires title, tags, and content');\n      const tags = [...resource.tags, 'approved'];\n      const body = { title: resource.title, content: resource.content, tags, upsert: true };\n      if (resource.name) body.name = resource.name;\n      const response = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(body) });\n      if (!response.ok) { results.resources_failed.push({ title: resource.title, error: await response.text() }); continue; }\n      const result = await response.json();\n      results.resources_created.push({ title: resource.title, type: resource.type, id: result.breadcrumb?.id || result.id });\n    } catch (e) { results.resources_failed.push({ title: resource.title, type: resource.type, error: e.message }); }\n  }\n\n  if (input.credentials) {\n    for (const cred of input.credentials) {\n      try {\n        const response = await ctx.rcrt.fetch(`/v1/services/${cred.service}/credentials`, { method: 'POST', body: JSON.stringify({ api_key: cred.api_key, scope: input.scope === 'org' ? 'org' : 'tenant' }) });\n        if (!response.ok) { results.resources_failed.push({ title: `credential:${cred.service}`, error: await response.text() }); continue; }\n        results.resources_created.push({ title: `credential:${cred.service}`, type: 'credential' });\n      } catch (e) { results.resources_failed.push({ title: `credential:${cred.service}`, error: e.message }); }\n    }\n  }\n\n  results.summary = { success: results.resources_failed.length === 0, created: results.resources_created.length, failed: results.resources_failed.length, message: results.resources_failed.length === 0 ? `Deployed ${input.app_name}: ${results.resources_created.length} resources created` : `Deployed with errors: ${results.resources_created.length} created, ${results.resources_failed.length} failed` };\n  return results;\n}",
+      "after": null
+    }
+  }
+}

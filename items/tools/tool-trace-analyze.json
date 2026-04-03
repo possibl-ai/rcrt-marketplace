@@ -1,0 +1,40 @@
+{
+  "name": "tool-trace-analyze",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Trace Analyze",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Query recent context trace breadcrumbs and summarize: average assembly time, resolution distribution, token utilization, top-surfacing knowledge, agent performance. Provide an agent_id to filter by agent.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Filter traces by agent name. Optional \u2014 omit for all agents."
+        },
+        "limit": {
+          "type": "number",
+          "description": "Max traces to analyze. Default 20."
+        }
+      }
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  try {\n    var tags = ['interpret:context-trace'];\n    if (input.agent_id) tags.push('agent:' + input.agent_id);\n    var limit = input.limit || 20;\n    var traces = await ctx.rcrt.queryBreadcrumbs(tags, limit);\n    if (!traces || traces.length === 0) return { success: true, message: 'No context traces found', trace_count: 0 };\n    var totalAssembly = 0;\n    var totalTokensUsed = 0;\n    var totalTokensBudget = 0;\n    var resByLevel = { 0: 0, 1: 0, 2: 0, 3: 0 };\n    var agents = {};\n    for (var i = 0; i < traces.length; i++) {\n      var c = traces[i].content || {};\n      totalAssembly += c.assembly_duration_ms || 0;\n      totalTokensUsed += c.tokens_used || 0;\n      totalTokensBudget += c.token_budget || 0;\n      var nodesByRes = c.nodes_by_resolution || {};\n      for (var level in nodesByRes) resByLevel[level] = (resByLevel[level] || 0) + nodesByRes[level];\n      var agent = c.agent_id || 'unknown';\n      if (!agents[agent]) agents[agent] = { count: 0, tokens: 0, assembly_ms: 0 };\n      agents[agent].count++;\n      agents[agent].tokens += c.tokens_used || 0;\n      agents[agent].assembly_ms += c.assembly_duration_ms || 0;\n    }\n    var count = traces.length;\n    var agentSummary = {};\n    for (var a in agents) {\n      agentSummary[a] = {\n        trace_count: agents[a].count,\n        avg_tokens: Math.round(agents[a].tokens / agents[a].count),\n        avg_assembly_ms: Math.round(agents[a].assembly_ms / agents[a].count)\n      };\n    }\n    return {\n      success: true,\n      trace_count: count,\n      avg_assembly_ms: Math.round(totalAssembly / count),\n      avg_tokens_used: Math.round(totalTokensUsed / count),\n      avg_token_budget: Math.round(totalTokensBudget / count),\n      utilization_pct: totalTokensBudget > 0 ? Math.round((totalTokensUsed / totalTokensBudget) * 100) : 0,\n      resolution_distribution: {\n        R0_existence: resByLevel[0] || 0,\n        R1_skeleton: resByLevel[1] || 0,\n        R2_summary: resByLevel[2] || 0,\n        R3_detailed: resByLevel[3] || 0\n      },\n      agents: agentSummary\n    };\n  } catch (e) { return { success: false, error: e.message }; }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 64
+    }
+  }
+}

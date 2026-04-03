@@ -1,0 +1,85 @@
+{
+  "name": "whatsapp-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "WhatsApp Cloud API Service",
+  "tags": [
+    "interpret:service-def",
+    "service:whatsapp",
+    "auth-type:api_key",
+    "approved"
+  ],
+  "content": {
+    "service_id": "whatsapp",
+    "description": "Meta WhatsApp Cloud API for two-way messaging. Supports sending text, template, and interactive messages.",
+    "auth_type": "api_key",
+    "base_url": "https://graph.facebook.com/v21.0",
+    "auth_param": "Authorization",
+    "auth_location": "header",
+    "webhook": {
+      "enabled": true,
+      "verification": {
+        "type": "meta-challenge"
+      },
+      "validation": {
+        "type": "hmac-sha256",
+        "signature_header": "X-Hub-Signature-256"
+      },
+      "tags_to_add": [
+        "channel:whatsapp",
+        "intent:messaging"
+      ],
+      "title_template": "WhatsApp message received"
+    },
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "Access Token",
+        "description": "Permanent System User Access Token from Meta Business Suite",
+        "type": "secret",
+        "required": true
+      },
+      {
+        "key": "phone_number_id",
+        "label": "Phone Number ID",
+        "description": "WhatsApp phone number ID from Meta App Dashboard",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "app_id",
+        "label": "App ID",
+        "description": "Facebook App ID",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "webhook_verify_token",
+        "label": "Webhook Verify Token",
+        "description": "Token to verify webhook endpoint ownership",
+        "type": "secret",
+        "required": true
+      },
+      {
+        "key": "webhook_app_secret",
+        "label": "App Secret",
+        "description": "App Secret for validating incoming webhook signatures",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "channel": {
+      "type": "conversational",
+      "adapter_tool": "channel-adapter",
+      "dispatch_tool": "channel-dispatch",
+      "identity_field": "phone",
+      "session_strategy": "per-contact"
+    },
+    "rate_limit": {
+      "requests_per_minute": 80,
+      "requests_per_day": 100000
+    },
+    "documentation": "https://developers.facebook.com/docs/whatsapp/cloud-api/"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "name": "create-performance-review",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Create Performance Review Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Create a new performance review for a team member.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string"
+        },
+        "reviewer_id": {
+          "type": "string"
+        },
+        "period_start": {
+          "type": "string",
+          "description": "ISO date (YYYY-MM-DD)."
+        },
+        "period_end": {
+          "type": "string",
+          "description": "ISO date (YYYY-MM-DD)."
+        },
+        "github_score": {
+          "type": "number",
+          "description": "Score out of 10."
+        },
+        "task_completion_rate": {
+          "type": "number",
+          "description": "Percentage 0\u2013100."
+        },
+        "meeting_attendance_rate": {
+          "type": "number",
+          "description": "Percentage 0\u2013100."
+        },
+        "overall_score": {
+          "type": "number",
+          "description": "Score out of 10."
+        },
+        "narrative": {
+          "type": "string"
+        },
+        "raw_data": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "member_id",
+        "period_start",
+        "period_end"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const body = {\n    member_id: input.member_id,\n    reviewer_id: input.reviewer_id,\n    period_start: input.period_start,\n    period_end: input.period_end,\n    github_score: input.github_score,\n    task_completion_rate: input.task_completion_rate,\n    meeting_attendance_rate: input.meeting_attendance_rate,\n    overall_score: input.overall_score,\n    narrative: input.narrative,\n    raw_data: input.raw_data\n  };\n  Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);\n  const res = await fetch(`${base}/performance_reviews`, {\n    method: 'POST',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(body)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { created: true, review: data[0] };\n}",
+      "after": null
+    }
+  }
+}

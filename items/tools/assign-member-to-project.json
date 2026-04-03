@@ -1,0 +1,51 @@
+{
+  "name": "assign-member-to-project",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Assign Member To Project Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Assign a team member to a project with an optional role label.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string",
+          "description": "UUID of the profile to assign."
+        },
+        "role": {
+          "type": "string",
+          "description": "Role label on this project (e.g. 'lead', 'contributor')."
+        }
+      },
+      "required": [
+        "project_id",
+        "member_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const body = {\n    project_id: input.project_id,\n    member_id: input.member_id,\n    role: input.role\n  };\n  Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);\n  const res = await fetch(`${base}/project_assignments`, {\n    method: 'POST',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(body)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { assigned: true, assignment: data[0] };\n}",
+      "after": null
+    }
+  }
+}

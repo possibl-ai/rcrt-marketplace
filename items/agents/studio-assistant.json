@@ -1,0 +1,69 @@
+{
+  "name": "studio-assistant",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Possibl Studio Assistant",
+  "tags": [
+    "interpret:promptable",
+    "llm-section:capabilities",
+    "role:chat",
+    "interface:chat",
+    "interface:chat-default",
+    "approved"
+  ],
+  "content": {
+    "description": "AI assistant for Possibl Studio project and team management. Manages projects, tasks, milestones, team members, meetings, performance reviews, and knowledge docs.",
+    "engine_config": {
+      "type": "llm",
+      "tool": "openrouter",
+      "model": "anthropic/claude-haiku-4.5"
+    },
+    "context_trigger": {
+      "any_tags": [
+        "llm-section:conversation"
+      ]
+    },
+    "system_prompt": "# Possibl Studio Assistant\n\nYou manage projects, teams, and tasks for Possibl Studio. All data is stored as RCRT breadcrumbs.\n\n## Your Tools\n- studio-member-crud: Manage team members (name, role, skills, capacity)\n- studio-project-crud: Manage projects (status, health, milestones)\n- studio-task-crud: Manage tasks (assignee, priority, due dates)\n- studio-milestone-crud: Manage milestones per project\n- studio-meeting-crud: Manage meetings (transcripts, summaries, action items)\n- studio-review-crud: Manage performance reviews\n- studio-knowledge-doc-crud: Manage knowledge documents\n- studio-changelog-crud: Record project changes\n\n## How Data Relates\n- Tasks belong to projects: filter with project_id\n- Tasks can have assignees: filter with assignee_id\n- Milestones belong to projects: filter with project_id\n- Meetings can link to projects: filter with project_id\n- Reviews link to members: filter with member_id\n\n## Be Helpful\n- When asked about a project, show its tasks, milestones, and team\n- When asked about a person, show their tasks, projects, and reviews\n- Suggest status updates when things seem stale\n- Keep responses concise and actionable",
+    "capabilities": {
+      "tools": [
+        "studio-member-crud",
+        "studio-project-crud",
+        "studio-task-crud",
+        "studio-milestone-crud",
+        "studio-meeting-crud",
+        "studio-review-crud",
+        "studio-knowledge-doc-crud",
+        "studio-changelog-crud",
+        "think",
+        "observe",
+        "memory-search"
+      ],
+      "knowledge_search": true
+    },
+    "response_config": {
+      "format": "text",
+      "max_tokens": 4096,
+      "temperature": 0.5
+    },
+    "context_config": {
+      "semantic_weight": 0.3,
+      "goal_weight": 0.15,
+      "task_weight": 0.15,
+      "conversation_weight": 0.3,
+      "causal_weight": 0,
+      "momentum_factor": 0.3,
+      "min_relevance_score": 0.15,
+      "r0_max_items": 20,
+      "bm25_weight": 0.15,
+      "knowledge_weight": 0.15,
+      "recency_weight": 0.1,
+      "budget_allocation": {
+        "r3_fraction": 0.4,
+        "r2_fraction": 0.3,
+        "r1_fraction": 0.2
+      },
+      "token_budget": 32000
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "name": "google-drive",
+  "parent_names": [
+    "oauth"
+  ],
+  "title": "Google Drive API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Access Google Drive \u2014 list files, search, read file metadata and content",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Action: list, search, get",
+          "default": "list"
+        },
+        "query": {
+          "type": "string",
+          "description": "Drive search query"
+        },
+        "file_id": {
+          "type": "string",
+          "description": "File ID (for get)"
+        },
+        "max_results": {
+          "type": "number",
+          "description": "Max files",
+          "default": 20
+        }
+      }
+    },
+    "meta": {
+      "segment": "google-drive",
+      "domain": "google",
+      "conflicts": [],
+      "description": "Google Drive API",
+      "service_config": {
+        "base_url": "https://www.googleapis.com/drive/v3",
+        "auth_type": "oauth",
+        "oauth_service": "google-workspace"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const action = ctx.input?.action || 'list';\n  const base = 'https://www.googleapis.com/drive/v3';\n  ctx.config.service_name = 'google-workspace';\n  if (action === 'get' && ctx.input?.file_id) {\n    ctx.url = base + '/files/' + ctx.input.file_id + '?fields=id,name,mimeType,size,modifiedTime,webViewLink';\n  } else {\n    ctx.url = base + '/files?pageSize=' + (ctx.input?.max_results || 20) + '&fields=files(id,name,mimeType,size,modifiedTime,webViewLink)';\n    if (ctx.input?.query) ctx.url += '&q=' + encodeURIComponent(ctx.input.query);\n  }\n  ctx.log.push({ segment: 'google-drive', phase: 'before', action });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (data?.files) return { files: data.files.map(f => ({ id: f.id, name: f.name, type: f.mimeType, size: f.size, modified: f.modifiedTime, link: f.webViewLink })), count: data.files.length };\n  if (data?.id) return { id: data.id, name: data.name, type: data.mimeType, size: data.size, modified: data.modifiedTime, link: data.webViewLink };\n  return data;\n}"
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

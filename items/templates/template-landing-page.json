@@ -1,0 +1,62 @@
+{
+  "name": "template-landing-page",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Landing Page Template",
+  "tags": [
+    "interpret:frontend-template",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "landing-page",
+    "description": "Public-facing landing page with hero, features, and CTA sections",
+    "frontend_config": {
+      "name": "Landing Page",
+      "shell": {
+        "mode": "standalone"
+      },
+      "auth": {
+        "provider": "public"
+      },
+      "layout": {
+        "type": "blank"
+      },
+      "theme": {
+        "primary": "#6366f1",
+        "background": "#0f0f1a",
+        "surface": "#1a1a2e"
+      },
+      "pages": [
+        {
+          "id": "home",
+          "path": "/",
+          "label": "Home",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "landing-home"
+          }
+        },
+        {
+          "id": "about",
+          "path": "/about",
+          "label": "About",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "landing-about"
+          }
+        },
+        {
+          "id": "contact",
+          "path": "/contact",
+          "label": "Contact",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "landing-contact"
+          }
+        }
+      ]
+    }
+  }
+}

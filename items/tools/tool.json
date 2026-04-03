@@ -1,0 +1,103 @@
+{
+  "name": "tool",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Tool Management",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Unified tool management - create, update, get, or delete tools. Identity is the breadcrumb name field. Use 'create' for new tools, 'update' to modify existing, 'get' to retrieve, 'delete' to deprecate.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "delete"
+          ],
+          "description": "The operation to perform"
+        },
+        "name": {
+          "type": "string",
+          "description": "Tool name (lowercase, hyphens). This is the tool's identity."
+        },
+        "description": {
+          "type": "string",
+          "description": "What this tool does. Required for create."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "array",
+                  "object"
+                ]
+              },
+              "description": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "description"
+            ]
+          }
+        },
+        "input_schema": {
+          "type": "object",
+          "description": "Full JSON Schema for inputs (alternative to parameters)"
+        },
+        "code": {
+          "type": "string",
+          "description": "JavaScript code: async function execute(input, ctx) { ... }"
+        },
+        "uses_services": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "name"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  async function findTool() {\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(input.name));\n    if (!resp.ok) return null;\n    var list = await resp.json();\n    return list.length > 0 ? list[0] : null;\n  }\n\n  try {\n    switch (input.action) {\n      case 'get': {\n        var tool = await findTool();\n        if (!tool) return { success: false, action: 'get', message: \"Tool '\" + input.name + \"' not found\" };\n        return { success: true, action: 'get', tool_id: tool.id, tool_name: input.name, tool: tool.content, message: \"Retrieved tool '\" + input.name + \"'\" };\n      }\n      case 'create': {\n        var existing = await findTool();\n        if (existing) return { success: false, action: 'create', message: \"Tool '\" + input.name + \"' already exists. Use 'update' or 'tool-fork'.\" };\n        if (!input.description) return { success: false, action: 'create', message: \"'description' is required\" };\n        if (!input.code) return { success: false, action: 'create', message: \"'code' is required\" };\n        var tags = ['interpret:executable', 'llm-section:capabilities', 'approved'];\n        if (input.uses_services) { for (var i = 0; i < input.uses_services.length; i++) tags.push('uses-service:' + input.uses_services[i]); }\n        var schema = input.input_schema;\n        if (!schema && input.parameters) {\n          var props = {}; var req = [];\n          for (var j = 0; j < input.parameters.length; j++) {\n            var p = input.parameters[j];\n            props[p.name] = { type: p.type, description: p.description };\n            if (p.required) req.push(p.name);\n          }\n          schema = { type: 'object', properties: props, required: req };\n        }\n        var toolContent = { description: input.description, input_schema: schema || { type: 'object', properties: {} }, hooks: { before: null, execute: input.code, after: null }, permissions: { net: true }, limits: { timeout_ms: 30000, memory_mb: 128 } };\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify({ name: input.name, title: 'Tool: ' + input.name, tags: tags, content: toolContent, upsert: true }) });\n        if (!resp.ok) return { success: false, action: 'create', message: 'Create failed: ' + (await resp.text()) };\n        var result = await resp.json();\n        return { success: true, action: 'create', tool_id: result.id || (result.breadcrumb && result.breadcrumb.id), tool_name: input.name, message: \"Tool '\" + input.name + \"' created\" };\n      }\n      case 'update': {\n        var tool = await findTool();\n        if (!tool) return { success: false, action: 'update', message: \"Tool '\" + input.name + \"' not found. Use 'create'.\" };\n        var updated = JSON.parse(JSON.stringify(tool.content));\n        if (input.description) updated.description = input.description;\n        if (input.code) updated.hooks = { before: null, execute: input.code, after: null };\n        if (input.input_schema) updated.input_schema = input.input_schema;\n        if (input.parameters) {\n          var props = {}; var req = [];\n          for (var j = 0; j < input.parameters.length; j++) {\n            var p = input.parameters[j];\n            props[p.name] = { type: p.type, description: p.description };\n            if (p.required) req.push(p.name);\n          }\n          updated.input_schema = { type: 'object', properties: props, required: req };\n        }\n        var updatedTags = (tool.tags || []).slice();\n        if (input.uses_services) {\n          updatedTags = updatedTags.filter(function(t) { return !t.startsWith('uses-service:'); });\n          for (var i = 0; i < input.uses_services.length; i++) updatedTags.push('uses-service:' + input.uses_services[i]);\n        }\n        if (updatedTags.indexOf('llm-section:capabilities') === -1) updatedTags.push('llm-section:capabilities');\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + tool.id, { method: 'PATCH', body: JSON.stringify({ content: updated, tags: updatedTags, version: tool.version }) });\n        if (!resp.ok) return { success: false, action: 'update', message: 'Update failed: ' + (await resp.text()) };\n        return { success: true, action: 'update', tool_id: tool.id, tool_name: input.name, message: \"Tool '\" + input.name + \"' updated\" };\n      }\n      case 'delete': {\n        var tool = await findTool();\n        if (!tool) return { success: false, action: 'delete', message: \"Tool '\" + input.name + \"' not found\" };\n        var updatedTags = (tool.tags || []).concat(['deprecated']);\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + tool.id, { method: 'PATCH', body: JSON.stringify({ tags: updatedTags, version: tool.version }) });\n        if (!resp.ok) return { success: false, action: 'delete', message: 'Delete failed: ' + (await resp.text()) };\n        return { success: true, action: 'delete', tool_id: tool.id, tool_name: input.name, message: \"Tool '\" + input.name + \"' deprecated\" };\n      }\n      default: return { success: false, message: 'Unknown action: ' + input.action };\n    }\n  } catch (e) { return { success: false, action: input.action, message: 'Error: ' + e.message }; }\n}",
+      "after": null
+    }
+  }
+}

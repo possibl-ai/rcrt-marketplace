@@ -1,0 +1,48 @@
+{
+  "name": "card-metric",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Metric Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Renders a single KPI with label, value, trend indicator, and optional icon.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {},
+        "icon": {
+          "type": "string"
+        },
+        "trend": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down",
+            "neutral"
+          ]
+        },
+        "format": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var value = input.value;\n  if (input.format === 'percentage' && typeof value === 'number') value = Math.round(value * 100) + '%';\n  if (input.format === 'currency' && typeof value === 'number') value = '$' + value.toLocaleString();\n  var headingNode = { type: 'heading', value: input.label, level: 4 };\n  if (input.icon) headingNode.icon = input.icon;\n  return {\n    type: 'card',\n    children: [\n      headingNode,\n      { type: 'metric', value: String(value != null ? value : '--'), trend: input.trend }\n    ]\n  };\n}",
+      "after": null
+    },
+    "widget_type": "MetricCard"
+  }
+}

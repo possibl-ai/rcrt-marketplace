@@ -1,0 +1,118 @@
+{
+  "name": "record-reasoning",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Record Reasoning Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Record a structured reasoning chain: assumptions, inferences, and position. Creates a LogicChain artifact that can be challenged during L4. Use during L3.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "statement": {
+                "type": "string"
+              },
+              "basis": {
+                "type": "string"
+              },
+              "sensitivity": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "statement",
+              "basis"
+            ]
+          }
+        },
+        "inferences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "statement": {
+                "type": "string"
+              },
+              "from": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "statement",
+              "from"
+            ]
+          }
+        },
+        "position": {
+          "type": "string",
+          "description": "The conclusion of this reasoning chain"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "key_vulnerabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "assumptions",
+        "inferences",
+        "position",
+        "confidence"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 32
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const rq_sub = {\n    chain_completeness: input.inferences.length > 0 ? Math.min(input.inferences.length / 5, 1.0) : 0,\n    assumption_transparency: input.assumptions.every(a => a.basis) ? 0.9 : 0.5,\n    inference_traceability: input.inferences.every(i => i.from && i.from.length > 0) ? 0.9 : 0.4,\n    vulnerability_awareness: (input.key_vulnerabilities && input.key_vulnerabilities.length > 0) ? 0.8 : 0.3,\n    method_diversity: new Set(input.inferences.map(i => i.method).filter(Boolean)).size > 1 ? 0.8 : 0.5\n  };\n  const rq = Object.values(rq_sub).reduce((a, b) => a + b, 0) / Object.values(rq_sub).length;\n\n  const tags = ['interpret:observation', 'artifact:logic-chain', 'phase:l3-reasoning', 'llm-section:conversation'];\n  if (ctx.session_tag) tags.push(`session:${ctx.session_tag}`);\n  if (ctx.agent_id) tags.push(`reasoner:${ctx.agent_id}`);\n\n  const breadcrumb = {\n    title: `Reasoning Chain [${ctx.agent_id || 'unknown'}]: ${input.position.substring(0, 60)}${input.position.length > 60 ? '...' : ''}`,\n    tags: tags,\n    content: { assumptions: input.assumptions, inferences: input.inferences, position: input.position, confidence: input.confidence, key_vulnerabilities: input.key_vulnerabilities || [], reasoning_quality: { sub_scores: rq_sub, overall_rq: Math.round(rq * 100) / 100 }, reasoner: ctx.agent_id || 'unknown', recorded_at: new Date().toISOString() }\n  };\n\n  const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n  if (!createResponse.ok) throw new Error(`Failed to record reasoning chain: ${await createResponse.text()}`);\n  const result = await createResponse.json();\n\n  return { success: true, chain_id: result.id, reasoner: ctx.agent_id || 'unknown', position: input.position, assumption_count: input.assumptions.length, inference_count: input.inferences.length, confidence: input.confidence, reasoning_quality: Math.round(rq * 100) / 100, message: `Reasoning chain recorded: \"${input.position.substring(0, 80)}\" (${input.assumptions.length} assumptions, ${input.inferences.length} inferences, confidence: ${Math.round(input.confidence * 100)}%, RQ: ${Math.round(rq * 100)}%)` };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "record-reasoning",
+      "conflicts": [],
+      "description": "Record a structured reasoning chain."
+    }
+  }
+}

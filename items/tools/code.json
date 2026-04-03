@@ -1,0 +1,100 @@
+{
+  "name": "code",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Code Editor",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "uses-service:github",
+    "approved"
+  ],
+  "content": {
+    "description": "Read and edit source code in any GitHub repository. Supports file CRUD, branch management, pull requests, CI status checking, and repo creation from templates. Changes commit to GitHub and auto-deploy via Cloud Build.\n\nActions: get-tree, list-files, read-file, write-file, delete-file, create-repo, create-branch, create-pr, get-diff, search-code, check-ci, list-orgs, check-preview-logs\n\nProvide owner and repo, or omit them to use the active project's repo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "get-tree",
+            "list-files",
+            "read-file",
+            "write-file",
+            "delete-file",
+            "create-repo",
+            "create-branch",
+            "create-pr",
+            "get-diff",
+            "search-code",
+            "check-ci",
+            "list-orgs",
+            "check-preview-logs"
+          ],
+          "description": "Action to perform"
+        },
+        "owner": {
+          "type": "string",
+          "description": "GitHub repo owner. Omit to resolve from active project config."
+        },
+        "repo": {
+          "type": "string",
+          "description": "GitHub repo name. Omit to resolve from active project config."
+        },
+        "branch": {
+          "type": "string",
+          "description": "Branch name (default: main)"
+        },
+        "path": {
+          "type": "string",
+          "description": "File or directory path relative to repo root"
+        },
+        "content": {
+          "type": "string",
+          "description": "File content for write-file. Must be the COMPLETE file content."
+        },
+        "message": {
+          "type": "string",
+          "description": "Commit message (write-file, delete-file) or PR body (create-pr)"
+        },
+        "title": {
+          "type": "string",
+          "description": "PR title (create-pr) or branch description (create-branch)"
+        },
+        "template_owner": {
+          "type": "string",
+          "description": "Template repo owner for create-repo (default: possibl-ai)"
+        },
+        "template_repo": {
+          "type": "string",
+          "description": "Template repo name for create-repo (e.g. rcrt-template-chatbot)"
+        },
+        "query": {
+          "type": "string",
+          "description": "Search query for search-code"
+        },
+        "base_branch": {
+          "type": "string",
+          "description": "Base branch for create-pr or get-diff (default: main)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 45000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const base = 'https://api.github.com';\n\n  // Resolve owner/repo from input or active project config\n  let owner = input.owner;\n  let repo = input.repo;\n  if (!owner || !repo) {\n    try {\n      const projects = await ctx.rcrt.queryBreadcrumbs(['interpret:project-config'], 1);\n      if (projects.length > 0) {\n        owner = owner || projects[0].content?.repo_owner;\n        repo = repo || projects[0].content?.repo_name;\n      }\n    } catch {}\n  }\n  if (!owner || !repo) {\n    if (input.action !== 'create-repo') {\n      return { success: false, error: 'No owner/repo provided and no active project found. Provide owner and repo, or create a project first.' };\n    }\n  }\n\n  const branch = input.branch || 'main';\n\n  // Resolve GitHub token\n  const githubService = ctx.services?.['github'];\n  if (!githubService) {\n    return { success: false, error: 'GitHub service not configured. Connect GitHub in Settings > Connected Apps.' };\n  }\n  const token = githubService.access_token || githubService.token;\n  if (!token) {\n    return { success: false, error: 'No GitHub access token. Authorize GitHub in Settings > Connected Apps.' };\n  }\n\n  const headers = {\n    'Authorization': `Bearer ${token}`,\n    'Accept': 'application/vnd.github.v3+json',\n    'Content-Type': 'application/json',\n    'User-Agent': 'RCRT-Code-Studio'\n  };\n\n  try {\n    switch (input.action) {\n\n      case 'get-tree': {\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const files = (data.tree || []).filter(n => n.type === 'blob').map(n => ({ path: n.path, size: n.size }));\n        const dirs = new Set();\n        files.forEach(f => { const parts = f.path.split('/'); for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/')); });\n        return { success: true, owner, repo, branch, files, directories: [...dirs].sort(), total_files: files.length, total_dirs: dirs.size };\n      }\n\n      case 'list-files': {\n        const p = input.path || '';\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/contents/${p}?ref=${branch}`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        if (!Array.isArray(data)) return { success: false, error: 'Path is a file, not a directory. Use read-file instead.' };\n        return { success: true, path: p || '/', items: data.map(item => ({ name: item.name, type: item.type, size: item.size, path: item.path })) };\n      }\n\n      case 'read-file': {\n        if (!input.path) return { success: false, error: 'read-file requires a path' };\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}?ref=${branch}`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        if (data.type !== 'file') return { success: false, error: `${input.path} is a ${data.type}, not a file` };\n        let content;\n        try { content = atob(data.content.replace(/\\n/g, '')); } catch { content = data.content; }\n        return { success: true, path: data.path, content, size: data.size, sha: data.sha };\n      }\n\n      case 'write-file': {\n        if (!input.path) return { success: false, error: 'write-file requires a path' };\n        if (input.content === undefined || input.content === null) return { success: false, error: 'write-file requires content (the COMPLETE file content)' };\n        const commitMessage = input.message || `Update ${input.path}`;\n\n        let sha = undefined;\n        try {\n          const existing = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}?ref=${branch}`, { headers });\n          if (existing.ok) { sha = (await existing.json()).sha; }\n        } catch {}\n\n        const encoded = btoa(unescape(encodeURIComponent(input.content)));\n        const body = { message: commitMessage, content: encoded, branch };\n        if (sha) body.sha = sha;\n\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}`, {\n          method: 'PUT', headers, body: JSON.stringify(body)\n        });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const result = await resp.json();\n        return {\n          success: true,\n          action: sha ? 'modified' : 'created',\n          path: result.content?.path || input.path,\n          sha: result.content?.sha,\n          commit: result.commit?.sha?.substring(0, 7),\n          message: commitMessage,\n          widget: { type: 'FileChangeCard', config: { path: input.path, action: sha ? 'modified' : 'created', commit: result.commit?.sha?.substring(0, 7), message: commitMessage } }\n        };\n      }\n\n      case 'delete-file': {\n        if (!input.path) return { success: false, error: 'delete-file requires a path' };\n        const existing = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}?ref=${branch}`, { headers });\n        if (!existing.ok) return { success: false, error: `File not found: ${input.path}` };\n        const existingData = await existing.json();\n\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}`, {\n          method: 'DELETE', headers,\n          body: JSON.stringify({ message: input.message || `Delete ${input.path}`, sha: existingData.sha, branch })\n        });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        return { success: true, action: 'deleted', path: input.path, widget: { type: 'FileChangeCard', config: { path: input.path, action: 'deleted' } } };\n      }\n\n      case 'create-repo': {\n        const tmplOwner = input.template_owner || 'possibl-ai';\n        const tmplRepo = input.template_repo;\n        if (!tmplRepo) return { success: false, error: 'create-repo requires template_repo (e.g. rcrt-template-chatbot)' };\n        if (!input.repo) return { success: false, error: 'create-repo requires repo (the new repo name)' };\n        const newOwner = input.owner || tmplOwner;\n\n        const resp = await fetch(`${base}/repos/${tmplOwner}/${tmplRepo}/generate`, {\n          method: 'POST', headers: { ...headers, 'Accept': 'application/vnd.github.baptiste-preview+json' },\n          body: JSON.stringify({ owner: newOwner, name: input.repo, description: input.message || `RCRT app created from ${tmplRepo}`, private: true, include_all_branches: false })\n        });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const result = await resp.json();\n        return {\n          success: true,\n          action: 'repo-created',\n          owner: result.owner?.login,\n          repo: result.name,\n          url: result.html_url,\n          template: `${tmplOwner}/${tmplRepo}`,\n          widget: { type: 'ProjectCard', config: { name: result.name, owner: result.owner?.login, url: result.html_url, template: tmplRepo, status: 'created' } }\n        };\n      }\n\n      case 'create-branch': {\n        if (!input.branch) return { success: false, error: 'create-branch requires branch (new branch name)' };\n        const baseBranch = input.base_branch || 'main';\n        const refResp = await fetch(`${base}/repos/${owner}/${repo}/git/ref/heads/${baseBranch}`, { headers });\n        if (!refResp.ok) { const e = await refResp.text(); return { success: false, error: `GitHub ${refResp.status}: ${e}` }; }\n        const refData = await refResp.json();\n\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/git/refs`, {\n          method: 'POST', headers,\n          body: JSON.stringify({ ref: `refs/heads/${input.branch}`, sha: refData.object.sha })\n        });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        return { success: true, action: 'branch-created', branch: input.branch, base: baseBranch, sha: refData.object.sha };\n      }\n\n      case 'create-pr': {\n        if (!input.branch) return { success: false, error: 'create-pr requires branch (the source branch)' };\n        const baseBranch = input.base_branch || 'main';\n        const prTitle = input.title || `Update from ${input.branch}`;\n        const prBody = input.message || '';\n\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/pulls`, {\n          method: 'POST', headers,\n          body: JSON.stringify({ title: prTitle, body: prBody, head: input.branch, base: baseBranch })\n        });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const pr = await resp.json();\n        return { success: true, action: 'pr-created', number: pr.number, url: pr.html_url, title: prTitle, branch: input.branch, base: baseBranch };\n      }\n\n      case 'get-diff': {\n        const compareBranch = input.branch || 'main';\n        const baseBranch = input.base_branch || 'main';\n        if (compareBranch === baseBranch) return { success: false, error: 'get-diff requires different branch and base_branch' };\n\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/compare/${baseBranch}...${compareBranch}`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const files = (data.files || []).map(f => ({\n          path: f.filename, status: f.status, additions: f.additions, deletions: f.deletions, changes: f.changes,\n          patch: f.patch ? f.patch.substring(0, 500) : null\n        }));\n        return {\n          success: true, base: baseBranch, head: compareBranch,\n          ahead_by: data.ahead_by, behind_by: data.behind_by,\n          total_commits: data.total_commits, files, total_files_changed: files.length,\n          widget: { type: 'DiffCard', config: { base: baseBranch, head: compareBranch, files, ahead_by: data.ahead_by } }\n        };\n      }\n\n      case 'search-code': {\n        if (!input.query) return { success: false, error: 'search-code requires a query' };\n        const q = encodeURIComponent(`${input.query} repo:${owner}/${repo}`);\n        const resp = await fetch(`${base}/search/code?q=${q}&per_page=20`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const results = (data.items || []).map(item => ({ path: item.path, url: item.html_url, score: item.score }));\n        return { success: true, query: input.query, total: data.total_count, results };\n      }\n\n      case 'check-ci': {\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/actions/runs?branch=${branch}&per_page=1`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { success: false, error: `GitHub ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        if (!data.workflow_runs || data.workflow_runs.length === 0) {\n          return { success: true, status: 'none', message: 'No CI workflow runs found for this branch.' };\n        }\n        const run = data.workflow_runs[0];\n        const result = {\n          success: true,\n          status: run.conclusion || run.status,\n          run_id: run.id,\n          workflow: run.name,\n          branch: run.head_branch,\n          commit: run.head_sha?.substring(0, 7),\n          url: run.html_url,\n          started_at: run.run_started_at,\n          updated_at: run.updated_at\n        };\n\n        if (run.conclusion === 'failure') {\n          try {\n            const jobsResp = await fetch(`${base}/repos/${owner}/${repo}/actions/runs/${run.id}/jobs?per_page=10`, { headers });\n            if (jobsResp.ok) {\n              const jobsData = await jobsResp.json();\n              const failedJobs = (jobsData.jobs || []).filter(j => j.conclusion === 'failure');\n              result.failed_jobs = failedJobs.map(j => ({\n                name: j.name,\n                failed_step: j.steps?.find(s => s.conclusion === 'failure')?.name || 'unknown',\n                url: j.html_url\n              }));\n            }\n          } catch {}\n\n          try {\n            const logsResp = await fetch(`${base}/repos/${owner}/${repo}/actions/runs/${run.id}/logs`, { headers, redirect: 'follow' });\n            if (logsResp.ok) {\n              const logText = await logsResp.text();\n              result.error_excerpt = logText.substring(logText.length - 2000);\n            }\n          } catch {}\n        }\n\n        result.widget = { type: 'CIStatusCard', config: { status: result.status, workflow: result.workflow, commit: result.commit, branch: result.branch, failed_jobs: result.failed_jobs } };\n        return result;\n      }\n\n      case 'check-preview-logs': {\n        try {\n          const logs = await ctx.rcrt.queryBreadcrumbs(['interpret:preview-console'], 1);\n          if (logs.length === 0) return { success: true, status: 'no-logs', message: 'No preview console logs captured yet. The preview may not be open, or no errors have occurred.' };\n          const logData = logs[0].content || {};\n          return {\n            success: true,\n            errors: logData.errors || [],\n            total_logs: logData.total_logs || 0,\n            total_errors: logData.total_errors || 0,\n            captured_at: logData.captured_at,\n            widget: { type: 'CIStatusCard', config: {\n              status: (logData.total_errors || 0) > 0 ? 'failure' : 'success',\n              workflow: 'Preview Console',\n              branch: 'preview',\n              failed_jobs: (logData.errors || []).map(e => ({ name: 'console.error', failed_step: e.message }))\n            }}\n          };\n        } catch (e) {\n          return { success: false, error: 'Failed to read preview logs: ' + e.message };\n        }\n      }\n\n      case 'list-orgs': {\n        const userResp = await fetch(`${base}/user`, { headers });\n        if (!userResp.ok) { const e = await userResp.text(); return { success: false, error: `GitHub ${userResp.status}: ${e}` }; }\n        const userData = await userResp.json();\n        const orgsResp = await fetch(`${base}/user/orgs?per_page=50`, { headers });\n        const orgs = orgsResp.ok ? await orgsResp.json() : [];\n        const accounts = [\n          { login: userData.login, type: 'personal', avatar: userData.avatar_url, name: userData.name || userData.login }\n        ].concat((orgs || []).map(o => ({ login: o.login, type: 'organization', avatar: o.avatar_url, name: o.login })));\n        return { success: true, accounts, default: userData.login };\n      }\n\n      case 'check-preview-logs': {\n        const logs = await ctx.rcrt.queryBreadcrumbs(['interpret:preview-errors'], 1);\n        if (logs.length === 0) return { success: true, errors: [], message: 'No preview errors found. The preview may be running clean, or console capture is not active yet.' };\n        const content = logs[0].content || {};\n        const errors = content.errors || [];\n        return {\n          success: true,\n          error_count: errors.length,\n          errors: errors.slice(-20),\n          repo: content.repo,\n          captured_at: content.captured_at,\n          message: errors.length > 0 ? `Found ${errors.length} preview errors. Fix the top errors first.` : 'No errors in preview.'\n        };\n      }\n\n      default:\n        return { success: false, error: `Unknown action: ${input.action}. Valid: get-tree, list-files, read-file, write-file, delete-file, create-repo, create-branch, create-pr, get-diff, search-code, check-ci, list-orgs, check-preview-logs` };\n    }\n  } catch (err) {\n    return { success: false, error: err.message };\n  }\n}",
+      "after": null
+    }
+  }
+}

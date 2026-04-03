@@ -1,0 +1,741 @@
+{
+  "name": "survey:bayleys-ci-2026",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Bayleys C&I Capability Assessment 2026",
+  "tags": [
+    "interpret:survey-definition",
+    "survey:bayleys-ci-2026",
+    "approved"
+  ],
+  "content": {
+    "title": "Bayleys C&I Capability Assessment 2026",
+    "description": "Custom capability assessment for Bayleys Commercial & Industrial, aligned with Bayleys modules, EnableIQ learning pathways, and performance metrics.",
+    "status": "draft",
+    "config": {
+      "portal_url": "https://bayleys-assessment-5ihhegeywq-uc.a.run.app",
+      "start_date": "2026-03-17",
+      "end_date": "2026-04-04",
+      "reminder_days": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "rating_scale": [
+        "limited",
+        "developing",
+        "satisfactory",
+        "advanced",
+        "expert",
+        "na"
+      ],
+      "rating_descriptions": {
+        "limited": "Very limited experience or exposure in this area.",
+        "developing": "Some understanding and developing capability.",
+        "satisfactory": "A solid working level of capability that meets the demands of the role.",
+        "advanced": "Strong capability and consistent performance in this area.",
+        "expert": "Deep expertise. Able to guide, coach or support others.",
+        "na": "This capability is not relevant to my role."
+      }
+    },
+    "clusters": [
+      {
+        "id": "prospecting",
+        "title": "Prospecting and Opportunity Creation",
+        "questions": [
+          {
+            "id": "p1",
+            "text": "You consistently identify potential vendors, buyers or occupiers within your market that should be proactively engaged.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "p2",
+            "text": "You maintain a structured prospecting plan that ensures you regularly engage both new opportunities and existing relationships.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "p3",
+            "text": "You dedicate consistent time each week to prospecting activities such as calls, meetings, networking and relationship building.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "p4",
+            "text": "You actively seek introductions and referrals from satisfied clients, professional partners and your network.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "p5",
+            "text": "You maintain regular contact with prospective clients until they are ready to transact.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "p6",
+            "text": "You are able to prioritise prospecting opportunities based on likelihood of conversion and potential value.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "p7",
+            "text": "You maintain a pipeline of opportunities that supports your future listing and sales targets.",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "vmi",
+        "title": "Vendor Marketing Investment (VMI)",
+        "questions": [
+          {
+            "id": "v1",
+            "text": "You clearly explain the purpose and value of vendor marketing investment within a sales campaign.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "v2",
+            "text": "You confidently recommend an appropriate marketing strategy based on the property, market conditions and vendor objectives.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "v3",
+            "text": "You position marketing investment as a commercial strategy designed to maximise buyer competition and final sale outcomes.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "v4",
+            "text": "You demonstrate how marketing investment influences buyer engagement and campaign success.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "v5",
+            "text": "You respond confidently and constructively when vendors challenge or question marketing investment.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "v6",
+            "text": "You tailor marketing recommendations to suit different vendor motivations, personalities and budgets.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "v7",
+            "text": "You understand the Total Property offering, can clearly articulate its value to clients and present it when relevant.",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "client-care",
+        "title": "Client Care and Relationship Development",
+        "questions": [
+          {
+            "id": "cc1",
+            "text": "You consistently maintain strong relationships with past vendors, buyers and key clients to generate repeat and referral business.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cc2",
+            "text": "You proactively stay in contact with past clients through structured follow-ups and value-adding communication.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cc3",
+            "text": "You demonstrate a genuine interest in your clients' circumstances and long-term goals.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cc4",
+            "text": "You identify opportunities to assist past clients with future property transactions.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cc5",
+            "text": "You manage client expectations clearly and effectively throughout the sales process.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cc6",
+            "text": "You handle challenging client conversations in a way that maintains trust and long-term relationships.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cc7",
+            "text": "You actively look for opportunities to introduce other Bayleys services or colleagues when they may benefit your client.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cc8",
+            "text": "You proactively refer opportunities to colleagues across the Bayleys network when it benefits the client.",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "winning-way",
+        "title": "Bayleys Winning Way (Pitch Process)",
+        "questions": [
+          {
+            "id": "ww1",
+            "text": "You consistently apply the Bayleys Winning Way process when preparing for and delivering pitches and key client meetings.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "ww2",
+            "text": "You conduct an effective stakeholder analysis so you clearly understand who is involved in the decision and what is driving it.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "ww3",
+            "text": "You uncover and clearly articulate the client's priorities and motivations before presenting your strategy.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "ww4",
+            "text": "You develop a clear and compelling executive summary that reflects the client's needs and sets the strategy for the pitch.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "ww5",
+            "text": "You clearly communicate the Bayleys value proposition and what differentiates Bayleys from competitors.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "ww6",
+            "text": "You prepare thoroughly for pitches and key client meetings, ensuring your strategy and messaging align with the client's priorities.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "ww7",
+            "text": "You structure your pitch so it clearly explains the recommended sales strategy and how it will maximise the outcome.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "ww8",
+            "text": "You guide the client through the recommended strategy and next steps in a way that builds confidence.",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "questioning",
+        "title": "Questioning and Needs Discovery",
+        "questions": [
+          {
+            "id": "q1",
+            "text": "You ask structured and thoughtful questions that uncover the client's motivations and priorities.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "q2",
+            "text": "You use questioning to uncover the underlying drivers behind a client's decision to buy, sell or lease.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "q3",
+            "text": "You actively listen and build on the information provided by the client.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "q4",
+            "text": "You use questioning to guide the conversation and uncover opportunities to add value.",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "positioning",
+        "title": "Positioning and Competitive Differentiation",
+        "questions": [
+          {
+            "id": "pos1",
+            "text": "You clearly position the value of your approach relative to competing agents or agencies.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "pos2",
+            "text": "You articulate why Bayleys provides a stronger outcome for clients.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "pos3",
+            "text": "You use market insights, examples and case studies to build credibility.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "pos4",
+            "text": "You tailor your positioning depending on the client's priorities and decision criteria.",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "objection-handling",
+        "title": "Objection Handling",
+        "questions": [
+          {
+            "id": "oh1",
+            "text": "You remain calm and professional when clients challenge your recommendations.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "oh2",
+            "text": "You seek to understand the underlying concern behind objections before responding.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "oh3",
+            "text": "You respond to objections in a way that builds confidence and maintains trust.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "oh4",
+            "text": "You guide the conversation back toward the client's desired outcome after addressing objections.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "oh5",
+            "text": "You understand when an objection should be handled immediately and when it is better addressed later (or not at all).",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "closing",
+        "title": "Closing and Progressing Opportunities",
+        "questions": [
+          {
+            "id": "cl1",
+            "text": "You confidently ask for commitment to the next step at the appropriate stage of the conversation.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cl2",
+            "text": "You recognise signals that indicate a client is ready to move forward.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cl3",
+            "text": "You guide clients toward agreement in a way that feels natural and professional.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "cl4",
+            "text": "You ensure conversations conclude with clear next steps and agreed actions.",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "personal-effectiveness",
+        "title": "Personal Effectiveness (High Performance Operating Rhythm)",
+        "questions": [
+          {
+            "id": "pe1",
+            "text": "You consistently plan your week around your most important priorities and revenue-generating activities.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "pe2",
+            "text": "You clearly understand your key priorities or 'big rocks' each week.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "pe3",
+            "text": "You ensure your operating rhythm balances professional priorities with personal commitments.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "pe4",
+            "text": "You regularly review your performance and identify areas for improvement.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "pe5",
+            "text": "You actively use tools such as AI or digital tools to improve productivity and preparation.",
+            "type": "rating-scale",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "id": "agent-metrics",
+        "title": "Agent Performance Metrics",
+        "questions": [
+          {
+            "id": "am1",
+            "text": "How many prospecting conversations do you typically have each week?",
+            "type": "multiple-choice",
+            "options": [
+              "0 to 25",
+              "26 to 50",
+              "51 to 75",
+              "76 to 100",
+              "100+"
+            ],
+            "required": true
+          },
+          {
+            "id": "am2",
+            "text": "Approximately how much commission revenue did you generate last year from opportunities you personally prospected?",
+            "type": "multiple-choice",
+            "options": [
+              "0 to $50k",
+              "$50k to $150k",
+              "$150k to $300k",
+              "$300k to $600k",
+              "$600k plus"
+            ],
+            "required": true
+          },
+          {
+            "id": "am3",
+            "text": "What is your average VMI per listing?",
+            "type": "multiple-choice",
+            "options": [
+              "Less than $3k",
+              "$3k to $5k",
+              "$5k to $10k",
+              "$10k to $15k",
+              "$15k plus"
+            ],
+            "required": true
+          },
+          {
+            "id": "am4",
+            "text": "What percentage of your listings include vendor-funded marketing?",
+            "type": "multiple-choice",
+            "options": [
+              "0-25%",
+              "26-50%",
+              "51-75%",
+              "76-90%",
+              "90-100%"
+            ],
+            "required": true
+          },
+          {
+            "id": "am5",
+            "text": "How often do vendors accept your marketing strategy recommendations without significant reductions?",
+            "type": "multiple-choice",
+            "options": [
+              "Rarely",
+              "Sometimes",
+              "About half the time",
+              "Often",
+              "Almost always"
+            ],
+            "required": true
+          },
+          {
+            "id": "am6",
+            "text": "Approximate total VMI generated in the last 12 months?",
+            "type": "multiple-choice",
+            "options": [
+              "Less than $50k",
+              "$50k to $150k",
+              "$150k to $300k",
+              "$300k to $600k",
+              "$600k plus"
+            ],
+            "required": true
+          },
+          {
+            "id": "am7",
+            "text": "What percentage of your business in the past 12 months came from repeat or referral clients?",
+            "type": "multiple-choice",
+            "options": [
+              "0-20%",
+              "21-40%",
+              "41-60%",
+              "61-80%",
+              "81-100%"
+            ],
+            "required": true
+          },
+          {
+            "id": "am8",
+            "text": "How often do you proactively contact past clients?",
+            "type": "multiple-choice",
+            "options": [
+              "Once per year or less",
+              "Two to three times per year",
+              "Quarterly",
+              "Monthly",
+              "Multiple times per month"
+            ],
+            "required": true
+          },
+          {
+            "id": "am9",
+            "text": "How many past clients do you maintain regular contact with?",
+            "type": "multiple-choice",
+            "options": [
+              "0 to 10",
+              "11 to 25",
+              "26 to 50",
+              "51 to 100",
+              "100+"
+            ],
+            "required": true
+          },
+          {
+            "id": "am10",
+            "text": "What percentage of your pitch submissions do you typically convert into a listing or engagement?",
+            "type": "multiple-choice",
+            "options": [
+              "Below 25%",
+              "25-40%",
+              "41-55%",
+              "56-70%",
+              "70%+"
+            ],
+            "required": true
+          },
+          {
+            "id": "am11",
+            "text": "How often do you compete against other agencies for listings?",
+            "type": "multiple-choice",
+            "options": [
+              "Rarely",
+              "Sometimes",
+              "About half the time",
+              "Often",
+              "Almost always"
+            ],
+            "required": true
+          },
+          {
+            "id": "am12",
+            "text": "When competing, how often do you win the listing?",
+            "type": "multiple-choice",
+            "options": [
+              "Rarely",
+              "Sometimes",
+              "About half the time",
+              "Often",
+              "Almost always"
+            ],
+            "required": true
+          },
+          {
+            "id": "am13",
+            "text": "How often do you achieve your targeted commission or leasing fee without discounting?",
+            "type": "multiple-choice",
+            "options": [
+              "Rarely",
+              "Sometimes",
+              "About half the time",
+              "Often",
+              "Almost always"
+            ],
+            "required": true
+          },
+          {
+            "id": "am14",
+            "text": "In your view, what is the one area of your sales approach that would have the biggest impact if improved?",
+            "type": "open-text",
+            "required": false
+          }
+        ]
+      },
+      {
+        "id": "leader-questions",
+        "title": "Leader Questions",
+        "questions": [
+          {
+            "id": "lq1",
+            "text": "You regularly review your team's prospecting activity and pipeline health.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "lq2",
+            "text": "You actively coach your team on securing vendor marketing investment.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "lq3",
+            "text": "You support your team in improving their pitches and listing presentations.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "lq4",
+            "text": "You observe and coach how your team handles objections.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "lq5",
+            "text": "You help your team review wins and losses to identify improvement opportunities.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "lq6",
+            "text": "You create an environment where practice, feedback and role play are encouraged.",
+            "type": "rating-scale",
+            "required": true
+          },
+          {
+            "id": "lm1",
+            "text": "How often do you review pipeline activity with your team?",
+            "type": "multiple-choice",
+            "options": [
+              "Weekly",
+              "Fortnightly",
+              "Monthly",
+              "Quarterly",
+              "Rarely"
+            ],
+            "required": true
+          },
+          {
+            "id": "lm2",
+            "text": "How confident are you in your team's ability to generate their own opportunities?",
+            "type": "multiple-choice",
+            "options": [
+              "Very low",
+              "Low",
+              "Moderate",
+              "High",
+              "Very high"
+            ],
+            "required": true
+          },
+          {
+            "id": "lm3",
+            "text": "Which capability would create the biggest performance improvement for your team?",
+            "type": "multiple-choice",
+            "options": [
+              "Prospecting",
+              "Vendor marketing investment",
+              "Client care",
+              "Bayleys Winning Way",
+              "Objection handling",
+              "Closing & Progressing Opportunities",
+              "High Performance Operating Rhythms"
+            ],
+            "required": true
+          },
+          {
+            "id": "lm4",
+            "text": "What is the biggest development opportunity across your team?",
+            "type": "open-text",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "variants": {
+      "salesperson": {
+        "clusters": [
+          "prospecting",
+          "vmi",
+          "client-care",
+          "winning-way",
+          "questioning",
+          "positioning",
+          "objection-handling",
+          "closing",
+          "personal-effectiveness"
+        ],
+        "sections": [
+          "agent-metrics"
+        ]
+      },
+      "leader": {
+        "clusters": [
+          "prospecting",
+          "vmi",
+          "client-care",
+          "winning-way",
+          "questioning",
+          "positioning",
+          "objection-handling",
+          "closing",
+          "personal-effectiveness"
+        ],
+        "sections": [
+          "agent-metrics",
+          "leader-questions"
+        ]
+      },
+      "senior-leader": {
+        "clusters": [],
+        "sections": [
+          "leader-questions"
+        ]
+      }
+    },
+    "email_templates": {
+      "invite_salesperson": {
+        "subject": "Bayleys C&I Capability Assessment - Your Invitation",
+        "body": "<p>Hi {{first_name}},</p><p>As you know, you've been selected to take part in the Bayleys Commercial & Industrial Sales Capability Assessment.</p><p>This assessment has been designed specifically for Bayleys C&I, with questions and metrics tailored to the way you work within the business.</p><p>If any questions are not relevant to you or your role, please mark NA.</p><p>Otherwise, the survey should take around 10 minutes to complete.</p><p>Please answer the questions honestly based on where you believe you sit against best practice. Individual responses will help inform your own development planning, while the aggregated results will help shape the broader capability and development plan for the entire C&I business.</p><p>Your leader will also complete an assessment to provide a secondary data point.</p><p>If possible, please complete the survey as soon as you can so we have time to analyse the data and provide reporting back to the business before the end of the financial year.</p><p><a href=\"{{survey_link}}\" style=\"display:inline-block;padding:12px 24px;background:#00264B;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;\">Start Assessment</a></p><p>If you have any questions, please reach out to Harry at harry@enablese.com.au.</p><p>Cheers,<br/>Harry Raine<br/>EnableIQ</p><hr style=\"border:none;border-top:1px solid #e2e8f0;margin:24px 0 16px 0\"><p style=\"font-size:12px;color:#64748b;\">This email was sent from an unmonitored mailbox. Please do not reply directly to this message. For enquiries, contact us at <a href=\"mailto:harry@enablese.com.au\">harry@enablese.com.au</a></p>"
+      },
+      "invite_leader": {
+        "subject": "Bayleys C&I Capability Assessment - Leader Invitation",
+        "body": "<p>Hi {{first_name}},</p><p>Thanks for taking part in the Bayleys Commercial & Industrial Capability Assessment.</p><p>This year we've tailored the assessment much more specifically to the business and the roles your team perform, including incorporating clear metrics so we can put more objective data against the responses.</p><p>As part of the process you will:</p><ul><li>Complete a self-assessment, and</li><li>Complete assessments for each of your team members.</li></ul><p>Each team member assessment should take approximately 7-10 minutes.</p><p>I appreciate this takes some time, but it's important as it will allow us to gain clear insight into the capability of the business and the areas we should focus on improving moving forward.</p><p><a href=\"{{survey_link}}\" style=\"display:inline-block;padding:12px 24px;background:#00264B;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;\">Start Assessment</a></p><p>If you have any questions, please reach out to Harry at harry@enablese.com.au.</p><p>Best regards,<br/>Harry Raine<br/>EnableIQ</p><hr style=\"border:none;border-top:1px solid #e2e8f0;margin:24px 0 16px 0\"><p style=\"font-size:12px;color:#64748b;\">This email was sent from an unmonitored mailbox. Please do not reply directly to this message. For enquiries, contact us at <a href=\"mailto:harry@enablese.com.au\">harry@enablese.com.au</a></p>"
+      },
+      "reminder": {
+        "subject": "Reminder: Bayleys C&I Capability Assessment",
+        "body": "<p>Hi {{first_name}},</p><p>Our records show that you haven't yet completed the Bayleys C&I Capability Assessment.</p><p>If you've already completed it, please disregard this message.</p><p>It's important that everyone participates so we can build an accurate view of the business capability.</p><p>If you could please complete the assessment by {{deadline}} that would be greatly appreciated.</p><p><a href=\"{{survey_link}}\" style=\"display:inline-block;padding:12px 24px;background:#00264B;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;\">Complete Assessment</a></p><p>If you have any questions, please reach out to Harry at harry@enablese.com.au.</p><p>Cheers,<br/>Harry Raine<br/>EnableIQ</p><hr style=\"border:none;border-top:1px solid #e2e8f0;margin:24px 0 16px 0\"><p style=\"font-size:12px;color:#64748b;\">This email was sent from an unmonitored mailbox. Please do not reply directly to this message. For enquiries, contact us at <a href=\"mailto:harry@enablese.com.au\">harry@enablese.com.au</a></p>"
+      }
+    },
+    "created_at": "2026-03-15T00:00:00Z",
+    "created_by": "bootstrap"
+  }
+}

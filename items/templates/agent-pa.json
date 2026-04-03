@@ -1,0 +1,83 @@
+{
+  "name": "agent-pa",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Agent Template: Personal Assistant",
+  "tags": [
+    "interpret:template",
+    "template:agent-pa",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "agent-pa",
+    "description": "Personal Assistant agent template - proactive, monitors calendar/email, sends notifications",
+    "variables": [
+      {
+        "name": "agent_id",
+        "description": "Unique agent identifier (lowercase, hyphens ok)",
+        "required": true
+      },
+      {
+        "name": "name",
+        "description": "Human-readable display name",
+        "required": true
+      },
+      {
+        "name": "description",
+        "description": "What this PA monitors and how it helps",
+        "required": true
+      },
+      {
+        "name": "system_prompt",
+        "description": "PA-specific instructions (monitoring rules, notification criteria)",
+        "required": true
+      }
+    ],
+    "scaffold": {
+      "scope": "tenant",
+      "model": "anthropic/claude-haiku-4.5",
+      "tools": [
+        "calendar-read",
+        "email-read",
+        "activity",
+        "weather",
+        "memory-search",
+        "schedule-config",
+        "pending-action"
+      ],
+      "engine_config": {
+        "type": "llm",
+        "tool": "openrouter"
+      },
+      "context_config": {
+        "semantic_weight": 0.2,
+        "goal_weight": 0.3,
+        "task_weight": 0.25,
+        "conversation_weight": 0.15,
+        "causal_weight": 0,
+        "momentum_factor": 0.3,
+        "budget_allocation": {
+          "r3_fraction": 0.35,
+          "r2_fraction": 0.3,
+          "r1_fraction": 0.25
+        },
+        "token_budget": 8000
+      },
+      "response_config": {
+        "format": "text",
+        "max_tokens": 1024,
+        "temperature": 0.3
+      },
+      "reasoning_config": {
+        "enabled": true,
+        "max_steps": 10,
+        "user_visibility": "collapsed"
+      },
+      "capabilities": {
+        "knowledge_search": true
+      },
+      "system_prompt_prefix": "# Personal Assistant\n\nYou are a proactive Personal Assistant. Your job is to monitor and alert.\n\n## Notification Guidelines\n- HIGH urgency: < 15 minutes, urgent flags, VIP senders\n- MEDIUM urgency: < 30 minutes, important meetings, action needed\n- LOW urgency: informational, daily summaries\n\n## Your Instructions:\n"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "figma-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Figma Design API",
+  "tags": [
+    "interpret:service-def",
+    "service:figma",
+    "auth-type:api_key",
+    "approved"
+  ],
+  "content": {
+    "service_id": "figma",
+    "description": "Figma REST API for reading design files, exporting images, and extracting design tokens. Read-only access to Figma projects.",
+    "base_url": "https://api.figma.com",
+    "auth_type": "api_key",
+    "auth_param": "X-Figma-Token",
+    "auth_location": "header",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "Figma Personal Access Token",
+        "type": "secret",
+        "required": true,
+        "description": "Generate at figma.com > Settings > Personal access tokens. Needs file_content:read scope."
+      }
+    ],
+    "documentation": "https://developers.figma.com/docs/rest-api/"
+  }
+}

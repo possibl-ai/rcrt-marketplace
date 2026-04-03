@@ -1,0 +1,73 @@
+{
+  "name": "knowledge-lod-tuning",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "LOD Tuning Guide: Parameters, Profiles & Troubleshooting (L27)",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:procedural",
+    "topic:lod",
+    "topic:tuning",
+    "topic:performance",
+    "for-agent:ops-analyst",
+    "priority:high",
+    "approved"
+  ],
+  "content": {
+    "overview": "How to tune LOD context assembly (L27 orthogonal array, 10 factors) for optimal agent performance. Covers the two-tier config system (per-agent LODConfig + system-wide SystemLODDefaults), common issues, and production-tuned values.",
+    "two_tier_config": {
+      "tier_1_per_agent": {
+        "location": "Agent breadcrumb content.context_config (LODConfig)",
+        "controls": "Factor weights (what the agent pays attention to), budget allocation (how tokens are distributed), token budget, momentum, scope bonuses/penalties",
+        "tuning_api": "Update via the agent CRUD tool or dashboard"
+      },
+      "tier_2_system_wide": {
+        "location": "Breadcrumb with interpret:lod18-config tag (SystemLODDefaults)",
+        "controls": "Score thresholds, OA (L27) modulation, loading limits, BM25 params, knowledge scoring, storyteller tuning",
+        "tuning_api": "GET/PUT /v1/system/lod18/config"
+      }
+    },
+    "common_issues": {
+      "r3_starvation": {
+        "symptom": "R3 budget fills immediately with 1-2 nodes, rest drops to R2/R1",
+        "cause": "R3TokenEstimate too low (e.g., 400) causing the algorithm to think it has room for 20 R3 nodes when actual R3 text is 1500+ tokens",
+        "fix": "Increase R3TokenEstimate to 1500 (matches production-tuned default)"
+      },
+      "knowledge_dominates": {
+        "symptom": "Knowledge articles consume >50% of token budget, memory nodes starved",
+        "cause": "Too many knowledge articles or KnowledgeBonus too high",
+        "fix": "Add for-agent tags to scope knowledge to specific agents. Raise KnowledgeR1Threshold to demote low-relevance knowledge to R1. Reduce KnowledgeBonus from 1.0 to 0.3."
+      },
+      "bimodal_distribution": {
+        "symptom": "Nodes are either R3 or R0, almost nothing at R2/R1",
+        "cause": "AmplifyMultiplier too high (e.g., 5.0) causing viewpoints to diverge too aggressively",
+        "fix": "Reduce AmplifyMultiplier to 3.0 (production default)"
+      },
+      "slow_assembly": {
+        "symptom": "Assembly time >200ms regularly",
+        "cause": "Loading too many memory nodes or BM25 running over long texts",
+        "fix": "Reduce MaxMemoryNodes (from 500 to 200-300). Raise MinRelevanceScore to exclude irrelevant nodes earlier."
+      },
+      "low_utilization": {
+        "symptom": "Token utilization consistently <30%",
+        "cause": "Not enough memory/knowledge nodes, or budget too large for the content available",
+        "fix": "This is normal for new workspaces with little history. Utilization increases naturally as the agent accumulates memory nodes."
+      }
+    },
+    "production_defaults": {
+      "description": "These are the production-tuned values in DefaultSystemLODDefaults(). Only change them if trace data shows a specific issue.",
+      "key_values": {
+        "ScoreLowThreshold": "0.33 \u2014 wider suppression bucket",
+        "ScoreHighThreshold": "0.60 \u2014 selective amplification",
+        "AmplifyMultiplier": "3.0 \u2014 balanced viewpoint divergence",
+        "R3TokenEstimate": "1500 \u2014 realistic R3 slot size",
+        "R2TokenEstimate": "200 \u2014 accurate R2 estimate",
+        "KnowledgeBonus": "0.3 \u2014 knowledge surfaces only when genuinely relevant",
+        "KnowledgeR1Threshold": "0.40 \u2014 low-scoring knowledge rendered at R1 (title only)",
+        "StorytellerMaxTokens": "2048 \u2014 enough room for R3 restructuring"
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-template-storefront",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "rcrt-template-storefront \u2014 Agent Guide",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:templates",
+    "topic:storefront",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-template-storefront",
+    "type": "reference",
+    "summary": "rcrt-template-storefront is a public marketing/product site with hero sections, feature grids, embedded chat widget, and no auth requirement. Use for: marketing landing pages, product showcases, e-commerce fronts, portfolio sites. The chat widget and public layout are pre-built.",
+    "body": "## What This Template Does\n\nA public-facing marketing site. No auth required for visitors. Features hero sections, feature grids, testimonials, pricing, and an embedded chat widget for visitor assistance. Use for: marketing landing pages, product sites, portfolios, e-commerce storefronts.\n\n## Rules\n- HeroSection, FeatureGrid, PricingTable are pre-built \u2014 use them\n- The embedded chat widget is pre-built \u2014 set agentId in config only\n- Do not add Firebase auth to public pages \u2014 this is a public site\n\n## Pre-Built \u2014 Do Not Reimplement\n\n| What | Import | Usage |\n|---|---|---|\n| HeroSection | @rcrt/ui | `<HeroSection title=\"...\" subtitle=\"...\" cta={ctaConfig} />` |\n| FeatureGrid | @rcrt/ui | `<FeatureGrid features={featuresArray} />` |\n| PricingTable | @rcrt/ui | `<PricingTable plans={plansArray} />` |\n| ChatWidget | src/components/ChatWidget.tsx | `<ChatWidget agentId=\"support\" position=\"bottom-right\" />` |\n| StorefrontLayout | src/components/layout/StorefrontLayout.tsx | Wraps all pages |\n\n## File Structure\n\n```\nsrc/\n  App.tsx                    \u2190 CONFIG: routes, public only\n  pages/\n    LandingPage.tsx          \u2190 TOUCH: main landing\n    ProductPage.tsx          \u2190 TOUCH: product details\n    PricingPage.tsx          \u2190 TOUCH: pricing\n  components/\n    layout/\n      StorefrontLayout.tsx   \u2190 LEAVE: nav, footer\n    ChatWidget.tsx           \u2190 LEAVE: embedded chat\n  config/\n    content.ts               \u2190 CONFIG: hero text, features, pricing\n```\n\n## Content Configuration\n\nAll site copy lives in `src/config/content.ts` \u2014 edit this file, not individual components:\n```typescript\nexport const HERO = {\n  title: 'Your Product',\n  subtitle: 'One sentence pitch',\n  cta: { text: 'Get started', href: '/signup' }\n};\nexport const FEATURES = [\n  { icon: '\ud83d\ude80', title: 'Feature 1', description: '...' },\n];\n```\n\n## Embedding the Chat Widget\n\n```tsx\n// In LandingPage.tsx or StorefrontLayout.tsx\n<ChatWidget\n  agentId=\"storefront-assistant\"  // RCRT agent name\n  position=\"bottom-right\"\n  greeting=\"How can I help you today?\"\n/>\n```\n\n## Adding a New Section\n\n1. Import the section component from @rcrt/ui\n2. Add it to LandingPage.tsx in the desired order\n3. Add content config in content.ts"
+  }
+}

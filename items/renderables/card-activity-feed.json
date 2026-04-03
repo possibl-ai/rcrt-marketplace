@@ -1,0 +1,22 @@
+{
+  "name": "card-activity-feed",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Activity Feed Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Heading plus activity list from input.items, or empty-state when none.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var title = input.title != null ? String(input.title) : 'Activity';\n  var items = input.items || [];\n  var listItems = [];\n  var i;\n  for (i = 0; i < items.length; i++) {\n    var row = items[i];\n    var line = '';\n    if (row && typeof row === 'object') {\n      line = String(row.summary || row.message || row.description || row.title || row.content || 'Activity');\n      var t = row.timestamp || row.time || row.created_at || '';\n      if (t) line = line + ' \\u2014 ' + String(t);\n    } else {\n      line = String(row);\n    }\n    listItems.push(line);\n  }\n  var body;\n  if (listItems.length === 0) {\n    body = { type: 'empty-state', title: 'No activity yet', description: 'When there are updates they will appear here.', icon: 'inbox' };\n  } else {\n    body = { type: 'list', variant: 'separated', items: listItems };\n  }\n  return {\n    type: 'card',\n    children: [{ type: 'col', gap: '3', children: [{ type: 'heading', level: 3, value: title }, body] }]\n  };\n}",
+      "after": null
+    },
+    "widget_type": "ActivityFeed"
+  }
+}

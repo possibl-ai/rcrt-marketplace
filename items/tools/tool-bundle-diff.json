@@ -1,0 +1,42 @@
+{
+  "name": "tool-bundle-diff",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Bundle Diff",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Compare a list of bundle item names against what's currently installed. Shows what would be added, updated, or unchanged on install.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "item_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Breadcrumb names from the bundle to compare"
+        }
+      },
+      "required": [
+        "item_names"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  var added = [];\n  var existing = [];\n  var errors = [];\n  for (var i = 0; i < input.item_names.length; i++) {\n    var name = input.item_names[i];\n    try {\n      var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(name));\n      if (!resp.ok) { errors.push('Failed to check: ' + name); continue; }\n      var list = await resp.json();\n      if (list.length === 0) {\n        added.push(name);\n      } else {\n        var bc = list[0];\n        existing.push({ name: name, id: bc.id, version: bc.version, tags: bc.tags });\n      }\n    } catch (e) { errors.push('Error checking ' + name + ': ' + e.message); }\n  }\n  return {\n    success: true,\n    total_items: input.item_names.length,\n    new_items: added,\n    existing_items: existing.map(function(e) { return e.name; }),\n    new_count: added.length,\n    existing_count: existing.length,\n    errors: errors,\n    summary: added.length + ' new, ' + existing.length + ' would update, ' + errors.length + ' errors'\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 64
+    }
+  }
+}

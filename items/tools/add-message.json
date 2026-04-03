@@ -1,0 +1,59 @@
+{
+  "name": "add-message",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Add Message Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Append a message to an agent conversation.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "conversation_id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "user",
+            "assistant",
+            "system"
+          ]
+        },
+        "content": {
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "conversation_id",
+        "role",
+        "content"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const msgBody = {\n    conversation_id: input.conversation_id,\n    role: input.role,\n    content: input.content,\n    metadata: input.metadata\n  };\n  Object.keys(msgBody).forEach(k => msgBody[k] === undefined && delete msgBody[k]);\n  const msgRes = await fetch(`${base}/agent_messages`, {\n    method: 'POST',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(msgBody)\n  });\n  if (!msgRes.ok) return { success: false, error: `Supabase error: ${msgRes.status} - ${await msgRes.text( }}`);\n  const msgData = await msgRes.json();\n  const convParams = new URLSearchParams();\n  convParams.set('id', `eq.${input.conversation_id}`);\n  await fetch(`${base}/agent_conversations?${convParams}`, {\n    method: 'PATCH',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify({ updated_at: new Date().toISOString() })\n  });\n  return { created: true, message: msgData[0] };\n}",
+      "after": null
+    }
+  }
+}

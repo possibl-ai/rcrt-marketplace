@@ -1,0 +1,47 @@
+{
+  "name": "discover-capabilities",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Discover Capabilities Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Discover what services and capabilities are available to you. Use this to understand what external APIs (Gmail, Calendar, Slack, etc.) the user has connected, and what RCRT API operations you can perform. Essential before creating new tools.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "include_rcrt_api": {
+          "type": "boolean",
+          "description": "Include RCRT API capabilities in the response (default: true)"
+        },
+        "only_connected": {
+          "type": "boolean",
+          "description": "Only show services the user has connected (default: false)"
+        }
+      }
+    },
+    "meta": {
+      "segment": "discover-capabilities",
+      "conflicts": [],
+      "description": "Discover available services and capabilities."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const includeRcrt = input.include_rcrt_api !== false;\n  const onlyConnected = input.only_connected === true;\n\n  const allServices = await ctx.rcrt.discoverServices();\n\n  const externalServices = allServices\n    .filter(s => !s.name.startsWith('rcrt-'))\n    .filter(s => !onlyConnected || s.connected)\n    .map(s => ({\n      name: s.name,\n      description: s.description,\n      auth_type: s.auth_type,\n      connected: s.connected,\n      parent: s.parent_service || null\n    }));\n\n  const result = {\n    external_services: externalServices,\n    connected_count: externalServices.filter(s => s.connected).length,\n    total_available: externalServices.length\n  };\n\n  if (includeRcrt) {\n    result.rcrt_capabilities = {\n      breadcrumbs: { create: 'ctx.rcrt.createBreadcrumb({title, tags, content})', query: 'ctx.rcrt.queryBreadcrumbs(tags, limit)', description: 'Store knowledge, create tools, log observations' },\n      services: { discover: 'ctx.rcrt.discoverServices()', description: 'Find available external services' },\n      api: { fetch: 'ctx.rcrt.fetch(path, options)', description: 'Raw API access for advanced operations' }\n    };\n  }\n\n  const recommendations = [];\n  const connectedNames = externalServices.filter(s => s.connected).map(s => s.name);\n  if (connectedNames.includes('gmail')) recommendations.push('You can read and send emails via Gmail');\n  if (connectedNames.includes('google-calendar')) recommendations.push('You can read and create calendar events');\n  if (connectedNames.includes('slack')) recommendations.push('You can send Slack messages');\n  if (recommendations.length === 0 && externalServices.length > 0) recommendations.push('Some services are available but not yet connected by the user');\n  recommendations.push('You can always create knowledge, patterns, and new tools using the RCRT API');\n  result.recommendations = recommendations;\n\n  return result;\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    }
+  }
+}

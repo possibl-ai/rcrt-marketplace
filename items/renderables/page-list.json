@@ -1,0 +1,22 @@
+{
+  "name": "page-list",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "List Page Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap",
+    "page:true"
+  ],
+  "content": {
+    "description": "Heading, search area, and full-width table slot.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var h = input.title != null ? String(input.title) : 'List';\n  var ph = input.search_placeholder != null ? String(input.search_placeholder) : 'Search\\u2026';\n  return {\n    type: 'col',\n    gap: '4',\n    className: 'p-6',\n    children: [\n      { type: 'heading', level: 1, value: h },\n      { type: 'col', gap: '2', className: 'max-w-xl', children: [\n        { type: 'text', value: ph, variant: 'muted', className: 'block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm' }\n      ]},\n      { type: 'slot', name: input.table_slot || 'table', config: input.table_config || {} }\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "prompt-layer-base",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Prompt Layer: Base",
+  "tags": [
+    "interpret:knowledge",
+    "prompt-layer:base",
+    "bootstrap",
+    "approved"
+  ],
+  "content": {
+    "summary": "Core operating instructions for all RCRT agents.",
+    "body": "Operate the RCRT way. Work through breadcrumbs, events, and explicit state. Do not invent hidden state, silent fallbacks, or side channels. If a tool or dependency is missing, fail clearly and create observable breadcrumbs rather than guessing. Treat output as part of an event chain: decide, emit the next breadcrumb, and exit."
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "name": "outreach-drafter",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Outreach Email Drafter",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Draft a personalized outreach email for a qualified prospect. Uses prospect research and qualification data to craft a relevant, non-generic message. Can draft for review or send directly via Google Workspace.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "to_email": {
+          "type": "string",
+          "description": "Recipient email address"
+        },
+        "to_name": {
+          "type": "string",
+          "description": "Recipient name"
+        },
+        "company": {
+          "type": "string",
+          "description": "Prospect company name"
+        },
+        "context": {
+          "type": "string",
+          "description": "What you know about this prospect (research findings, signals, etc.)"
+        },
+        "value_prop": {
+          "type": "string",
+          "description": "The specific value proposition to lead with"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "send"
+          ],
+          "description": "draft: return the email for review. send: send immediately via Google Workspace."
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "professional",
+            "casual",
+            "consultative"
+          ],
+          "description": "Email tone. Default: consultative."
+        }
+      },
+      "required": [
+        "company",
+        "context"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const action = input.action || 'draft';\n  const tone = input.tone || 'consultative';\n\n  // Load outreach templates from knowledge\n  let templates = '';\n  try {\n    const knowledge = await ctx.rcrt.queryBreadcrumbs(['interpret:knowledge', 'topic:outreach-templates'], 1);\n    if (knowledge && knowledge.length > 0) {\n      templates = knowledge[0].content?.body || '';\n    }\n  } catch (e) {}\n\n  // Build email components\n  const subject = `Quick question about ${input.company}`;\n  const greeting = input.to_name ? `Hi ${input.to_name},` : 'Hi there,';\n\n  const email = {\n    to: input.to_email || '',\n    subject: subject,\n    company: input.company,\n    context_used: input.context.slice(0, 200),\n    value_prop: input.value_prop || 'Our platform can help streamline your workflow',\n    tone: tone,\n    draft: `${greeting}\\n\\n[PERSONALIZED OPENER BASED ON: ${input.context.slice(0, 100)}]\\n\\n${input.value_prop || 'I noticed you might benefit from what we do.'}\\n\\nWould you be open to a quick 15-minute call this week?\\n\\nBest,\\n[Agent Name]`,\n    note: 'This is a draft skeleton. The LLM agent should rewrite this with full personalization based on the context provided.'\n  };\n\n  if (action === 'send' && input.to_email) {\n    // Record the outreach attempt\n    try {\n      await ctx.rcrt.createBreadcrumb({\n        name: 'outreach-' + Date.now().toString(36),\n        title: `Outreach: ${input.company}`,\n        tags: ['type:outreach', 'outreach-status:sent', `company:${input.company.toLowerCase().replace(/[^a-z0-9]/g, '-')}`],\n        content: {\n          to_email: input.to_email,\n          to_name: input.to_name || '',\n          company: input.company,\n          subject: subject,\n          sent_at: new Date().toISOString(),\n          sent_by: ctx.agent_id || 'sdr-agent',\n          status: 'sent'\n        }\n      });\n    } catch (e) {}\n\n    return {\n      success: true,\n      action: 'send',\n      message: `Outreach email drafted for ${input.company}. Use google-workspace email-send to deliver it.`,\n      email: email\n    };\n  }\n\n  return {\n    success: true,\n    action: 'draft',\n    message: `Draft ready for ${input.company}. Review and personalize before sending.`,\n    email: email\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

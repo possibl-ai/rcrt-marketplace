@@ -1,0 +1,233 @@
+{
+  "name": "google-workspace-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Google Workspace OAuth Service",
+  "tags": [
+    "interpret:service-def",
+    "service:google-workspace",
+    "auth-type:oauth",
+    "approved"
+  ],
+  "content": {
+    "service_id": "google-workspace",
+    "description": "Google Workspace OAuth integration for Calendar, Gmail, Drive, Docs, Sheets, Slides, Tasks, Contacts, Chat, and YouTube",
+    "auth_type": "oauth",
+    "oauth": {
+      "provider": "google",
+      "auth_url": "https://accounts.google.com/o/oauth2/v2/auth",
+      "token_url": "https://oauth2.googleapis.com/token",
+      "available_scopes": [
+        {
+          "id": "calendar",
+          "name": "Google Calendar",
+          "scope": "https://www.googleapis.com/auth/calendar",
+          "description": "Full read/write access to Google Calendar"
+        },
+        {
+          "id": "gmail-readonly",
+          "name": "Gmail (Read Only)",
+          "scope": "https://www.googleapis.com/auth/gmail.readonly",
+          "description": "Read access to Gmail messages and settings"
+        },
+        {
+          "id": "gmail-send",
+          "name": "Gmail (Send)",
+          "scope": "https://www.googleapis.com/auth/gmail.send",
+          "description": "Send emails on behalf of the user"
+        },
+        {
+          "id": "gmail-modify",
+          "name": "Gmail (Modify)",
+          "scope": "https://www.googleapis.com/auth/gmail.modify",
+          "description": "Read, send, delete, and manage Gmail messages"
+        },
+        {
+          "id": "drive",
+          "name": "Google Drive",
+          "scope": "https://www.googleapis.com/auth/drive",
+          "description": "Full read/write access to Google Drive"
+        },
+        {
+          "id": "contacts",
+          "name": "Google Contacts",
+          "scope": "https://www.googleapis.com/auth/contacts",
+          "description": "Full read/write access to Google Contacts"
+        },
+        {
+          "id": "chat-spaces",
+          "name": "Google Chat Spaces",
+          "scope": "https://www.googleapis.com/auth/chat.spaces",
+          "description": "Full access to Google Chat spaces"
+        },
+        {
+          "id": "chat-messages",
+          "name": "Google Chat Messages",
+          "scope": "https://www.googleapis.com/auth/chat.messages",
+          "description": "Read and send messages in Chat spaces"
+        },
+        {
+          "id": "chat-memberships",
+          "name": "Google Chat Memberships",
+          "scope": "https://www.googleapis.com/auth/chat.memberships",
+          "description": "Manage Chat space memberships"
+        },
+        {
+          "id": "tasks",
+          "name": "Google Tasks",
+          "scope": "https://www.googleapis.com/auth/tasks",
+          "description": "Full read/write access to Google Tasks"
+        },
+        {
+          "id": "docs",
+          "name": "Google Docs",
+          "scope": "https://www.googleapis.com/auth/documents",
+          "description": "Full read/write access to Google Docs"
+        },
+        {
+          "id": "sheets",
+          "name": "Google Sheets",
+          "scope": "https://www.googleapis.com/auth/spreadsheets",
+          "description": "Full read/write access to Google Sheets"
+        },
+        {
+          "id": "slides",
+          "name": "Google Slides",
+          "scope": "https://www.googleapis.com/auth/presentations",
+          "description": "Full read/write access to Google Slides presentations"
+        },
+        {
+          "id": "youtube",
+          "name": "YouTube",
+          "scope": "https://www.googleapis.com/auth/youtube.readonly",
+          "description": "Read-only access to YouTube data, playlists, and subscriptions"
+        },
+        {
+          "id": "cloud-platform",
+          "name": "GCP Cloud Platform",
+          "scope": "https://www.googleapis.com/auth/cloud-platform",
+          "description": "Full access to Google Cloud Platform APIs including Billing, Resource Manager, and Cloud Run"
+        },
+        {
+          "id": "cloud-billing-readonly",
+          "name": "GCP Billing (Read Only)",
+          "scope": "https://www.googleapis.com/auth/billing.readonly",
+          "description": "Read-only access to Google Cloud Billing data \u2014 list accounts, projects, and cost breakdowns"
+        }
+      ],
+      "client_id_secret_ref": "projects/rcrt-v3-dev/secrets/google-oauth-client-id/versions/latest",
+      "client_secret_secret_ref": "projects/rcrt-v3-dev/secrets/google-oauth-client-secret/versions/latest"
+    },
+    "provides": [
+      {
+        "name": "gmail",
+        "description": "Gmail API access",
+        "base_url": "https://gmail.googleapis.com/gmail/v1"
+      },
+      {
+        "name": "email",
+        "description": "Alias for Gmail API",
+        "base_url": "https://gmail.googleapis.com/gmail/v1"
+      },
+      {
+        "name": "google-calendar",
+        "description": "Google Calendar API access",
+        "base_url": "https://www.googleapis.com/calendar/v3"
+      },
+      {
+        "name": "calendar",
+        "description": "Alias for Google Calendar API",
+        "base_url": "https://www.googleapis.com/calendar/v3"
+      },
+      {
+        "name": "google-drive",
+        "description": "Google Drive API access",
+        "base_url": "https://www.googleapis.com/drive/v3"
+      },
+      {
+        "name": "drive",
+        "description": "Alias for Google Drive API",
+        "base_url": "https://www.googleapis.com/drive/v3"
+      },
+      {
+        "name": "google-contacts",
+        "description": "Google Contacts/People API access",
+        "base_url": "https://people.googleapis.com/v1"
+      },
+      {
+        "name": "contacts",
+        "description": "Alias for Google Contacts API",
+        "base_url": "https://people.googleapis.com/v1"
+      },
+      {
+        "name": "google-chat",
+        "description": "Google Chat API access",
+        "base_url": "https://chat.googleapis.com/v1"
+      },
+      {
+        "name": "chat",
+        "description": "Alias for Google Chat API",
+        "base_url": "https://chat.googleapis.com/v1"
+      },
+      {
+        "name": "google-tasks",
+        "description": "Google Tasks API access",
+        "base_url": "https://tasks.googleapis.com/tasks/v1"
+      },
+      {
+        "name": "tasks",
+        "description": "Alias for Google Tasks API",
+        "base_url": "https://tasks.googleapis.com/tasks/v1"
+      },
+      {
+        "name": "google-docs",
+        "description": "Google Docs API access",
+        "base_url": "https://docs.googleapis.com/v1"
+      },
+      {
+        "name": "docs",
+        "description": "Alias for Google Docs API",
+        "base_url": "https://docs.googleapis.com/v1"
+      },
+      {
+        "name": "google-sheets",
+        "description": "Google Sheets API access",
+        "base_url": "https://sheets.googleapis.com/v4"
+      },
+      {
+        "name": "sheets",
+        "description": "Alias for Google Sheets API",
+        "base_url": "https://sheets.googleapis.com/v4"
+      },
+      {
+        "name": "google-slides",
+        "description": "Google Slides API access",
+        "base_url": "https://slides.googleapis.com/v1"
+      },
+      {
+        "name": "slides",
+        "description": "Alias for Google Slides API",
+        "base_url": "https://slides.googleapis.com/v1"
+      },
+      {
+        "name": "youtube",
+        "description": "YouTube Data API access",
+        "base_url": "https://www.googleapis.com/youtube/v3"
+      },
+      {
+        "name": "cloud-billing",
+        "description": "Google Cloud Billing API \u2014 list billing accounts, project costs, service breakdowns",
+        "base_url": "https://cloudbilling.googleapis.com/v1"
+      },
+      {
+        "name": "resource-manager",
+        "description": "Google Cloud Resource Manager API \u2014 list projects, get project metadata",
+        "base_url": "https://cloudresourcemanager.googleapis.com/v3"
+      }
+    ],
+    "supports_service_account": false,
+    "supports_per_user": true,
+    "documentation": "https://developers.google.com/workspace/guides/auth-overview"
+  }
+}

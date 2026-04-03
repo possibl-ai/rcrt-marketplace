@@ -1,0 +1,27 @@
+{
+  "name": "card-base",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Card Base Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Base card container. Provides border, padding, background. All card renderables inherit from this. Override at org level to change branding.",
+    "meta": {
+      "segment": "card-base",
+      "domain": "ui",
+      "conflicts": [],
+      "description": "Base card container with border and padding"
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  ctx.cardStyle = ctx.cardStyle || {};\n  ctx.cardStyle.rounded = ctx.theme.radius || 'xl';\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, result) {\n  if (!result) return result;\n  var out = result;\n  if (result.type !== 'card') {\n    out = { type: 'card', children: [result] };\n  }\n  var st = out.style || {};\n  if (st.shadow === undefined || st.shadow === null) st.shadow = 'sm';\n  if (st.hover === undefined || st.hover === null) st.hover = 'lift';\n  out.style = st;\n  return out;\n}"
+    }
+  }
+}

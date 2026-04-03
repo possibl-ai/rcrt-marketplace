@@ -1,0 +1,76 @@
+{
+  "name": "tool-segment-scaffold",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Segment Scaffold",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Generate a SAPL segment + service definition + composed tool from an API description. Outputs the three JSON breadcrumb definitions ready to create via the 'tool' and 'service' CRUD tools.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "api_name": {
+          "type": "string",
+          "description": "Short name for the API (lowercase, hyphens). E.g., 'stripe', 'twilio', 'deepl'"
+        },
+        "base_url": {
+          "type": "string",
+          "description": "Base URL for the API. E.g., 'https://api.stripe.com/v1'"
+        },
+        "auth_type": {
+          "type": "string",
+          "enum": [
+            "api_key",
+            "oauth",
+            "bearer",
+            "none"
+          ],
+          "description": "Authentication method"
+        },
+        "auth_param": {
+          "type": "string",
+          "description": "Auth parameter name. E.g., 'Authorization', 'X-API-Key', 'appid'"
+        },
+        "auth_location": {
+          "type": "string",
+          "enum": [
+            "header",
+            "query"
+          ],
+          "description": "Where the auth param goes"
+        },
+        "description": {
+          "type": "string",
+          "description": "What this API does"
+        },
+        "example_endpoint": {
+          "type": "string",
+          "description": "An example endpoint path. E.g., '/charges' for Stripe"
+        }
+      },
+      "required": [
+        "api_name",
+        "base_url",
+        "auth_type",
+        "description"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  var name = input.api_name;\n  var authParent = 'apikey';\n  if (input.auth_type === 'oauth') authParent = 'oauth';\n  else if (input.auth_type === 'bearer') authParent = 'bearer';\n  else if (input.auth_type === 'none') authParent = 'fetch';\n\n  var authParam = input.auth_param || (input.auth_type === 'bearer' ? 'Authorization' : 'X-API-Key');\n  var authLocation = input.auth_location || 'header';\n\n  var serviceDefinition = {\n    name: name + '-service',\n    parent_names: ['platform'],\n    title: input.description,\n    tags: ['interpret:service-def', 'service:' + name, 'auth-type:' + input.auth_type, 'approved'],\n    content: {\n      service_id: name,\n      description: input.description,\n      base_url: input.base_url,\n      auth_type: input.auth_type,\n      auth_param: authParam,\n      auth_location: authLocation,\n      credential_fields: [\n        { name: 'api_key', type: 'secret', label: 'API Key', required: input.auth_type !== 'none' }\n      ]\n    }\n  };\n  if (input.auth_type === 'none') serviceDefinition.content.credential_fields = [];\n\n  var segmentDefinition = {\n    name: name,\n    parent_names: [authParent],\n    title: name.charAt(0).toUpperCase() + name.slice(1) + ' API Segment',\n    tags: ['interpret:segment', 'approved', 'bootstrap'],\n    content: {\n      description: 'SAPL segment for ' + input.description,\n      meta: {\n        segment: name,\n        domain: 'web',\n        conflicts: [],\n        description: input.description + ' integration segment',\n        service_config: {\n          base_url: input.base_url,\n          auth_type: input.auth_type,\n          auth_param: authParam,\n          auth_location: authLocation\n        }\n      },\n      hooks: {\n        before: 'function before(ctx) {\\n  var svc = ctx.services[\\'' + name + '\\'];\\n  if (svc && svc.additional_params && svc.additional_params.base_url) {\\n    ctx.url = svc.additional_params.base_url;\\n  } else {\\n    ctx.url = \\'' + input.base_url + '\\';\\n  }\\n  if (ctx.input.endpoint) ctx.url += \\'/\\' + ctx.input.endpoint;\\n  if (ctx.input.params) {\\n    var qs = Object.keys(ctx.input.params).map(function(k) { return k + \\'=\\' + encodeURIComponent(ctx.input.params[k]); }).join(\\'&\\');\\n    ctx.url += (ctx.url.indexOf(\\'?\\') >= 0 ? \\'&\\' : \\'?\\') + qs;\\n  }\\n  return ctx;\\n}',\n        execute: null,\n        after: 'function after(ctx, data) {\\n  if (!data) return { success: false, error: \\'No response from API\\' };\\n  return { success: true, data: data };\\n}'\n      }\n    }\n  };\n\n  var exampleTool = {\n    name: name + '-query',\n    parent_names: [name],\n    title: 'Query ' + name.charAt(0).toUpperCase() + name.slice(1),\n    tags: ['interpret:executable', 'llm-section:capabilities', 'uses-service:' + name, 'approved'],\n    content: {\n      description: 'Query the ' + input.description + ' API',\n      input_schema: {\n        type: 'object',\n        properties: {\n          endpoint: { type: 'string', description: 'API endpoint path' },\n          params: { type: 'object', description: 'Query parameters' }\n        },\n        required: ['endpoint']\n      }\n    }\n  };\n\n  return {\n    success: true,\n    message: 'Scaffolded 3 definitions for ' + name + '. Create them using the service and tool CRUD tools.',\n    service: serviceDefinition,\n    segment: segmentDefinition,\n    example_tool: exampleTool,\n    sapl_address: 'web.fetch.' + authParent + '.' + name,\n    next_steps: [\n      'Create the service: service({ action: \"create\", ... })',\n      'Create the segment via the RCRT API (segments need interpret:segment tag)',\n      'Create tools that parent the segment for specific endpoints'\n    ]\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": false
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    }
+  }
+}

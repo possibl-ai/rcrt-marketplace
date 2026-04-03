@@ -1,0 +1,63 @@
+{
+  "name": "file-read",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "File Read Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Read the full text content of uploaded files. Use when you need the complete content of a document the user uploaded. Works for PDFs, Word docs, Markdown, text files, and CSVs.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "read-text",
+            "read-metadata",
+            "list"
+          ],
+          "description": "The action to perform"
+        },
+        "file_id": {
+          "type": "string",
+          "description": "File breadcrumb ID (for read-text, read-metadata)"
+        },
+        "query": {
+          "type": "string",
+          "description": "Search query to filter files (for list)"
+        },
+        "max_results": {
+          "type": "integer",
+          "description": "Max files to return (for list, default: 10)",
+          "default": 10
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "meta": {
+      "segment": "file-read",
+      "conflicts": [],
+      "description": "Read uploaded file contents."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  try {\n    switch (input.action) {\n      case 'read-text': {\n        if (!input.file_id) return { error: 'read-text requires file_id' };\n        const resp = await ctx.rcrt.fetch(`/v1/files/${input.file_id}/text`);\n        if (!resp.ok) {\n          if (resp.status === 404) return { error: 'File not found' };\n          throw new Error(`File read error: ${resp.status}`);\n        }\n        const text = await resp.text();\n        const truncated = text.length > 50000;\n        return { file_id: input.file_id, content: truncated ? text.substring(0, 50000) : text, character_count: text.length, truncated, message: truncated ? 'Content truncated to 50,000 characters' : null };\n      }\n      case 'read-metadata': {\n        if (!input.file_id) return { error: 'read-metadata requires file_id' };\n        const resp = await ctx.rcrt.fetch(`/v1/files/${input.file_id}`);\n        if (!resp.ok) {\n          if (resp.status === 404) return { error: 'File not found' };\n          throw new Error(`File metadata error: ${resp.status}`);\n        }\n        const bc = await resp.json();\n        return { file_id: input.file_id, filename: bc.content?.filename || bc.title, mime_type: bc.content?.mime_type, size_bytes: bc.content?.size_bytes, word_count: bc.content?.extraction?.word_count, overview: bc.content?.overview, uploaded_at: bc.content?.uploaded_at || bc.created_at };\n      }\n      case 'list': {\n        const tags = ['interpret:file'];\n        const params = tags.map(t => `tags=${encodeURIComponent(t)}`).join('&');\n        const limit = input.max_results || 10;\n        const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs?${params}&limit=${limit}`);\n        if (!resp.ok) throw new Error(`File list error: ${resp.status}`);\n        const breadcrumbs = await resp.json();\n        return { files: (Array.isArray(breadcrumbs) ? breadcrumbs : []).map(bc => ({ file_id: bc.id, filename: bc.content?.filename || bc.title, mime_type: bc.content?.mime_type, word_count: bc.content?.extraction?.word_count, overview: bc.content?.overview, uploaded_at: bc.content?.uploaded_at || bc.created_at })) };\n      }\n      default: return { error: `Unknown action: ${input.action}` };\n    }\n  } catch (err) { return { error: err.message }; }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    }
+  }
+}

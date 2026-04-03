@@ -1,0 +1,22 @@
+{
+  "name": "card-search",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Search Bar Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Static representation of a search field (label + bordered placeholder text).",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var ph = input.placeholder != null ? String(input.placeholder) : 'Search\\u2026';\n  var label = input.label != null ? String(input.label) : 'Search';\n  return {\n    type: 'card',\n    children: [{\n      type: 'col',\n      gap: '2',\n      children: [\n        { type: 'text', value: label, variant: 'heading' },\n        { type: 'text', value: ph, variant: 'muted', className: 'block w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm' }\n      ]\n    }]\n  };\n}",
+      "after": null
+    },
+    "widget_type": "SearchBar"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "name": "update-milestone",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Update Milestone Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Update a milestone's title, description, due date, or status.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "milestone_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "due_date": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "completed",
+            "overdue"
+          ]
+        }
+      },
+      "required": [
+        "milestone_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const updates = {\n    title: input.title,\n    description: input.description,\n    due_date: input.due_date,\n    status: input.status\n  };\n  Object.keys(updates).forEach(k => updates[k] === undefined && delete updates[k]);\n  const params = new URLSearchParams();\n  params.set('id', `eq.${input.milestone_id}`);\n  const res = await fetch(`${base}/milestones?${params}`, {\n    method: 'PATCH',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(updates)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { updated: true, milestone: data[0] };\n}",
+      "after": null
+    }
+  }
+}

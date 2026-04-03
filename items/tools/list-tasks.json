@@ -1,0 +1,68 @@
+{
+  "name": "list-tasks",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "List Tasks Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "List tasks with flexible filters. Can filter by project, milestone, assignee, status, or priority.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "milestone_id": {
+          "type": "string"
+        },
+        "assignee_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "todo",
+            "in_progress",
+            "review",
+            "done"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100
+        }
+      },
+      "required": []
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('select', '*,assignee:profiles(id,name,role,avatar_url)');\n  params.set('order', 'created_at.desc');\n  params.set('limit', String(input.limit || 100));\n  if (input.project_id) params.set('project_id', `eq.${input.project_id}`);\n  if (input.milestone_id) params.set('milestone_id', `eq.${input.milestone_id}`);\n  if (input.assignee_id) params.set('assignee_id', `eq.${input.assignee_id}`);\n  if (input.status) params.set('status', `eq.${input.status}`);\n  if (input.priority) params.set('priority', `eq.${input.priority}`);\n  const res = await fetch(`${base}/tasks?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const tasks = await res.json();\n  return { count: tasks.length, tasks };\n}",
+      "after": null
+    }
+  }
+}

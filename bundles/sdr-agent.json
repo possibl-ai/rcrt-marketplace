@@ -1,0 +1,29 @@
+{
+  "name": "sdr-agent",
+  "version": "1.0.0",
+  "title": "SDR Agent",
+  "description": "Autonomous Sales Development Representative. Researches prospects, crafts personalized outreach, qualifies leads, and books meetings. Learns which pitches work through persistent memory.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "sales",
+    "outreach",
+    "email",
+    "research",
+    "leads"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "knowledge/knowledge-sdr-playbook",
+    "tools/lead-qualifier",
+    "tools/outreach-drafter",
+    "tools/pipeline-tracker",
+    "tools/prospect-research",
+    "agents/sdr-agent"
+  ]
+}

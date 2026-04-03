@@ -1,0 +1,69 @@
+{
+  "name": "tool-fork",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Tool Fork",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Create a copy of an existing tool with a new name for experimentation. Use this when you want to try modifications without affecting the original.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "source_name": {
+          "type": "string",
+          "description": "Name of the tool to fork"
+        },
+        "new_name": {
+          "type": "string",
+          "description": "Name for the forked tool"
+        },
+        "changes": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "input_schema": {
+              "type": "object"
+            },
+            "uses_services": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why you're forking this tool"
+        }
+      },
+      "required": [
+        "source_name",
+        "new_name",
+        "reason"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (input.new_name === input.source_name) return { success: false, message: 'new_name must differ from source_name' };\n\n  async function findByName(name) {\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(name));\n    if (!resp.ok) return null;\n    var list = await resp.json();\n    return list.length > 0 ? list[0] : null;\n  }\n\n  var source = await findByName(input.source_name);\n  if (!source) return { success: false, message: \"Source tool '\" + input.source_name + \"' not found\" };\n  var existing = await findByName(input.new_name);\n  if (existing) return { success: false, message: \"Tool '\" + input.new_name + \"' already exists\" };\n\n  var changes = input.changes || {};\n  var newTags = (source.tags || []).filter(function(t) { return t !== 'deprecated'; });\n  if (newTags.indexOf('llm-section:capabilities') === -1) newTags.push('llm-section:capabilities');\n\n  var newContent = JSON.parse(JSON.stringify(source.content));\n  if (changes.description) newContent.description = changes.description;\n  if (changes.code) newContent.hooks = { before: null, execute: changes.code, after: null };\n  if (changes.input_schema) newContent.input_schema = changes.input_schema;\n  newContent.forked_from = { tool: input.source_name, reason: input.reason, forked_at: new Date().toISOString() };\n\n  if (changes.uses_services) {\n    newTags = newTags.filter(function(t) { return !t.startsWith('uses-service:'); });\n    for (var i = 0; i < changes.uses_services.length; i++) newTags.push('uses-service:' + changes.uses_services[i]);\n  }\n\n  var resp = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify({ name: input.new_name, title: 'Tool: ' + input.new_name, tags: newTags, content: newContent, upsert: true }) });\n  if (!resp.ok) return { success: false, message: 'Fork failed: ' + (await resp.text()) };\n  var result = await resp.json();\n  return { success: true, forked_tool: input.new_name, tool_id: result.id || (result.breadcrumb && result.breadcrumb.id), source_tool: input.source_name, message: \"Created fork '\" + input.new_name + \"' from '\" + input.source_name + \"'\" };\n}",
+      "after": null
+    }
+  }
+}

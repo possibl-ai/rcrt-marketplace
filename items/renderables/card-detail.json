@@ -1,0 +1,22 @@
+{
+  "name": "card-detail",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Detail View Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Heading plus key-value sections from input.sections or flat input.fields.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var title = input.title != null ? String(input.title) : 'Details';\n  var sections = input.sections || [];\n  var fields = input.fields || input.items || [];\n  var children = [{ type: 'heading', level: 2, value: title }];\n  var j;\n  if (sections.length > 0) {\n    for (j = 0; j < sections.length; j++) {\n      var sec = sections[j];\n      var secTitle = sec && sec.title != null ? String(sec.title) : 'Section';\n      var secItems = [];\n      if (sec && sec.items) secItems = sec.items;\n      else if (sec && sec.fields) secItems = sec.fields;\n      children.push({ type: 'section', title: secTitle, children: [{ type: 'key-value', items: secItems, layout: 'horizontal' }] });\n    }\n  } else {\n    children.push({ type: 'key-value', items: fields, layout: 'horizontal' });\n  }\n  return { type: 'card', children: [{ type: 'col', gap: '4', children: children }] };\n}",
+      "after": null
+    },
+    "widget_type": "DetailView"
+  }
+}

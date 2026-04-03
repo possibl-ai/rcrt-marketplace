@@ -1,0 +1,65 @@
+{
+  "name": "langfuse",
+  "parent_names": [
+    "apikey"
+  ],
+  "title": "Langfuse Observability API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Access the Langfuse observability API \u2014 traces, daily metrics, model usage, and cost data. Uses HTTP Basic auth with public key and secret key colon-joined as the credential.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "API action: daily-metrics, traces, projects, models",
+          "enum": [
+            "daily-metrics",
+            "traces",
+            "projects",
+            "models"
+          ],
+          "default": "daily-metrics"
+        },
+        "limit": {
+          "type": "number",
+          "description": "Max records to return",
+          "default": 90
+        },
+        "from_timestamp": {
+          "type": "string",
+          "description": "ISO 8601 timestamp to filter traces from"
+        }
+      }
+    },
+    "meta": {
+      "segment": "langfuse",
+      "domain": "observability",
+      "conflicts": [],
+      "description": "Langfuse LLM observability API",
+      "service_config": {
+        "base_url": "https://cloud.langfuse.com/api/public",
+        "auth_type": "api_key",
+        "auth_param": "Authorization",
+        "auth_location": "header",
+        "auth_format": "Basic {base64(api_key)}"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const action = ctx.input?.action || 'daily-metrics';\n  const limit = ctx.input?.limit || 90;\n  const base = 'https://cloud.langfuse.com/api/public';\n\n  // Build URL based on action\n  if (action === 'daily-metrics') {\n    ctx.url = base + '/metrics/daily?limit=' + limit;\n  } else if (action === 'traces') {\n    ctx.url = base + '/traces?limit=' + limit + '&orderBy=timestamp.desc';\n    if (ctx.input?.from_timestamp) {\n      ctx.url += '&fromTimestamp=' + encodeURIComponent(ctx.input.from_timestamp);\n    }\n  } else if (action === 'projects') {\n    ctx.url = base + '/projects';\n  } else if (action === 'models') {\n    ctx.url = base + '/models?limit=' + limit;\n  } else {\n    ctx.url = base + '/' + action;\n  }\n\n  // Langfuse uses HTTP Basic auth: base64(publicKey:secretKey)\n  // The service stores credentials as 'publicKey:secretKey' in the api_key field\n  const cred = ctx.config?.api_key || '';\n  const encoded = typeof btoa !== 'undefined' ? btoa(cred) : Buffer.from(cred).toString('base64');\n  ctx.options = ctx.options || {};\n  ctx.options.headers = ctx.options.headers || {};\n  ctx.options.headers['Authorization'] = 'Basic ' + encoded;\n\n  ctx.log.push({ segment: 'langfuse', phase: 'before', action, limit });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (!data) return data;\n  // Normalise daily-metrics response\n  if (data.data && Array.isArray(data.data) && data.data[0]?.date) {\n    return {\n      type: 'daily-metrics',\n      days: data.data.map(d => ({\n        date: d.date,\n        traces: d.countTraces || 0,\n        cost_usd: d.totalCost || 0,\n        usage: (d.usage || []).map(u => ({\n          model: u.model,\n          input_tokens: u.inputUsage || 0,\n          output_tokens: u.outputUsage || 0,\n          cost_usd: u.totalCost || 0,\n          traces: u.countTraces || 0\n        }))\n      })),\n      total_days: data.data.length,\n      source: 'langfuse'\n    };\n  }\n  // Normalise traces response\n  if (data.data && Array.isArray(data.data) && data.data[0]?.id) {\n    return {\n      type: 'traces',\n      traces: data.data.map(t => ({\n        id: t.id,\n        name: t.name,\n        timestamp: t.timestamp,\n        cost_usd: t.totalCost || 0,\n        model: t.metadata?.attributes?.['gen_ai.request.model'],\n        input_tokens: parseInt(t.metadata?.attributes?.['gen_ai.usage.input_tokens'] || 0),\n        output_tokens: parseInt(t.metadata?.attributes?.['gen_ai.usage.output_tokens'] || 0)\n      })),\n      total: data.meta?.totalItems || data.data.length,\n      source: 'langfuse'\n    };\n  }\n  return { ...data, source: 'langfuse' };\n}"
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 64
+    }
+  }
+}

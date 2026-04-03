@@ -1,0 +1,46 @@
+{
+  "name": "widget-def-activity-feed",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "ActivityFeed Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "ActivityFeed",
+    "description": "Real-time event list sourced from Server-Sent Events (SSE).",
+    "defaults": {
+      "limit": 20,
+      "show_timestamps": true,
+      "show_avatars": true
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Breadcrumb or event tags to filter the feed"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "show_timestamps": {
+          "type": "boolean"
+        },
+        "show_avatars": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

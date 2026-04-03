@@ -1,0 +1,111 @@
+{
+  "name": "compile-report",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Compile PDF Report",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Compile a structured PDF report from assessment data and analysis. The agent provides the narrative content (executive summary, findings, recommendations) and the tool combines it with visual data (charts, scores, heatmaps) to produce a downloadable PDF. Use this when the user wants to export or download a report.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Report title (e.g. 'Bayleys C&I Capability Assessment 2026')"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Report subtitle (e.g. 'Organisation Master Report')"
+        },
+        "executive_summary": {
+          "type": "string",
+          "description": "2-3 paragraph executive summary of the key findings"
+        },
+        "key_findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Array of key finding sections, each with a heading and body text"
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "priority": {
+                "type": "string",
+                "enum": [
+                  "immediate",
+                  "short-term",
+                  "long-term"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Prioritised recommendations"
+        },
+        "survey_slug": {
+          "type": "string",
+          "description": "Survey slug to pull data from for charts and scores"
+        },
+        "report_type": {
+          "type": "string",
+          "enum": [
+            "master",
+            "team",
+            "individual"
+          ],
+          "description": "Type of report to generate visual data for"
+        },
+        "participant_id": {
+          "type": "string",
+          "description": "For individual reports: the participant ID"
+        }
+      },
+      "required": [
+        "title",
+        "executive_summary",
+        "survey_slug",
+        "report_type"
+      ]
+    },
+    "meta": {
+      "segment": "compile-report",
+      "conflicts": [],
+      "description": "Compile a structured PDF report with LLM-written narrative and visual data."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  try {\n    return {\n      success: true,\n      action: 'compile-report',\n      report_content: {\n        title: input.title,\n        subtitle: input.subtitle || '',\n        executive_summary: input.executive_summary,\n        key_findings: input.key_findings || [],\n        recommendations: input.recommendations || [],\n        survey_slug: input.survey_slug,\n        report_type: input.report_type,\n        participant_id: input.participant_id || null,\n      },\n      message: 'Report compiled. The PDF will be generated in your browser.'\n    };\n  } catch (e) {\n    return { success: false, message: `Error: ${e.message}` };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    }
+  }
+}

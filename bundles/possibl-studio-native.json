@@ -1,0 +1,28 @@
+{
+  "name": "possibl-studio-native",
+  "version": "1.0.0",
+  "title": "Possibl Studio Native",
+  "description": "Project and team management powered entirely by RCRT breadcrumbs. No external database. 8 CRUD tools + 1 AI assistant for managing members, projects, tasks, milestones, meetings, reviews, knowledge docs, and changelog.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "possibl-studio-native"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "agents/studio-assistant",
+    "tools/studio-changelog-crud",
+    "tools/studio-knowledge-doc-crud",
+    "tools/studio-meeting-crud",
+    "tools/studio-member-crud",
+    "tools/studio-milestone-crud",
+    "tools/studio-project-crud",
+    "tools/studio-review-crud",
+    "tools/studio-task-crud"
+  ]
+}

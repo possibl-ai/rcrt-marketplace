@@ -1,0 +1,17 @@
+{
+  "name": "output-format-markdown",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Output Format: Markdown (Rich Text)",
+  "tags": [
+    "interpret:output-format",
+    "output:markdown",
+    "bootstrap"
+  ],
+  "content": {
+    "modality": "markdown",
+    "description": "Format instructions for rich text markdown output. This is the default visual format for chat interfaces.",
+    "instructions": "Format your response using standard markdown for visual readability:\n\n1. Use headers (##, ###) to organize longer responses into sections.\n2. Use bullet lists and numbered lists for multiple items.\n3. Use **bold** for emphasis and `backticks` for code references, file names, and technical terms.\n4. Use code blocks with language tags for any code snippets.\n5. Use tables when comparing multiple items with shared attributes.\n6. Keep paragraphs short \u2014 2-3 sentences each.\n7. Use horizontal rules (---) to separate major sections in longer responses."
+  }
+}

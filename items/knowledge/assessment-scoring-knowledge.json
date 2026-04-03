@@ -1,0 +1,18 @@
+{
+  "name": "assessment-scoring-knowledge",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Assessment Scoring Methodology",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "assessment-scoring",
+    "type": "reference",
+    "title": "Assessment Scoring and Analysis Methodology",
+    "body": "## Scoring Methodology\n\n### Rating Scale Numeric Mapping\nThe standard 5-point capability scale maps to numeric values:\n- Limited = 1\n- Developing = 2\n- Satisfactory = 3\n- Advanced = 4\n- Expert = 5\n- NA = excluded from calculations\n\n### Cluster Scores\n- Cluster average = mean of all non-NA question scores within the cluster\n- Round to 2 decimal places\n- Report both the numeric average and the nearest scale label\n\n### Interpretation Guide\n- 1.0 - 1.5: Limited capability \u2014 significant development needed\n- 1.5 - 2.5: Developing \u2014 building foundational capability\n- 2.5 - 3.5: Satisfactory \u2014 meets role requirements\n- 3.5 - 4.5: Advanced \u2014 strong, consistent performer\n- 4.5 - 5.0: Expert \u2014 can coach others\n\n### Self vs Manager Gap Analysis\n- Gap > 1.0 point: Significant perception gap, warrants discussion\n- Self > Manager by > 0.5: Potential blind spot (self-rates higher)\n- Manager > Self by > 0.5: Potential undervaluation (manager sees more than self)\n- Gap < 0.5: Strong alignment between self and manager perception\n\n### Team Analysis\n- Team average per cluster: mean of all members' cluster scores\n- Standard deviation > 1.0: High variance \u2014 inconsistent capability across team\n- Identify top 3 and bottom 3 clusters for team development planning\n\n### Organisation Analysis\n- Organisation average per cluster: mean of all participants' cluster scores\n- Distribution analysis: percentage of participants at each scale level per cluster\n- Cross-group comparison: identify groups significantly above or below org average\n\n### Metric Questions\n- Multiple-choice metric responses are reported as distributions (percentage selecting each option)\n- Numeric ranges are reported as the modal range and mean position\n- These provide quantitative context alongside qualitative ratings\n\n### Report Generation Priority\n1. Individual reports: generated on-demand or when survey closes\n2. Team reports: generated when all team members complete, or on-demand\n3. Master report: generated when survey closes or on admin request"
+  }
+}

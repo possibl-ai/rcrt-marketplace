@@ -1,0 +1,22 @@
+{
+  "name": "card-stats-row",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Stats Row Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Renders a stat-group from input.stats with optional column count.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var stats = input.stats || [];\n  var cols = input.columns != null ? Number(input.columns) : undefined;\n  var node = { type: 'stat-group', stats: stats };\n  if (cols != null && !isNaN(cols)) node.columns = cols;\n  return { type: 'card', children: [node] };\n}",
+      "after": null
+    },
+    "widget_type": "StatsRow"
+  }
+}

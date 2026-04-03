@@ -1,0 +1,62 @@
+{
+  "name": "whatsapp-api",
+  "parent_names": [
+    "bearer"
+  ],
+  "title": "WhatsApp Cloud API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Send messages via WhatsApp Business Cloud API",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Action: send-text, send-template"
+        },
+        "to": {
+          "type": "string",
+          "description": "Recipient phone number (with country code, e.g. +6421...)"
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text (for send-text)"
+        },
+        "template_name": {
+          "type": "string",
+          "description": "Template name (for send-template)"
+        }
+      },
+      "required": [
+        "action",
+        "to"
+      ]
+    },
+    "meta": {
+      "segment": "whatsapp-api",
+      "domain": "messaging",
+      "conflicts": [],
+      "description": "WhatsApp Business Cloud API",
+      "service_config": {
+        "base_url": "https://graph.facebook.com/v18.0",
+        "auth_type": "bearer"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const phoneNumberId = ctx.services?.whatsapp?.additional_params?.phone_number_id || ctx.config.phone_number_id || '';\n  const base = 'https://graph.facebook.com/v18.0/' + phoneNumberId;\n  ctx.config.service_name = 'whatsapp';\n  ctx.url = base + '/messages';\n  ctx.options.method = 'POST';\n  const action = ctx.input?.action || 'send-text';\n  if (action === 'send-text') {\n    ctx.options.body = JSON.stringify({ messaging_product: 'whatsapp', to: ctx.input?.to, type: 'text', text: { body: ctx.input?.text } });\n  } else if (action === 'send-template') {\n    ctx.options.body = JSON.stringify({ messaging_product: 'whatsapp', to: ctx.input?.to, type: 'template', template: { name: ctx.input?.template_name, language: { code: 'en' } } });\n  }\n  ctx.log.push({ segment: 'whatsapp-api', phase: 'before', action, to: ctx.input?.to });\n  return ctx;\n}",
+      "execute": null,
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

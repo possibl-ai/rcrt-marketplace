@@ -1,0 +1,23 @@
+{
+  "name": "context-budget",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Context Budget Config",
+  "tags": [
+    "interpret:service-config",
+    "service:config",
+    "service:context-budget",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Unified context budget configuration for all agents. Defines token limits for each component of the context packet. Can be overridden at org and workspace levels.",
+    "model_context_limit": 200000,
+    "response_reserve": 8000,
+    "system_prompt_max": 8000,
+    "tool_definitions_max": 20000,
+    "conversation_max": 60000,
+    "l18_context_max": 8000,
+    "oa_context_max": 8000
+  }
+}

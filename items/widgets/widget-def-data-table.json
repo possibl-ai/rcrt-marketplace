@@ -1,0 +1,82 @@
+{
+  "name": "widget-def-data-table",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "DataTable Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:DataTable",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "DataTable",
+    "description": "Sortable, filterable table rendered from a breadcrumb query data source.",
+    "defaults": {
+      "page_size": 20,
+      "sortable": true,
+      "filterable": true
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Dot-path into breadcrumb (e.g. content.score)"
+              },
+              "label": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "percentage",
+                  "date",
+                  "relative",
+                  "badge"
+                ]
+              },
+              "widget": {
+                "type": "string",
+                "description": "Optional inline widget for this cell (e.g. StatusBadge)"
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ]
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "navigate": {
+                "type": "string",
+                "description": "Path template with {id} placeholder"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "columns"
+      ]
+    }
+  }
+}

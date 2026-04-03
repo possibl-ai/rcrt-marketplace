@@ -1,0 +1,83 @@
+{
+  "name": "widget-def-profile-card",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "ProfileCard Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "ProfileCard",
+    "description": "User profile with avatar, name, role, inline stats, and actions.",
+    "defaults": {},
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "avatar": {
+          "type": "string"
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "navigate",
+                  "open-chat",
+                  "custom"
+                ]
+              },
+              "path": {
+                "type": "string"
+              },
+              "payload": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "label"
+            ]
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  }
+}

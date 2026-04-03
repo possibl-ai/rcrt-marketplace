@@ -1,0 +1,81 @@
+{
+  "name": "update-task",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Update Task Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Update a task's fields (title, description, assignee, status, priority, dates, hours).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "milestone_id": {
+          "type": "string"
+        },
+        "assignee_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "todo",
+            "in_progress",
+            "review",
+            "done"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "due_date": {
+          "type": "string"
+        },
+        "estimated_hours": {
+          "type": "number"
+        },
+        "actual_hours": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "task_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const updates = {\n    title: input.title,\n    description: input.description,\n    milestone_id: input.milestone_id,\n    assignee_id: input.assignee_id,\n    status: input.status,\n    priority: input.priority,\n    due_date: input.due_date,\n    estimated_hours: input.estimated_hours,\n    actual_hours: input.actual_hours,\n    updated_at: new Date().toISOString()\n  };\n  Object.keys(updates).forEach(k => updates[k] === undefined && delete updates[k]);\n  const params = new URLSearchParams();\n  params.set('id', `eq.${input.task_id}`);\n  const res = await fetch(`${base}/tasks?${params}`, {\n    method: 'PATCH',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(updates)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { updated: true, task: data[0] };\n}",
+      "after": null
+    }
+  }
+}

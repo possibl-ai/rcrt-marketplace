@@ -1,0 +1,149 @@
+{
+  "name": "goal",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Goal Management",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Manage personal and organizational goals. Goals are long-lived objectives (days to months) that persist across sessions. Use for user aspirations like 'ship MVP by April', 'read 2 books/month', 'lose 10kg'. For operational task tracking, use workspace-plan instead.\n\nActions: create, list, get, update, complete, pause, archive",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "list",
+            "get",
+            "update",
+            "complete",
+            "pause",
+            "archive"
+          ],
+          "description": "create: new goal. list: query goals. get: fetch by ID. update: modify. complete: mark done. pause: put on hold. archive: no longer relevant."
+        },
+        "goal_id": {
+          "type": "string",
+          "description": "Goal breadcrumb ID (for get/update/complete/pause/archive)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short goal title (for create/update)"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "user",
+            "agent",
+            "workspace",
+            "org"
+          ],
+          "description": "Who this goal belongs to (for create). Default: user."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "project",
+            "habit",
+            "deadline",
+            "milestone",
+            "metric"
+          ],
+          "description": "Goal type (for create). Default: project."
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "description": "Priority (for create/update). Default: medium."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description (for create/update)"
+        },
+        "due_date": {
+          "type": "string",
+          "description": "Due date ISO 8601 (for create/update)"
+        },
+        "checklist": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string"
+              },
+              "done": {
+                "type": "boolean"
+              }
+            }
+          },
+          "description": "Checklist items (for create/update)"
+        },
+        "check_item": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "number"
+            },
+            "done": {
+              "type": "boolean"
+            }
+          },
+          "description": "Toggle a checklist item (for update)"
+        },
+        "completion_notes": {
+          "type": "string",
+          "description": "Notes about completion (for complete)"
+        },
+        "filter_status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "completed",
+            "paused",
+            "archived",
+            "all"
+          ],
+          "description": "Filter by status (for list). Default: active."
+        },
+        "filter_scope": {
+          "type": "string",
+          "enum": [
+            "user",
+            "agent",
+            "workspace",
+            "org",
+            "all"
+          ],
+          "description": "Filter by scope (for list). Default: all."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const GOAL_TAG = 'interpret:goal';\n\n  function calculateProgress(checklist) {\n    if (!checklist || checklist.length === 0) return null;\n    const done = checklist.filter(c => c.done).length;\n    return Math.round((done / checklist.length) * 100);\n  }\n\n  function mapGoal(bc) {\n    const c = bc.content || {};\n    const statusTag = (bc.tags || []).find(t => t.startsWith('goal-status:'));\n    return {\n      id: bc.id, title: c.title || bc.title, scope: c.scope || 'user',\n      type: c.type, priority: c.priority || 'medium',\n      status: statusTag ? statusTag.replace('goal-status:', '') : c.status || 'active',\n      due_date: c.due_date, description: c.description,\n      checklist: c.checklist || [], progress: calculateProgress(c.checklist),\n      created_at: bc.created_at\n    };\n  }\n\n  switch (input.action) {\n    case 'create': {\n      if (!input.title) return { success: false, error: 'title is required' };\n      const scope = input.scope || 'user';\n      const goalType = input.type || 'project';\n      const priority = input.priority || 'medium';\n      const tags = [GOAL_TAG, 'goal-scope:' + scope, 'goal-status:active', 'goal-type:' + goalType, 'goal-priority:' + priority];\n      if (scope === 'user' && ctx.user_id) tags.push('for-user:' + ctx.user_id);\n      if (input.due_date) try { tags.push('due:' + new Date(input.due_date).toISOString().split('T')[0]); } catch(e) {}\n      const checklist = (input.checklist || []).map(item => typeof item === 'string' ? { item, done: false } : { item: item.item, done: item.done || false });\n      const content = {\n        scope, type: goalType, title: input.title, status: 'active', priority,\n        description: input.description || '', due_date: input.due_date || null,\n        checklist, progress: calculateProgress(checklist), created_at: new Date().toISOString()\n      };\n      const result = await ctx.rcrt.createBreadcrumb({ name: 'goal-' + Date.now().toString(36), title: input.title, tags, content });\n      return { success: true, goal_id: result.id, title: input.title, scope, type: goalType, priority };\n    }\n\n    case 'list': {\n      const statusFilter = input.filter_status || 'active';\n      const tags = [GOAL_TAG];\n      if (statusFilter !== 'all') tags.push('goal-status:' + statusFilter);\n      if (input.filter_scope && input.filter_scope !== 'all') tags.push('goal-scope:' + input.filter_scope);\n      const bcs = await ctx.rcrt.queryBreadcrumbs(tags, 50);\n      const goals = (bcs || []).map(mapGoal);\n      return { success: true, count: goals.length, goals };\n    }\n\n    case 'get': {\n      if (!input.goal_id) return { success: false, error: 'goal_id is required' };\n      const bc = await ctx.rcrt.getBreadcrumb(input.goal_id);\n      if (!bc) return { success: false, error: 'Goal not found' };\n      return { success: true, goal: mapGoal(bc) };\n    }\n\n    case 'update': {\n      if (!input.goal_id) return { success: false, error: 'goal_id is required' };\n      const bc = await ctx.rcrt.getBreadcrumb(input.goal_id);\n      if (!bc) return { success: false, error: 'Goal not found' };\n      const c = { ...bc.content };\n      const tags = [...(bc.tags || [])];\n      if (input.title !== undefined) c.title = input.title;\n      if (input.description !== undefined) c.description = input.description;\n      if (input.due_date !== undefined) c.due_date = input.due_date;\n      if (input.priority !== undefined) {\n        c.priority = input.priority;\n        const idx = tags.findIndex(t => t.startsWith('goal-priority:'));\n        if (idx >= 0) tags.splice(idx, 1);\n        tags.push('goal-priority:' + input.priority);\n      }\n      if (input.checklist !== undefined) {\n        c.checklist = input.checklist.map(item => typeof item === 'string' ? { item, done: false } : { item: item.item, done: item.done || false });\n      }\n      if (input.check_item !== undefined && c.checklist) {\n        const idx = input.check_item.index;\n        if (idx >= 0 && idx < c.checklist.length) c.checklist[idx].done = input.check_item.done;\n      }\n      c.progress = calculateProgress(c.checklist);\n      await ctx.rcrt.updateBreadcrumb(input.goal_id, { content: c, tags, version: bc.version });\n      return { success: true, goal_id: input.goal_id, title: c.title, progress: c.progress };\n    }\n\n    case 'complete': {\n      if (!input.goal_id) return { success: false, error: 'goal_id is required' };\n      const bc = await ctx.rcrt.getBreadcrumb(input.goal_id);\n      if (!bc) return { success: false, error: 'Goal not found' };\n      const c = { ...bc.content };\n      const tags = (bc.tags || []).filter(t => !t.startsWith('goal-status:'));\n      tags.push('goal-status:completed');\n      c.status = 'completed'; c.progress = 100; c.completed_at = new Date().toISOString();\n      if (input.completion_notes) c.completion_notes = input.completion_notes;\n      if (c.checklist) c.checklist = c.checklist.map(item => ({ ...item, done: true }));\n      await ctx.rcrt.updateBreadcrumb(input.goal_id, { content: c, tags, version: bc.version });\n      return { success: true, goal_id: input.goal_id, title: c.title, message: 'Goal completed!' };\n    }\n\n    case 'pause': {\n      if (!input.goal_id) return { success: false, error: 'goal_id is required' };\n      const bc = await ctx.rcrt.getBreadcrumb(input.goal_id);\n      if (!bc) return { success: false, error: 'Goal not found' };\n      const c = { ...bc.content };\n      const tags = (bc.tags || []).filter(t => !t.startsWith('goal-status:'));\n      tags.push('goal-status:paused');\n      c.status = 'paused'; c.paused_at = new Date().toISOString();\n      await ctx.rcrt.updateBreadcrumb(input.goal_id, { content: c, tags, version: bc.version });\n      return { success: true, goal_id: input.goal_id, title: c.title, message: 'Goal paused.' };\n    }\n\n    case 'archive': {\n      if (!input.goal_id) return { success: false, error: 'goal_id is required' };\n      const bc = await ctx.rcrt.getBreadcrumb(input.goal_id);\n      if (!bc) return { success: false, error: 'Goal not found' };\n      const c = { ...bc.content };\n      const tags = (bc.tags || []).filter(t => !t.startsWith('goal-status:'));\n      tags.push('goal-status:archived');\n      c.status = 'archived'; c.archived_at = new Date().toISOString();\n      await ctx.rcrt.updateBreadcrumb(input.goal_id, { content: c, tags, version: bc.version });\n      return { success: true, goal_id: input.goal_id, title: c.title, message: 'Goal archived.' };\n    }\n\n    default:\n      return { success: false, error: 'Unknown action: ' + input.action };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

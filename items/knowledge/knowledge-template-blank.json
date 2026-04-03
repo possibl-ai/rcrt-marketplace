@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-template-blank",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "rcrt-template-blank \u2014 Agent Guide",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:templates",
+    "topic:blank",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-template-blank",
+    "type": "reference",
+    "summary": "rcrt-template-blank is the minimal scaffold: @rcrt/api client, Firebase auth, Vite + React + TS + Tailwind. No pre-built pages or components beyond auth. Use when no other template fits or when building something unusual from scratch.",
+    "body": "## What This Template Does\n\nThe minimal starting point. Provides auth, API client, and a blank canvas. Use only when no other template fits. The other templates (chatbot, dashboard, portal, storefront, support) ship with substantially more pre-built functionality and should be preferred.\n\n## When to Use Blank\n- Custom game or interactive experience\n- Highly specialised single-page tool with no standard layout\n- Explicit user request to start from scratch\n- Experimental/prototype work\n\n## What Is Pre-Built (very little)\n\n| What | Import | Usage |\n|---|---|---|\n| RcrtClient | src/lib/api-client.ts | const client = getRcrtClient() |\n| getAuthToken | src/lib/auth.tsx | Used internally by RcrtClient |\n| registerDefaultWidgets | @rcrt/ui | Call once in main.tsx |\n\n## File Structure\n\n```\nsrc/\n  main.tsx         \u2190 TOUCH: entry \u2014 call registerDefaultWidgets()\n  App.tsx          \u2190 TOUCH: root component and routes\n  lib/\n    api-client.ts  \u2190 LEAVE: RcrtClient singleton\n    auth.tsx       \u2190 LEAVE: DO NOT MODIFY\n  index.css        \u2190 TOUCH: global styles (Tailwind base)\n.env               \u2190 CONFIG: VITE_API_URL, VITE_FIREBASE_*\n```\n\n## Starting Pattern\n\n```tsx\n// src/main.tsx\nimport { registerDefaultWidgets } from '@rcrt/ui';\nregisterDefaultWidgets(); // ALWAYS call this first\n\n// src/App.tsx\nimport { getRcrtClient } from './lib/api-client';\n\nexport function App() {\n  const client = getRcrtClient();\n  // Your app here \u2014 query breadcrumbs, create breadcrumbs, call agents\n  return <div>Your custom UI</div>;\n}\n```\n\n## RCRT API Client\n\n```typescript\nconst client = getRcrtClient();\n\n// Query breadcrumbs\nconst items = await client.queryBreadcrumbs(['my-tag'], 20);\n\n// Create a breadcrumb\nconst bc = await client.createBreadcrumb({\n  name: 'my-item-' + Date.now(),\n  tags: ['my-tag'],\n  content: { key: 'value' }\n});\n\n// Start a chat session\nconst session = await client.createSession({ agentId: 'chat' });\n```\n\n## Note on Widget Registry\n\nAlways call `registerDefaultWidgets()` at startup. RCRT tools return widget cards (ProjectCard, CIStatusCard, etc.) that need the registry to render in the extension and any embedded chat."
+  }
+}

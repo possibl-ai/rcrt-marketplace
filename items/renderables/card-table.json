@@ -1,0 +1,42 @@
+{
+  "name": "card-table",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Data Table Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Renders a sortable data table from an array of rows and column definitions.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array"
+        },
+        "rows": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "columns"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var columns = input.columns || [];\n  var data = input.rows || ctx.input.data || [];\n  var headers = columns.map(function(c) { return c.label || c.key; });\n  var rows = data.map(function(row) {\n    return columns.map(function(c) {\n      var val = c.key.split('.').reduce(function(obj, k) { return obj && obj[k]; }, row);\n      return val != null ? String(val) : '--';\n    });\n  });\n  var children = [];\n  if (input.title) {\n    var h = { type: 'heading', value: input.title, level: 3 };\n    if (input.icon) h.icon = input.icon;\n    children.push(h);\n  }\n  children.push({ type: 'table', headers: headers, rows: rows });\n  return { type: 'col', gap: '3', children: children };\n}",
+      "after": null
+    },
+    "widget_type": "DataTable"
+  }
+}

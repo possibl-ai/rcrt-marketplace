@@ -1,0 +1,22 @@
+{
+  "name": "card-notification",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Notification List Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Heading plus notifications from input.items or input.notifications.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var title = input.title != null ? String(input.title) : 'Notifications';\n  var items = input.items || input.notifications || [];\n  var listItems = [];\n  var i;\n  for (i = 0; i < items.length; i++) {\n    var n = items[i];\n    var line = '';\n    if (n && typeof n === 'object') {\n      line = String(n.title || n.subject || n.message || '');\n      if (n.body) line = line + (line ? ' \\u2014 ' : '') + String(n.body);\n    } else {\n      line = String(n);\n    }\n    listItems.push(line || '\\u2014');\n  }\n  if (listItems.length === 0) {\n    return {\n      type: 'card',\n      children: [{ type: 'col', gap: '3', children: [\n        { type: 'heading', level: 3, value: title },\n        { type: 'empty-state', title: 'No notifications', description: 'You are all caught up.', icon: 'bell' }\n      ]}]\n    };\n  }\n  return {\n    type: 'card',\n    children: [{ type: 'col', gap: '3', children: [\n      { type: 'heading', level: 3, value: title },\n      { type: 'list', variant: 'separated', items: listItems }\n    ]}]\n  };\n}",
+      "after": null
+    },
+    "widget_type": "NotificationList"
+  }
+}

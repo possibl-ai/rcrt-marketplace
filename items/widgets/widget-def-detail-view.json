@@ -1,0 +1,105 @@
+{
+  "name": "widget-def-detail-view",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "DetailView Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "DetailView",
+    "description": "Structured detail display with labeled sections and optional header actions.",
+    "defaults": {},
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "avatar": {
+          "type": "string",
+          "description": "URL or asset reference"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "text",
+                        "date",
+                        "link",
+                        "badge"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "label",
+              "items"
+            ]
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "navigate",
+                  "open-chat",
+                  "custom"
+                ]
+              },
+              "path": {
+                "type": "string"
+              },
+              "payload": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "label"
+            ]
+          }
+        }
+      },
+      "required": [
+        "sections"
+      ]
+    }
+  }
+}

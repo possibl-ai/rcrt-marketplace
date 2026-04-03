@@ -1,0 +1,30 @@
+{
+  "name": "tool-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Tool Template: Service Access",
+  "tags": [
+    "interpret:template",
+    "template:tool-with-service",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "tool-with-service",
+    "description": "Tool template for tools that use external services",
+    "language": "javascript",
+    "template": "async function execute(input, ctx) {\n  const service = ctx.services['{{SERVICE_NAME}}'];\n  if (!service) {\n    throw new Error('{{SERVICE_NAME}} not connected.');\n  }\n  \n  {{CODE_BODY}}\n}",
+    "variables": [
+      {
+        "name": "SERVICE_NAME",
+        "description": "The name of the external service to connect to",
+        "required": true
+      },
+      {
+        "name": "CODE_BODY",
+        "description": "The tool's main logic - just the implementation, no boilerplate",
+        "required": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "web",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Web Domain Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Base HTTP domain. Sets default headers, content types, and user agent for all web operations.",
+    "meta": {
+      "segment": "web",
+      "domain": "web",
+      "conflicts": [],
+      "description": "Base HTTP domain. Sets default headers, content types, and user agent for all web operations."
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  ctx.options = ctx.options || {};\n  ctx.options.headers = ctx.options.headers || {};\n  ctx.options.headers['User-Agent'] = ctx.options.headers['User-Agent'] || 'RCRT/2.0';\n  ctx.options.headers['Accept'] = ctx.options.headers['Accept'] || 'application/json';\n  ctx.log = ctx.log || [];\n  ctx.log.push({ segment: 'web', phase: 'before', timestamp: Date.now() });\n  return ctx;\n}",
+      "execute": null,
+      "after": null
+    }
+  }
+}

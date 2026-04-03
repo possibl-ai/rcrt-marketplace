@@ -1,0 +1,25 @@
+{
+  "name": "knowledge-figma-to-rcrt",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Translating Figma Designs to RCRT Apps",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:procedural",
+    "llm-section:capabilities",
+    "topic:figma",
+    "topic:design",
+    "topic:architecture",
+    "approved",
+    "for-agent:figma-analyst",
+    "for-agent:architect",
+    "for-agent:coder"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-figma-to-rcrt",
+    "type": "procedural",
+    "summary": "How to read messy real-world Figma files and translate them into RCRT app architecture. Covers page status triage, design token extraction, screen-to-route mapping, and gap analysis.",
+    "body": "## Reading Real-World Figma Files\n\nDesign files from real teams are messy. Pages have inconsistent naming, mixed status, nested sub-pages, and exploration work mixed with final designs.\n\n### Page Status Triage\n\nLook for naming signals to categorize pages:\n- '(To do)' or '(TODO)' = not designed yet, skip or plan for later\n- '(WIP)' or '(Draft)' = in progress, note what exists and what's missing\n- No prefix, clean name = likely complete, treat as spec\n- 'OLD', 'Archive', 'Exploration', 'v1' = reference only, don't build\n- Emoji prefixes often indicate status too\n\n### Figma to RCRT Mapping\n\n| Figma Concept | RCRT / React Equivalent |\n|---------------|------------------------|\n| Page | App section or route group |\n| Frame (screen) | React page component |\n| Nested frame | Sub-route (e.g. Property > My Total Cost = /property/:id/cost) |\n| Component | Reusable React component |\n| Component variants | Props on a React component |\n| Style (fill) | CSS variable (--color-primary: #2563EB) |\n| Style (text) | Font family + size + weight in Tailwind config |\n| Auto-layout | Flexbox (layoutMode: VERTICAL = flex-col, HORIZONTAL = flex-row) |\n| Item spacing | Tailwind gap class |\n| Padding | Tailwind p- classes |\n| Corner radius | Tailwind rounded- class |\n| Text content | Exact labels, buttons, placeholders to use in the UI |\n| Comments | Implementation notes from designers |\n\n### Design Token Extraction\n\nExtract from Figma styles and convert to CSS variables:\n```css\n:root {\n  --primary: <from fill style 'Primary'>\n  --background: <from fill style 'Background'>\n  --foreground: <from fill style 'Text/Primary'>\n  --muted: <from fill style 'Text/Secondary'>\n  --border: <from fill style 'Border'>\n  --radius: <from most common cornerRadius>\n}\n```\n\n### Detecting Mobile vs Desktop\n\nMobile indicators:\n- Frame width 320-430px (phone screen)\n- Bottom tab bar pattern\n- Status bar at top\n- Home indicator at bottom\n- Full-width cards\n- Single-column layout\n\nDesktop indicators:\n- Frame width 1200-1440px\n- Sidebar navigation\n- Multi-column layouts\n- Hover states designed\n\nWhen mobile detected: recommend rcrt-template-mobile (Capacitor-ready)\n\n### Gap Analysis Checklist\n\nFor EVERY screen, check:\n- [ ] Error state designed? (form validation, API failure)\n- [ ] Loading state designed? (skeleton screen, spinner)\n- [ ] Empty state designed? (no data, first-time user)\n- [ ] Responsive variant? (if mobile, is there tablet/desktop?)\n- [ ] Navigation clear? (how to get here, how to go back)\n- [ ] Data source identified? (where does the data come from?)\n- [ ] Auth required? (is this behind login?)\n- [ ] Notifications needed? (what triggers alerts?)"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "renderable-tool-drive",
+  "parent_names": [
+    "widget-def-data-table"
+  ],
+  "title": "Drive Files Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "tool:drive-search",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "DataTable",
+    "tool_name": "drive-search",
+    "description": "Renders Google Drive file search results as a DataTable.",
+    "template": {
+      "title": "Files",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Name"
+        },
+        {
+          "key": "mimeType",
+          "label": "Type"
+        },
+        {
+          "key": "modifiedTime",
+          "label": "Modified"
+        },
+        {
+          "key": "owners",
+          "label": "Owner"
+        }
+      ]
+    }
+  }
+}

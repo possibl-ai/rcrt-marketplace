@@ -1,0 +1,73 @@
+{
+  "name": "submit-assessment",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Submit Assessment Response",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Record a participant's completed assessment responses as a breadcrumb. Validates responses against the survey definition and updates the participant's status.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "survey_slug": {
+          "type": "string",
+          "description": "Survey identifier slug"
+        },
+        "participant_id": {
+          "type": "string",
+          "description": "Participant breadcrumb ID"
+        },
+        "assessment_type": {
+          "type": "string",
+          "enum": [
+            "self",
+            "manager",
+            "senior"
+          ],
+          "description": "Type of assessment being submitted"
+        },
+        "subject_id": {
+          "type": "string",
+          "description": "For manager/senior assessments: the ID of the person being assessed"
+        },
+        "responses": {
+          "type": "object",
+          "description": "Responses keyed by cluster ID, each containing question ID to answer mappings"
+        },
+        "section_responses": {
+          "type": "object",
+          "description": "Responses for additional sections (agent-metrics, leader-questions) keyed by section ID"
+        }
+      },
+      "required": [
+        "survey_slug",
+        "participant_id",
+        "assessment_type",
+        "responses"
+      ]
+    },
+    "meta": {
+      "segment": "submit-assessment",
+      "conflicts": [],
+      "description": "Record a participant's completed assessment responses."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const { survey_slug, participant_id, assessment_type, subject_id, responses, section_responses } = input;\n\n  try {\n    const surveyResults = await ctx.rcrt.queryBreadcrumbs(['interpret:survey-definition', `survey:${survey_slug}`], 1);\n    if (!surveyResults.length) return { success: false, message: `Survey '${survey_slug}' not found` };\n    const survey = surveyResults[0];\n\n    const participantRes = await ctx.rcrt.fetch(`/v1/breadcrumbs/${participant_id}`);\n    if (!participantRes.ok) return { success: false, message: 'Participant not found' };\n    const participant = await participantRes.json();\n\n    const responseName = subject_id\n      ? `response:${participant_id}:${assessment_type}:${subject_id}`\n      : `response:${participant_id}:${assessment_type}`;\n\n    const tags = [\n      'interpret:assessment-response',\n      `survey:${survey_slug}`,\n      `participant:${participant_id}`,\n      `assessment-type:${assessment_type}`\n    ];\n    if (subject_id) tags.push(`subject:${subject_id}`);\n    if (participant.content.group) tags.push(`group:${participant.content.group}`);\n\n    Object.keys(responses || {}).forEach(clusterId => {\n      tags.push(`cluster:${clusterId}`);\n    });\n\n    const responseContent = {\n      survey_slug,\n      participant_id,\n      participant_name: `${participant.content.first_name} ${participant.content.last_name}`,\n      participant_email: participant.content.email,\n      assessment_type,\n      subject_id: subject_id || null,\n      responses: responses || {},\n      section_responses: section_responses || {},\n      completed_at: new Date().toISOString()\n    };\n\n    const result = await ctx.rcrt.createBreadcrumb({\n      name: responseName,\n      title: `Assessment Response: ${participant.content.first_name} ${participant.content.last_name} (${assessment_type})`,\n      tags,\n      content: responseContent\n    });\n\n    const updatedParticipant = { ...participant.content };\n    if (assessment_type === 'self') {\n      if (updatedParticipant.assessments?.self) {\n        updatedParticipant.assessments.self.status = 'completed';\n        updatedParticipant.assessments.self.completed_at = new Date().toISOString();\n        updatedParticipant.assessments.self.response_id = result.id;\n      }\n    } else if (assessment_type === 'manager' && subject_id && updatedParticipant.assessments?.team) {\n      const teamEntry = updatedParticipant.assessments.team.find(t => t.subject_id === subject_id);\n      if (teamEntry) {\n        teamEntry.status = 'completed';\n        teamEntry.completed_at = new Date().toISOString();\n        teamEntry.response_id = result.id;\n      }\n    }\n\n    const allDone = (updatedParticipant.assessments?.self?.status === 'completed' || !updatedParticipant.assessments?.self)\n      && (!updatedParticipant.assessments?.team || updatedParticipant.assessments.team.every(t => t.status === 'completed'));\n    if (allDone) {\n      updatedParticipant.status = 'completed';\n      updatedParticipant.completed_at = new Date().toISOString();\n    } else {\n      updatedParticipant.status = 'started';\n    }\n\n    await ctx.rcrt.fetch(`/v1/breadcrumbs/${participant_id}`, {\n      method: 'PATCH',\n      body: JSON.stringify({ content: updatedParticipant, version: participant.version })\n    });\n\n    return {\n      success: true,\n      response_id: result.id,\n      participant_status: updatedParticipant.status,\n      message: `Assessment response recorded for ${participant.content.first_name} ${participant.content.last_name} (${assessment_type})`\n    };\n  } catch (e) {\n    return { success: false, message: `Error: ${e.message}` };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    }
+  }
+}

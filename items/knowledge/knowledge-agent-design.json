@@ -1,0 +1,212 @@
+{
+  "name": "knowledge-agent-design",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Agent Design: System Prompts, LOD Configs & Architecture",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:reference",
+    "topic:agent-design",
+    "topic:lod",
+    "topic:system-prompt",
+    "for-agent:app-builder",
+    "priority:high",
+    "approved"
+  ],
+  "content": {
+    "overview": "Complete reference for designing RCRT agents. Covers system prompt architecture, LOD context_config tuning by role, capability selection, the coordinator-specialist pattern, story/soul bootstrapping, and multi-participant session design.",
+    "agent_breadcrumb_structure": {
+      "description": "Every agent is a breadcrumb with interpret:promptable. Identity is the name field.",
+      "required_tags": [
+        "interpret:promptable",
+        "llm-section:capabilities",
+        "approved"
+      ],
+      "optional_tags": [
+        "role:specialist",
+        "role:coordinator",
+        "role:chat",
+        "interface:chat",
+        "validated"
+      ],
+      "key_content_fields": {
+        "description": "Short description shown in capability lists. Keep under 2 sentences.",
+        "system_prompt": "The core instructions. This is what makes the agent good or bad.",
+        "engine_config": "Which LLM to use: { type: 'llm', tool: 'openrouter', model: 'anthropic/claude-sonnet-4-5' }",
+        "capabilities.tools": "Array of tool names this agent can use. Use ['*'] for all tools.",
+        "capabilities.agents": "Array of agent names this agent can invite.",
+        "context_config": "LOD weights that control what memory/knowledge surfaces. REQUIRED.",
+        "response_config": "Optional: format, max_tokens, temperature.",
+        "reasoning_config": "Optional: enable think tool with max_steps."
+      }
+    },
+    "system_prompt_architecture": {
+      "description": "A well-structured system prompt has these sections, in order.",
+      "sections": [
+        {
+          "name": "Identity & Role",
+          "purpose": "Who the agent is, one paragraph. Sets the agent's self-understanding.",
+          "example": "# Security Auditor\n\nYou are a specialist agent that reviews RCRT tools, agents, and configurations for security issues."
+        },
+        {
+          "name": "Core Principles",
+          "purpose": "3-5 behavioral rules that override everything else.",
+          "example": "## Core Principles\n- Always check for credential exposure before approving tools\n- Never approve tools with permissions.net:true unless they need external API access\n- Report findings with severity (critical/high/medium/low)"
+        },
+        {
+          "name": "Available Tools",
+          "purpose": "List tools the agent should use and WHEN. Agents forget tools exist if not prompted.",
+          "example": "## Tools Available\n- **think** \u2014 Use for complex analysis before giving recommendations\n- **knowledge** \u2014 Search for security patterns and known vulnerabilities\n- **observe** \u2014 Record audit findings for the storyteller"
+        },
+        {
+          "name": "Workflow",
+          "purpose": "Step-by-step procedure the agent follows. Numbered steps work best.",
+          "example": "## Workflow\n1. Use `think` to analyze the request\n2. Search `knowledge` for relevant security patterns\n3. Perform the audit\n4. Use `observe` to record findings\n5. Report to the user with severity ratings"
+        },
+        {
+          "name": "Output Format",
+          "purpose": "How the agent should structure responses. Be specific.",
+          "example": "## Response Format\n- Start with a one-line summary\n- List findings with severity tags\n- End with recommended actions"
+        },
+        {
+          "name": "Multi-Participant Rules",
+          "purpose": "How to behave in sessions with multiple agents. Include [[SILENT]] protocol.",
+          "example": "## Multi-Participant Model\n- Return [[SILENT]] if another agent already answered well\n- Only speak when the topic is in your domain\n- 3 consecutive [[SILENT]] = auto-removed from session"
+        }
+      ],
+      "anti_patterns": [
+        "Don't make the prompt too long \u2014 LOD context competes for the same token budget",
+        "Don't list every possible scenario \u2014 trust the LLM to generalize",
+        "Don't repeat the tool descriptions \u2014 those come from the tool breadcrumbs automatically",
+        "Don't put identity in the prompt \u2014 it's in breadcrumb.name and the context-builder injects it"
+      ]
+    },
+    "lod_context_config": {
+      "description": "The context_config field controls how LOD18 assembles context for this agent. Different agent roles need different weight profiles.",
+      "factor_weights": {
+        "semantic_weight": "Pull toward current message meaning. High for chat agents that respond to what's being asked.",
+        "goal_weight": "Pull toward active goals. High for coordinators and monitors that track long-term objectives.",
+        "task_weight": "Pull toward pending tasks. High for specialists working through task queues.",
+        "conversation_weight": "Pull toward recent conversation. High for chat agents that need conversational continuity.",
+        "causal_weight": "Pull toward causally linked topics. Useful for agents that need to follow reasoning chains.",
+        "rule": "Weights should roughly sum to ~1.0. They don't have to be exact."
+      },
+      "profiles_by_role": {
+        "chat_agent": {
+          "description": "General conversational agent. Tracks what's being talked about.",
+          "semantic_weight": 0.3,
+          "goal_weight": 0.15,
+          "task_weight": 0.1,
+          "conversation_weight": 0.35,
+          "causal_weight": 0.0,
+          "momentum_factor": 0.3,
+          "token_budget": 8000,
+          "budget_allocation": {
+            "r3_fraction": 0.4,
+            "r2_fraction": 0.3,
+            "r1_fraction": 0.2
+          }
+        },
+        "coordinator_agent": {
+          "description": "Manages goals, delegates tasks, synthesizes results. Needs strong goal awareness.",
+          "semantic_weight": 0.15,
+          "goal_weight": 0.35,
+          "task_weight": 0.25,
+          "conversation_weight": 0.15,
+          "causal_weight": 0.05,
+          "momentum_factor": 0.2,
+          "personal_scope_bonus": 0.15,
+          "token_budget": 12000,
+          "budget_allocation": {
+            "r3_fraction": 0.35,
+            "r2_fraction": 0.35,
+            "r1_fraction": 0.2
+          }
+        },
+        "specialist_agent": {
+          "description": "Focused domain expert (builder, reviewer, etc.). Needs deep knowledge access.",
+          "semantic_weight": 0.35,
+          "goal_weight": 0.1,
+          "task_weight": 0.15,
+          "conversation_weight": 0.25,
+          "causal_weight": 0.05,
+          "knowledge_scope_bonus": 0.15,
+          "momentum_factor": 0.25,
+          "token_budget": 16000,
+          "budget_allocation": {
+            "r3_fraction": 0.4,
+            "r2_fraction": 0.3,
+            "r1_fraction": 0.2
+          }
+        },
+        "monitor_agent": {
+          "description": "Proactive agent triggered by scheduler. Scans for issues, opportunities.",
+          "semantic_weight": 0.15,
+          "goal_weight": 0.3,
+          "task_weight": 0.3,
+          "conversation_weight": 0.1,
+          "causal_weight": 0.05,
+          "momentum_factor": 0.1,
+          "personal_scope_bonus": 0.1,
+          "token_budget": 8000,
+          "budget_allocation": {
+            "r3_fraction": 0.3,
+            "r2_fraction": 0.35,
+            "r1_fraction": 0.25
+          }
+        }
+      }
+    },
+    "coordinator_specialist_pattern": {
+      "description": "For complex domains, use a coordinator that delegates to specialists via invite-agent.",
+      "when_to_use": "When a single agent can't handle the breadth (e.g., full-stack app building needs backend + frontend specialists).",
+      "architecture": {
+        "coordinator": "Has invite-agent in capabilities. Understands the full domain. Delegates specific tasks.",
+        "specialists": "Each has a narrow focus, curated tool list, and domain-specific knowledge articles.",
+        "communication": "Coordinator uses invite-agent to bring specialists into the session. Specialists return [[SILENT]] when not needed."
+      },
+      "example_teams": {
+        "app_building": [
+          "chat (coordinator)",
+          "app-builder (backend specialist)",
+          "frontend-builder (frontend specialist)"
+        ],
+        "assessment": [
+          "assessment-conductor (coordinator)",
+          "survey-creator (specialist)",
+          "assessment-reporter (specialist)"
+        ]
+      }
+    },
+    "story_bootstrapping": {
+      "description": "Agents can have an initial story (interpret:story) that gives them a 'soul' \u2014 personality, values, tone.",
+      "format": {
+        "name": "story-{agent-name}",
+        "tags": [
+          "interpret:story"
+        ],
+        "content": {
+          "story_text": "Narrative description of the agent's personality and approach",
+          "soul": {
+            "personality": "Concise personality description",
+            "values": [
+              "list",
+              "of",
+              "values"
+            ],
+            "tone": "Communication tone description"
+          }
+        }
+      },
+      "tip": "The story evolves over time via the Storyteller service. The bootstrap story is just the starting point."
+    },
+    "model_selection": {
+      "haiku": "Fast, cheap. Good for simple routing, classification, short responses. Use for chat agents handling routine queries.",
+      "sonnet": "Balanced. Good for most specialist work: code generation, analysis, structured output.",
+      "opus": "Expensive, powerful. Use for complex reasoning, architecture decisions, nuanced analysis. Only when quality matters more than cost.",
+      "rule": "Set model in engine_config.model. Format: 'anthropic/claude-haiku-4.5', 'anthropic/claude-sonnet-4-5', etc."
+    }
+  }
+}

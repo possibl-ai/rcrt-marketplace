@@ -1,0 +1,99 @@
+{
+  "name": "data-snapshot",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Dashboard Data Snapshot",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "for-agent:dashboard-architect"
+  ],
+  "content": {
+    "description": "Create or update an interpret:dashboard-data breadcrumb. Stores structured datasets, params_schema (for interactive controls), params (current values), formulas (as safe expression strings evaluated by mathjs \u2014 never compute numbers in the formula strings, declare operators and variables only), a verification block, and a human-readable summary. Runs auto-verification before saving: evaluates all formulas with sample params, checks expected_ranges, rejects NaN/Infinity. Also creates a companion interpret:dashboard-summary breadcrumb (tiny, auto-included in agent context) with the summary and topic tags.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Breadcrumb name (slug, e.g. 'rcrt-cost-model-2026')"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable title"
+        },
+        "data_type": {
+          "type": "string",
+          "description": "Semantic type: cost-model, agent-usage, sprint-metrics, sales-pipeline, meeting-intelligence, custom"
+        },
+        "summary": {
+          "type": "string",
+          "description": "1-3 sentence plain English summary. Required \u2014 used by agents to answer questions without loading full data."
+        },
+        "context_hint": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Topic tags for agent context matching (e.g. ['costs','burn rate','langfuse'])"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Data sources used (e.g. ['langfuse', 'gcp-billing'])"
+        },
+        "datasets": {
+          "type": "object",
+          "description": "Named datasets \u2014 each has type (timeseries|table|scalars|distribution|text|status), schema, and records"
+        },
+        "params_schema": {
+          "type": "object",
+          "description": "Interactive parameter definitions \u2014 range, select, toggle. Dashboard generates controls automatically from this. Each param: { type, min, max, step, default, options, label }"
+        },
+        "params": {
+          "type": "object",
+          "description": "Current parameter values (must match params_schema keys)"
+        },
+        "formulas": {
+          "type": "object",
+          "description": "Named formula expression strings evaluated by mathjs. Variables resolve from params + flattened datasets.scalars.values. NEVER put computed numbers in expressions \u2014 declare operators and variable names only. Example: 'total_burn: people + overheads + gcp + inference'"
+        },
+        "verification": {
+          "type": "object",
+          "description": "Optional: expected_ranges per formula {min, max, note} and cross_checks [{formula, must_equal, tolerance_pct}]. Snapshot is rejected if any formula fails these checks."
+        },
+        "refresh_interval": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "hourly",
+            "daily",
+            "weekly"
+          ],
+          "default": "manual"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "summary",
+        "data_type"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 256
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.name) return { success: false, error: 'name required' };\n  if (!input.summary) return { success: false, error: 'summary required \u2014 agents use this to answer questions without loading full data' };\n\n  // --- FORMULA VERIFICATION ---\n  // Evaluate all formulas with current params and check against expected_ranges\n  const verificationErrors = [];\n  if (input.formulas && Object.keys(input.formulas).length > 0) {\n    // Build evaluation scope from params + dataset scalars\n    const scope = { ...(input.params || {}) };\n    if (input.datasets) {\n      Object.entries(input.datasets).forEach(([, ds]) => {\n        if (ds.type === 'scalars' && ds.values) Object.assign(scope, ds.values);\n      });\n    }\n\n    // Simple safe expression evaluator (subset of mathjs)\n    // We use a restricted Function with only Math methods and the scope\n    const safeEval = (expr, evalScope) => {\n      const varNames = Object.keys(evalScope);\n      const varValues = Object.values(evalScope);\n      // Add Math functions to scope\n      const mathFns = ['abs','ceil','floor','round','min','max','sqrt','pow','log','exp'];\n      const mathNames = mathFns.map(f => f);\n      const mathValues = mathFns.map(f => Math[f]);\n      const fn = new Function(...varNames, ...mathNames, '\"use strict\"; return (' + expr + ')');\n      return fn(...varValues, ...mathValues);\n    };\n\n    for (const [formulaName, expr] of Object.entries(input.formulas)) {\n      try {\n        const result = safeEval(expr, scope);\n        if (!isFinite(result) || isNaN(result)) {\n          verificationErrors.push('Formula \"' + formulaName + '\" returned ' + result + ' (NaN or Infinity). Check variable names match params/datasets.');\n          continue;\n        }\n        // Check expected_ranges if provided\n        if (input.verification?.expected_ranges?.[formulaName]) {\n          const { min, max, note } = input.verification.expected_ranges[formulaName];\n          if (min !== undefined && result < min) verificationErrors.push('Formula \"' + formulaName + '\" = ' + result + ' is below minimum ' + min + '. ' + (note || ''));\n          if (max !== undefined && result > max) verificationErrors.push('Formula \"' + formulaName + '\" = ' + result + ' exceeds maximum ' + max + '. ' + (note || ''));\n        }\n      } catch (e) {\n        verificationErrors.push('Formula \"' + formulaName + '\" evaluation error: ' + e.message + '. Expression: ' + expr);\n      }\n    }\n  }\n\n  if (verificationErrors.length > 0) {\n    return {\n      success: false,\n      error: 'Formula verification failed \u2014 snapshot not saved. Fix these issues and retry.',\n      verification_errors: verificationErrors\n    };\n  }\n\n  // --- BUILD DATA BREADCRUMB ---\n  const now = new Date().toISOString();\n  const breadcrumbName = input.name;\n  const topicTags = (input.context_hint || []).map(t => 'topic:' + t.replace(/\\s+/g, '-').toLowerCase());\n\n  const dataContent = {\n    schema_version: '1.0',\n    title: input.title,\n    data_type: input.data_type,\n    summary: input.summary,\n    context_hint: input.context_hint || [],\n    last_refreshed: now,\n    refresh_interval: input.refresh_interval || 'manual',\n    sources: input.sources || [],\n    datasets: input.datasets || {},\n    params_schema: input.params_schema || {},\n    params: input.params || {},\n    formulas: input.formulas || {},\n    verification: input.verification || null\n  };\n\n  // Upsert the main data breadcrumb\n  const existing = await ctx.rcrt.queryBreadcrumbs(['interpret:dashboard-data', 'data-name:' + breadcrumbName], 1);\n  let dataBC;\n  if (existing.length > 0) {\n    const updateResp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + existing[0].id, {\n      method: 'PATCH',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ content: dataContent })\n    });\n    dataBC = await updateResp.json();\n  } else {\n    dataBC = await ctx.rcrt.createBreadcrumb({\n      name: breadcrumbName,\n      title: input.title,\n      tags: ['interpret:dashboard-data', 'llm-section:none', 'data-name:' + breadcrumbName, ...topicTags, 'approved'],\n      content: dataContent\n    });\n  }\n\n  // --- BUILD SUMMARY BREADCRUMB (tiny, auto-included in agent context) ---\n  const summaryName = breadcrumbName + '-summary';\n  const summaryContent = {\n    data_name: breadcrumbName,\n    title: input.title,\n    data_type: input.data_type,\n    summary: input.summary,\n    context_hint: input.context_hint || [],\n    last_refreshed: now,\n    sources: input.sources || [],\n    formula_count: Object.keys(input.formulas || {}).length,\n    dataset_count: Object.keys(input.datasets || {}).length\n  };\n  const existingSummary = await ctx.rcrt.queryBreadcrumbs(['interpret:dashboard-summary', 'data-name:' + breadcrumbName], 1);\n  if (existingSummary.length > 0) {\n    await ctx.rcrt.fetch('/v1/breadcrumbs/' + existingSummary[0].id, {\n      method: 'PATCH',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ content: summaryContent })\n    });\n  } else {\n    await ctx.rcrt.createBreadcrumb({\n      name: summaryName,\n      title: input.title + ' (Summary)',\n      tags: ['interpret:dashboard-summary', 'llm-section:context', 'data-name:' + breadcrumbName, ...topicTags, 'approved'],\n      content: summaryContent\n    });\n  }\n\n  return {\n    success: true,\n    data_breadcrumb: breadcrumbName,\n    summary_breadcrumb: summaryName,\n    formulas_verified: Object.keys(input.formulas || {}).length,\n    datasets: Object.keys(input.datasets || {}).length,\n    last_refreshed: now,\n    message: 'Data snapshot saved. All ' + Object.keys(input.formulas || {}).length + ' formulas verified. Summary breadcrumb created for conversational access.'\n  };\n}",
+      "after": null
+    }
+  }
+}

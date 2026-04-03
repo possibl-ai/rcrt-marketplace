@@ -1,0 +1,33 @@
+{
+  "name": "app-builder",
+  "version": "1.0.0",
+  "title": "App Builder",
+  "description": "Create and manage tools, agents, services, knowledge, and apps with an AI-powered builder. Includes comprehensive RCRT platform knowledge for agent design, service integration, and knowledge authoring.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "app-builder"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "tools/agent",
+    "tools/agent-fork",
+    "agents/app-builder",
+    "knowledge/app-builder-story",
+    "tools/app-deploy",
+    "tools/app-validate",
+    "knowledge/knowledge-agent-design",
+    "knowledge/knowledge-jira-integration",
+    "knowledge/knowledge-knowledge-authoring",
+    "knowledge/knowledge-service-integration",
+    "tools/service",
+    "tools/tool",
+    "knowledge/tool-development",
+    "tools/tool-fork"
+  ]
+}

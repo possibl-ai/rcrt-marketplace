@@ -1,0 +1,29 @@
+{
+  "name": "bearer",
+  "parent_names": [
+    "fetch"
+  ],
+  "title": "Bearer Token Auth Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Injects a static bearer token from config. For OAuth tokens use the oauth segment instead.",
+    "meta": {
+      "segment": "bearer",
+      "domain": "web",
+      "conflicts": [
+        "apikey",
+        "oauth"
+      ],
+      "description": "Static bearer token injection."
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const token = ctx.config.bearer_token;\n  if (token) {\n    ctx.options.headers['Authorization'] = 'Bearer ' + token;\n    ctx.log.push({ segment: 'bearer', phase: 'before', injected: true });\n  } else {\n    ctx.log.push({ segment: 'bearer', phase: 'before', injected: false, reason: 'no bearer_token in config' });\n  }\n  return ctx;\n}",
+      "execute": null,
+      "after": null
+    }
+  }
+}

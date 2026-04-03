@@ -1,0 +1,63 @@
+{
+  "name": "possibl-studio",
+  "version": "1.0.0",
+  "title": "Possibl Studio",
+  "description": "Project and team management tools powered by Supabase. Includes 43 tools for managing team members, projects, milestones, tasks, meetings, performance reviews, knowledge docs, and conversations.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "possibl-studio"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "tools/add-changelog-entry",
+    "tools/add-meeting-participant",
+    "tools/add-message",
+    "tools/assign-member-to-project",
+    "tools/create-conversation",
+    "tools/create-knowledge-document",
+    "tools/create-meeting",
+    "tools/create-milestone",
+    "tools/create-performance-review",
+    "tools/create-project",
+    "tools/create-task",
+    "tools/delete-conversation",
+    "tools/delete-milestone",
+    "tools/delete-project",
+    "tools/delete-task",
+    "tools/get-conversation",
+    "tools/get-knowledge-document",
+    "tools/get-meeting",
+    "tools/get-member",
+    "tools/get-performance-review",
+    "tools/get-project",
+    "tools/get-task",
+    "tools/link-meeting-to-project",
+    "tools/list-conversations",
+    "tools/list-github-activity",
+    "tools/list-integrations",
+    "tools/list-knowledge-documents",
+    "tools/list-meetings",
+    "tools/list-milestones",
+    "tools/list-performance-reviews",
+    "tools/list-project-changelog",
+    "tools/list-project-members",
+    "tools/list-projects",
+    "tools/list-tasks",
+    "tools/list-team-members",
+    "services/possibl-studio-service",
+    "tools/remove-member-from-project",
+    "tools/unlink-meeting-from-project",
+    "tools/update-integration",
+    "tools/update-meeting",
+    "tools/update-member",
+    "tools/update-milestone",
+    "tools/update-project",
+    "tools/update-task"
+  ]
+}

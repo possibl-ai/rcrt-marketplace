@@ -1,0 +1,59 @@
+{
+  "name": "widget-def-image-gallery",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "ImageGallery Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "ImageGallery",
+    "description": "Responsive grid of images with alt text and optional captions.",
+    "defaults": {
+      "columns": 3
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": "string"
+              },
+              "alt": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "src",
+              "alt"
+            ]
+          }
+        },
+        "columns": {
+          "type": "integer",
+          "enum": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      "required": [
+        "images"
+      ]
+    }
+  }
+}

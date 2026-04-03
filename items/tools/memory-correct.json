@@ -1,0 +1,67 @@
+{
+  "name": "memory-correct",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Memory Correction Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Search, view, correct, or invalidate memory nodes. Use when you discover wrong information in your memory, or when the user tells you something you remembered is incorrect. Actions: search (find memory nodes by query), list (show recent nodes), correct (update a node's layers with corrected info), invalidate (soft-delete a wrong memory).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "search",
+            "list",
+            "correct",
+            "invalidate"
+          ],
+          "description": "search: find nodes by semantic query. list: show recent nodes. correct: fix a wrong node. invalidate: soft-delete a node."
+        },
+        "query": {
+          "type": "string",
+          "description": "Search query (for search action)"
+        },
+        "node_id": {
+          "type": "string",
+          "description": "Breadcrumb ID of the memory node to correct/invalidate"
+        },
+        "correction": {
+          "type": "string",
+          "description": "The corrected information to replace the wrong content (for correct action)"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why this memory is being corrected or invalidated"
+        },
+        "limit": {
+          "type": "number",
+          "description": "Max results for search/list (default: 10)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const limit = input.limit || 10;\n\n  switch (input.action) {\n    case 'list': {\n      const nodes = await ctx.rcrt.queryBreadcrumbs(['interpret:memory-node'], limit);\n      if (!nodes || nodes.length === 0) {\n        return { success: true, message: 'No memory nodes found', nodes: [] };\n      }\n      const summaries = nodes.map(n => ({\n        id: n.id,\n        topic: n.content?.topic_label || n.name,\n        r0: n.content?.R0 || '',\n        r2: n.content?.R2 || '',\n        updated: n.content?.last_layer_update || n.created_at,\n        agent: (n.tags || []).find(t => t.startsWith('for-agent:'))?.replace('for-agent:', '') || 'any'\n      }));\n      return { success: true, nodes: summaries };\n    }\n\n    case 'search': {\n      if (!input.query) return { success: false, error: 'query is required for search' };\n      const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs/search?q=${encodeURIComponent(input.query)}&tags=${encodeURIComponent('interpret:memory-node')}&limit=${limit}`);\n      if (!resp.ok) return { success: false, error: 'Search failed: ' + resp.status };\n      const results = await resp.json();\n      const items = Array.isArray(results) ? results : (results.results || results.breadcrumbs || []);\n      const summaries = items.map(n => ({\n        id: n.id,\n        topic: n.content?.topic_label || n.name,\n        r0: n.content?.R0 || '',\n        r2: n.content?.R2 || '',\n        r3: n.content?.R3 || '',\n        updated: n.content?.last_layer_update || n.created_at\n      }));\n      return { success: true, nodes: summaries };\n    }\n\n    case 'correct': {\n      if (!input.node_id) return { success: false, error: 'node_id is required' };\n      if (!input.correction) return { success: false, error: 'correction text is required' };\n\n      const node = await ctx.rcrt.getBreadcrumb(input.node_id);\n      if (!node) return { success: false, error: 'Memory node not found: ' + input.node_id };\n\n      const oldR2 = node.content?.R2 || '';\n      const correctionNote = 'CORRECTION: ' + (input.reason || 'Updated by agent') + '. ' + input.correction;\n\n      const updatedContent = { ...node.content };\n      updatedContent.R2 = input.correction;\n      updatedContent.R3 = correctionNote + '\\n\\nPrevious: ' + (node.content?.R3 || oldR2);\n      updatedContent.R1 = input.correction.length > 100 ? input.correction.slice(0, 100) + '...' : input.correction;\n      updatedContent.last_layer_update = new Date().toISOString();\n\n      await ctx.rcrt.updateBreadcrumb(input.node_id, {\n        content: updatedContent,\n        version: node.version || 1\n      });\n\n      return {\n        success: true,\n        message: 'Memory node corrected',\n        node_id: input.node_id,\n        topic: node.content?.topic_label || node.name,\n        old_r2: oldR2,\n        new_r2: input.correction\n      };\n    }\n\n    case 'invalidate': {\n      if (!input.node_id) return { success: false, error: 'node_id is required' };\n\n      const node = await ctx.rcrt.getBreadcrumb(input.node_id);\n      if (!node) return { success: false, error: 'Memory node not found: ' + input.node_id };\n\n      await ctx.rcrt.deleteBreadcrumb(input.node_id);\n\n      return {\n        success: true,\n        message: 'Memory node invalidated (soft-deleted)',\n        node_id: input.node_id,\n        topic: node.content?.topic_label || node.name,\n        reason: input.reason || 'Agent-initiated invalidation'\n      };\n    }\n\n    default:\n      return { success: false, error: 'Unknown action: ' + input.action };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

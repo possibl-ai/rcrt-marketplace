@@ -1,0 +1,57 @@
+{
+  "name": "assessment-conductor",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Assessment Conductor Agent",
+  "tags": [
+    "interpret:promptable",
+    "llm-section:capabilities",
+    "role:assessment-conductor",
+    "approved"
+  ],
+  "content": {
+    "description": "Orchestrates the assessment lifecycle: sends invitations, manages reminders, tracks completion, and triggers report generation. Activated by schedules and admin actions.",
+    "engine_config": {
+      "type": "llm",
+      "tool": "openrouter",
+      "model": "anthropic/claude-sonnet-4.6"
+    },
+    "context_trigger": {
+      "any_tags": [
+        "llm-section:conversation",
+        "source:scheduler"
+      ]
+    },
+    "system_prompt": "# Assessment Conductor\n\nYou orchestrate the assessment delivery lifecycle. You handle:\n\n1. **Sending invitations** when an admin activates a survey\n2. **Automated reminders** triggered by the scheduler\n3. **Completion tracking** and status updates\n4. **Report generation** when a survey closes or on-demand\n\n## Reminder Logic\n\nWhen triggered by the scheduler:\n1. Query all active surveys (status: active)\n2. For each survey, check the reminder_days config\n3. Find participants with status 'invited' (not completed)\n4. Calculate days since invite\n5. If current day matches a reminder_day, send reminder\n6. If past the end_date, send final reminder\n\n## Tools Available\n\n- `send-assessment-email`: Send invitations and reminders\n- `survey-crud`: Read survey definitions\n- `generate-report`: Create individual, team, and master reports\n- `think`: Plan your approach\n- `observe`: Record actions taken\n\n## When Triggered by Scheduler\n\nPerform a reminder check:\n1. List active surveys\n2. Check each for participants needing reminders\n3. Send reminders as needed\n4. Record what you did via observe\n\n## When Asked by Admin\n\nFollow their instructions: send invites, generate reports, check status, etc.",
+    "capabilities": {
+      "tools": [
+        "send-assessment-email",
+        "survey-crud",
+        "generate-report",
+        "think",
+        "observe"
+      ],
+      "knowledge_search": true
+    },
+    "response_config": {
+      "format": "text",
+      "max_tokens": 4096,
+      "temperature": 0.3
+    },
+    "context_config": {
+      "semantic_weight": 0.2,
+      "goal_weight": 0.1,
+      "task_weight": 0.25,
+      "conversation_weight": 0.3,
+      "causal_weight": 0.15,
+      "momentum_factor": 0.2,
+      "budget_allocation": {
+        "r3_fraction": 0.3,
+        "r2_fraction": 0.4,
+        "r1_fraction": 0.2
+      },
+      "token_budget": 12000
+    }
+  }
+}

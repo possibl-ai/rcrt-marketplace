@@ -1,0 +1,89 @@
+{
+  "name": "schedule-default",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Schedule Template: Default User Preferences",
+  "tags": [
+    "interpret:template",
+    "template:schedule-default",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "schedule-default",
+    "description": "Default scheduling preferences for new users. Provides sensible defaults that users can customize via conversation with their agent.",
+    "variables": [
+      {
+        "name": "user_id",
+        "description": "User ID this schedule belongs to",
+        "required": true
+      },
+      {
+        "name": "timezone",
+        "description": "User's timezone (IANA format, e.g., 'Australia/Melbourne', 'America/Los_Angeles')",
+        "required": false,
+        "default": "UTC"
+      }
+    ],
+    "scaffold": {
+      "timezone": "UTC",
+      "features": {
+        "daily_briefing": {
+          "enabled": true,
+          "time": "07:00",
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri"
+          ],
+          "include": [
+            "calendar",
+            "email",
+            "goals",
+            "weather"
+          ]
+        },
+        "email_digest": {
+          "enabled": true,
+          "frequency": "twice_daily",
+          "times": [
+            "08:00",
+            "17:00"
+          ],
+          "min_importance": "medium"
+        },
+        "proactive_checks": {
+          "enabled": true,
+          "frequency_minutes": 30,
+          "quiet_hours": {
+            "start": "22:00",
+            "end": "07:00"
+          }
+        },
+        "calendar_reminders": {
+          "enabled": true,
+          "advance_minutes": [
+            30,
+            15,
+            5
+          ],
+          "only_with_attendees": false
+        },
+        "goal_reminders": {
+          "enabled": true,
+          "check_frequency": "hourly"
+        }
+      },
+      "notification_preferences": {
+        "urgency_threshold": "medium",
+        "bundle_low_priority": true,
+        "max_per_hour": 10
+      }
+    },
+    "output_tags": [
+      "interpret:schedule-config"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "config-encoder",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Encoder Service Configuration",
+  "tags": [
+    "interpret:service-config",
+    "service:encoder",
+    "service:config",
+    "bootstrap"
+  ],
+  "content": {
+    "service": "encoder",
+    "description": "Generates embeddings for semantic search using gemini-embedding-001 via Vertex AI",
+    "enabled": true,
+    "model": {
+      "name": "gemini-embedding-001",
+      "dimensions": 768,
+      "provider": "vertex-ai"
+    },
+    "batch_size": 32,
+    "cache_enabled": true
+  }
+}

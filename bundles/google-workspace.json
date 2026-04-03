@@ -1,0 +1,27 @@
+{
+  "name": "google-workspace",
+  "version": "1.0.0",
+  "title": "Google Workspace",
+  "description": "Google Workspace integration \u2014 Calendar, Gmail, Drive, Docs, Sheets, Tasks, Contacts, Chat, Keep, and Maps. Requires Google OAuth connection.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "google-workspace"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "tools/google-docs",
+    "tools/google-keep",
+    "tools/google-maps",
+    "services/google-maps-service",
+    "tools/google-sheets",
+    "tools/google-tasks",
+    "tools/google-workspace",
+    "services/google-workspace-service"
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "name": "knowledge-bundle-authoring",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Marketplace Bundle Authoring Guide",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:procedural",
+    "topic:marketplace",
+    "topic:bundles",
+    "topic:packaging",
+    "for-agent:bundle-creator",
+    "for-agent:app-builder",
+    "priority:high",
+    "approved"
+  ],
+  "content": {
+    "overview": "How to create RCRT marketplace packages. A bundle is a set of JSON breadcrumb definitions plus a _bundle.json manifest. Packages are installed per-workspace via the dashboard or setup wizard.",
+    "bundle_structure": {
+      "directory": "definitions/marketplace/{package-name}/",
+      "manifest": "_bundle.json \u2014 lists package metadata and item names",
+      "items": "One JSON file per breadcrumb. Filename convention: {type}-{name}.json",
+      "manifest_fields": {
+        "name": "Package slug (lowercase, hyphens). Must be unique across marketplace.",
+        "display_name": "Human-readable name shown in the marketplace UI",
+        "description": "What this package provides. Shown in the marketplace listing.",
+        "icon": "Icon name for the UI (e.g., 'hammer', 'puzzle', 'workflow', 'package', 'flask-conical')",
+        "version": "Semver version string",
+        "category": "One of: platform, integrations, developer-tools, business, domain",
+        "items": "Array of breadcrumb name strings (NOT filenames). Order doesn't matter."
+      }
+    },
+    "item_types_and_conventions": {
+      "agents": {
+        "file": "agent-{name}.json",
+        "required_tags": [
+          "interpret:promptable",
+          "llm-section:capabilities",
+          "approved"
+        ],
+        "must_have": "system_prompt, capabilities, context_config"
+      },
+      "tools": {
+        "file": "tool-{name}.json",
+        "required_tags": [
+          "interpret:executable",
+          "llm-section:capabilities",
+          "approved"
+        ],
+        "must_have": "hooks.execute (or segment parents), input_schema"
+      },
+      "knowledge": {
+        "file": "knowledge-{topic}.json",
+        "required_tags": [
+          "interpret:knowledge",
+          "llm-section:capabilities",
+          "approved"
+        ],
+        "must_have": "content with structured information"
+      },
+      "services": {
+        "file": "service-{name}.json",
+        "required_tags": [
+          "interpret:service-def",
+          "service:{id}",
+          "auth-type:{type}",
+          "approved"
+        ],
+        "must_have": "service_id, auth_type, credential_fields"
+      },
+      "segments": {
+        "file": "segment-{name}.json",
+        "required_tags": [
+          "interpret:segment",
+          "approved"
+        ],
+        "must_have": "meta.segment, meta.service_config (if external API), hooks"
+      },
+      "stories": {
+        "file": "story-{agent-name}.json",
+        "required_tags": [
+          "interpret:story"
+        ],
+        "must_have": "story_text, optionally soul object"
+      },
+      "schedules": {
+        "file": "schedule-{name}.json",
+        "required_tags": [
+          "interpret:schedule",
+          "approved"
+        ],
+        "must_have": "cron, agent_target, trigger_tags"
+      },
+      "frontend_configs": {
+        "file": "frontend-config.json",
+        "required_tags": [
+          "interpret:frontend-config"
+        ],
+        "must_have": "pages, navigation, theme"
+      }
+    },
+    "dependency_resolution": {
+      "parent_names": "Every item uses parent_names (human-readable names) which are resolved to parent_ids (UUIDs) at install time.",
+      "resolution_order": "The installer topologically sorts items by parent_names dependencies. Parents are always created before children.",
+      "cross_package": "Items can reference platform-level breadcrumbs (e.g., parent_names: ['platform'], ['fetch'], ['apikey']). These resolve because engine segments exist before marketplace packages install.",
+      "intra_package": "Items within the same bundle can reference each other. The topological sort handles the ordering.",
+      "tip": "If parent_names resolution fails silently, the parent chain will be incomplete. Always use tool-bundle-validate to check."
+    },
+    "install_behavior": {
+      "fresh_install": "All items are created as new breadcrumbs in the workspace tenant.",
+      "upgrade": "Items with the same name are updated (content, tags, parent_ids synced). Version bump is recommended.",
+      "engine_sync": "Platform-level items (definitions/engine/) sync on every API gateway deploy. Marketplace items only update on explicit install/upgrade."
+    },
+    "checklist": [
+      "Every item has a name field",
+      "No identity in content (no content.name, no content.agent_id)",
+      "No eliminated tags (no tool:*, agent:*, scope:*, reports-to:*)",
+      "Every item has parent_names that resolve",
+      "Required tags present for each item type",
+      "Agents have context_config with LOD weights",
+      "Tools have hooks.execute or inherit from segment parents",
+      "_bundle.json items array lists all item names",
+      "Filenames follow conventions"
+    ]
+  }
+}

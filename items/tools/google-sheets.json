@@ -1,0 +1,97 @@
+{
+  "name": "google-sheets",
+  "title": "Google Sheets Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:google-workspace",
+    "approved",
+    "validated",
+    "topic:spreadsheets",
+    "topic:data",
+    "topic:productivity"
+  ],
+  "content": {
+    "description": "Create and interact with Google Sheets \u2014 read data, write rows, create spreadsheets, and analyze structured data. Use for budgets, tracking, reports, and any tabular data.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "description": "Which account to use when multiple are connected (e.g., 'work', 'personal'). Omit to use the primary account."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "read-range",
+            "write-range",
+            "append-rows",
+            "get-metadata",
+            "create-sheet"
+          ],
+          "description": "The action to perform"
+        },
+        "spreadsheet_id": {
+          "type": "string",
+          "description": "Google Sheets ID (for all actions except create)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Spreadsheet title (for create) or new sheet tab name (for create-sheet)"
+        },
+        "sheet_name": {
+          "type": "string",
+          "description": "Sheet tab name (default: 'Sheet1')"
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 notation range (e.g., 'A1:D10', 'Sheet1!A:C')"
+        },
+        "values": {
+          "type": "array",
+          "description": "2D array of values to write (for write-range, append-rows). Each inner array is a row.",
+          "items": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Column headers for create (optional, written as first row)"
+        },
+        "source_file_id": {
+          "type": "string",
+          "description": "File breadcrumb ID to import CSV/tabular data from. The tool reads the file content directly \u2014 use instead of values for large datasets from uploaded files."
+        },
+        "folder_id": {
+          "type": "string",
+          "description": "Google Drive folder ID to create in (optional)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const accountKey = input.account ? 'google-workspace:' + input.account : 'google-workspace';\n  const workspace = ctx.services[accountKey];\n  if (!workspace || !workspace.api_key) {\n    const available = Object.keys(ctx.services).filter(k => k.startsWith('google-workspace'));\n    if (input.account) {\n      return { error: `Google Workspace account '${input.account}' not found. Available: ${available.join(', ') || 'none \u2014 connect in Settings'}` };\n    }\n    return { error: `Google Workspace not connected. Please connect Google Workspace in Settings.${available.length > 0 ? ' Available accounts: ' + available.join(', ') : ''}` };\n  }\n\n  const accessToken = workspace.api_key;\n  const headers = { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' };\n  const baseUrl = 'https://sheets.googleapis.com/v4/spreadsheets';\n\n  try {\n    switch (input.action) {\n      case 'create': {\n        if (!input.title) return { error: 'create requires title' };\n\n        const metadata = { name: input.title, mimeType: 'application/vnd.google-apps.spreadsheet' };\n        if (input.folder_id) metadata.parents = [input.folder_id];\n\n        const createResp = await fetch('https://www.googleapis.com/drive/v3/files', {\n          method: 'POST', headers, body: JSON.stringify(metadata)\n        });\n        if (!createResp.ok) throw new Error(`Drive create error: ${createResp.status}`);\n        const file = await createResp.json();\n\n        if (input.headers && input.headers.length > 0) {\n          await fetch(`${baseUrl}/${file.id}/values/A1:append?valueInputOption=RAW`, {\n            method: 'POST', headers,\n            body: JSON.stringify({ values: [input.headers] })\n          });\n        }\n\n        return {\n          success: true,\n          spreadsheet_id: file.id,\n          title: input.title,\n          url: `https://docs.google.com/spreadsheets/d/${file.id}/edit`,\n          message: `Created spreadsheet \"${input.title}\"`\n        };\n      }\n\n      case 'read-range': {\n        if (!input.spreadsheet_id) return { error: 'read-range requires spreadsheet_id' };\n        const range = input.range || (input.sheet_name ? `${input.sheet_name}!A:ZZ` : 'A:ZZ');\n\n        const resp = await fetch(`${baseUrl}/${input.spreadsheet_id}/values/${encodeURIComponent(range)}`, { headers });\n        if (!resp.ok) throw new Error(`Sheets API error: ${resp.status}`);\n        const data = await resp.json();\n\n        const values = data.values || [];\n        return {\n          spreadsheet_id: input.spreadsheet_id,\n          range: data.range,\n          row_count: values.length,\n          headers: values.length > 0 ? values[0] : [],\n          rows: values.slice(0, 200)\n        };\n      }\n\n      case 'write-range': {\n        if (!input.spreadsheet_id || !input.range || !input.values) {\n          return { error: 'write-range requires spreadsheet_id, range, and values' };\n        }\n\n        const resp = await fetch(`${baseUrl}/${input.spreadsheet_id}/values/${encodeURIComponent(input.range)}?valueInputOption=USER_ENTERED`, {\n          method: 'PUT', headers,\n          body: JSON.stringify({ values: input.values })\n        });\n        if (!resp.ok) throw new Error(`Sheets write error: ${resp.status}`);\n        const result = await resp.json();\n\n        return {\n          success: true,\n          spreadsheet_id: input.spreadsheet_id,\n          updated_range: result.updatedRange,\n          updated_rows: result.updatedRows,\n          updated_cells: result.updatedCells\n        };\n      }\n\n      case 'append-rows': {\n        if (!input.spreadsheet_id || !input.values) {\n          return { error: 'append-rows requires spreadsheet_id and values' };\n        }\n        const range = input.range || (input.sheet_name ? `${input.sheet_name}!A:A` : 'A:A');\n\n        const resp = await fetch(`${baseUrl}/${input.spreadsheet_id}/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {\n          method: 'POST', headers,\n          body: JSON.stringify({ values: input.values })\n        });\n        if (!resp.ok) throw new Error(`Sheets append error: ${resp.status}`);\n        const result = await resp.json();\n\n        return {\n          success: true,\n          spreadsheet_id: input.spreadsheet_id,\n          updated_range: result.updates?.updatedRange,\n          updated_rows: result.updates?.updatedRows\n        };\n      }\n\n      case 'get-metadata': {\n        if (!input.spreadsheet_id) return { error: 'get-metadata requires spreadsheet_id' };\n\n        const resp = await fetch(`${baseUrl}/${input.spreadsheet_id}?fields=spreadsheetId,properties.title,sheets.properties`, { headers });\n        if (!resp.ok) throw new Error(`Sheets API error: ${resp.status}`);\n        const data = await resp.json();\n\n        return {\n          spreadsheet_id: data.spreadsheetId,\n          title: data.properties.title,\n          sheets: (data.sheets || []).map(s => ({\n            sheet_id: s.properties.sheetId,\n            title: s.properties.title,\n            row_count: s.properties.gridProperties?.rowCount,\n            column_count: s.properties.gridProperties?.columnCount\n          })),\n          url: `https://docs.google.com/spreadsheets/d/${data.spreadsheetId}/edit`\n        };\n      }\n\n      case 'create-sheet': {\n        if (!input.spreadsheet_id || !input.title) {\n          return { error: 'create-sheet requires spreadsheet_id and title' };\n        }\n\n        const resp = await fetch(`${baseUrl}/${input.spreadsheet_id}:batchUpdate`, {\n          method: 'POST', headers,\n          body: JSON.stringify({\n            requests: [{ addSheet: { properties: { title: input.title } } }]\n          })\n        });\n        if (!resp.ok) throw new Error(`Sheets create-sheet error: ${resp.status}`);\n        const result = await resp.json();\n        const newSheet = result.replies?.[0]?.addSheet?.properties;\n\n        return {\n          success: true,\n          spreadsheet_id: input.spreadsheet_id,\n          sheet_id: newSheet?.sheetId,\n          sheet_title: newSheet?.title\n        };\n      }\n\n      default:\n        return { error: `Unknown action: ${input.action}. Valid: create, read-range, write-range, append-rows, get-metadata, create-sheet` };\n    }\n  } catch (err) {\n    return { error: err.message };\n  }\n}",
+      "after": null
+    }
+  },
+  "parent_names": [
+    "platform"
+  ]
+}

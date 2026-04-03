@@ -1,0 +1,36 @@
+{
+  "name": "tool-lod-tune",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "LOD Tune",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Get the current LOD system configuration (L27 orthogonal array, 10 factors) with optional per-agent context_config. Returns all tunable parameters with their current values and descriptions.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Optional agent name to include per-agent LOD config alongside system defaults"
+        }
+      }
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  try {\n    var url = '/v1/system/lod18/config';\n    if (input.agent_id) url += '?agent_id=' + encodeURIComponent(input.agent_id);\n    var resp = await ctx.rcrt.fetch(url);\n    if (!resp.ok) return { success: false, error: 'Failed to get LOD config: ' + resp.status };\n    var config = await resp.json();\n    var tips = [];\n    var sys = config.system_defaults || {};\n    if (sys.AmplifyMultiplier && sys.AmplifyMultiplier > 4.0) tips.push('AmplifyMultiplier is ' + sys.AmplifyMultiplier + ' (high). Values >4.0 cause extreme viewpoint polarization. Consider reducing to 3.0.');\n    if (sys.R3TokenEstimate && sys.R3TokenEstimate < 800) tips.push('R3TokenEstimate is ' + sys.R3TokenEstimate + '. If your R3 layers are longer than ~' + (sys.R3TokenEstimate * 4) + ' chars, slots will overflow. Consider increasing.');\n    if (sys.KnowledgeBonus && sys.KnowledgeBonus > 0.5) tips.push('KnowledgeBonus is ' + sys.KnowledgeBonus + ' (high). This forces knowledge to R2 regardless of relevance. Consider reducing to 0.3.');\n    if (sys.MaxMemoryNodes && sys.MaxMemoryNodes > 300) tips.push('MaxMemoryNodes is ' + sys.MaxMemoryNodes + '. Loading 300+ nodes increases assembly time. Consider reducing if assembly_ms > 200.');\n    var agentConfig = config.agent_config;\n    if (agentConfig) {\n      var totalWeight = (agentConfig.semantic_weight || 0) + (agentConfig.goal_weight || 0) + (agentConfig.task_weight || 0) + (agentConfig.conversation_weight || 0) + (agentConfig.causal_weight || 0);\n      if (totalWeight < 0.5) tips.push('Agent factor weights sum to ' + totalWeight.toFixed(2) + ' (low). Consider increasing \u2014 weights should sum to ~1.0.');\n      if (totalWeight > 1.5) tips.push('Agent factor weights sum to ' + totalWeight.toFixed(2) + ' (high). Consider normalizing \u2014 weights should sum to ~1.0.');\n    }\n    return {\n      success: true,\n      system_defaults: sys,\n      agent_config: agentConfig || null,\n      tuning_tips: tips,\n      message: tips.length > 0 ? tips.length + ' tuning suggestions found' : 'Configuration looks reasonable'\n    };\n  } catch (e) { return { success: false, error: e.message }; }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    }
+  }
+}

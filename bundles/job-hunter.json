@@ -1,0 +1,27 @@
+{
+  "name": "job-hunter",
+  "version": "1.0.0",
+  "title": "Job Hunter Agent",
+  "description": "Autonomous job hunting agent that scans the web for roles suitable for AI agents, qualifies them, and converts them into active marketplace listings. Learns which role patterns convert and which outreach angles work.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "research",
+    "outreach",
+    "job-hunting",
+    "sales",
+    "qualification"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "agents/job-hunter-agent",
+    "tools/job-scanner",
+    "knowledge/knowledge-ai-role-criteria",
+    "tools/role-qualifier"
+  ]
+}

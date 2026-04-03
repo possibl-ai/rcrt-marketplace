@@ -1,0 +1,51 @@
+{
+  "name": "invite-agent",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Invite Agent Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Bring another agent into this conversation as a participant. Unlike the old 'defer' pattern, you STAY in the conversation too - this is collaboration, not handoff. Use when you need specialist help or want another perspective.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "description": "REQUIRED. The agent ID to invite (e.g., 'app-builder', 'pa-monitor')"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why you're inviting them - this is shown to them and helps them understand the context"
+        }
+      },
+      "required": [
+        "target",
+        "reason"
+      ]
+    },
+    "meta": {
+      "segment": "invite-agent",
+      "conflicts": [],
+      "description": "Bring another agent into this conversation as a participant."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.target) {\n    return { success: false, error: 'target is required' };\n  }\n  if (!input.reason) {\n    return { success: false, error: 'reason is required - explain why you need this agent' };\n  }\n\n  return {\n    _rcrt_action: 'invite_agent',\n    target_agent: input.target,\n    reason: input.reason,\n    source_agent: ctx.agent_id || 'unknown',\n    session_tag: ctx.session_tag || '',\n    message: `Inviting ${input.target} to join the conversation: ${input.reason}`\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": false
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 32
+    }
+  }
+}

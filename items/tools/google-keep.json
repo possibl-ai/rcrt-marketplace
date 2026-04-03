@@ -1,0 +1,105 @@
+{
+  "name": "google-keep",
+  "title": "Google Keep Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:google-workspace",
+    "approved",
+    "validated",
+    "topic:notes",
+    "topic:capture"
+  ],
+  "content": {
+    "description": "Quick note capture with Google Keep \u2014 create notes, lists, and reminders. Use for 'note to self' moments, shopping lists, quick ideas, and anything the user wants to jot down fast.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "description": "Which account to use when multiple are connected (e.g., 'work', 'personal'). Omit to use the primary account."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "create",
+            "get",
+            "update",
+            "archive",
+            "pin"
+          ],
+          "description": "The action to perform"
+        },
+        "note_id": {
+          "type": "string",
+          "description": "Note ID (for get, update, archive, pin)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Note title (for create, update)"
+        },
+        "content": {
+          "type": "string",
+          "description": "Note text content (for create, update)"
+        },
+        "list_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "checked": {
+                "type": "boolean"
+              }
+            }
+          },
+          "description": "Checklist items (for create as list, update)"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Labels/tags for the note"
+        },
+        "max_results": {
+          "type": "integer",
+          "description": "Max notes to return (default: 20)",
+          "default": 20
+        },
+        "filter": {
+          "type": "string",
+          "enum": [
+            "all",
+            "pinned",
+            "archived"
+          ],
+          "description": "Filter notes (default: all non-archived)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 32
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const accountKey = input.account ? 'google-workspace:' + input.account : 'google-workspace';\n  const workspace = ctx.services[accountKey];\n  if (!workspace || !workspace.api_key) {\n    const available = Object.keys(ctx.services).filter(k => k.startsWith('google-workspace'));\n    if (input.account) {\n      return { error: `Google Workspace account '${input.account}' not found. Available: ${available.join(', ') || 'none \u2014 connect in Settings'}` };\n    }\n    return { error: `Google Workspace not connected. Please connect Google Workspace in Settings.${available.length > 0 ? ' Available accounts: ' + available.join(', ') : ''}` };\n  }\n\n  const accessToken = workspace.api_key;\n  const headers = { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' };\n  const baseUrl = 'https://keep.googleapis.com/v1';\n\n  try {\n    switch (input.action) {\n      case 'list': {\n        const maxResults = input.max_results || 20;\n        let url = `${baseUrl}/notes?pageSize=${maxResults}`;\n        if (input.filter === 'archived') url += '&filter=trashed=false AND archived=true';\n        else if (input.filter !== 'all') url += '&filter=trashed=false AND archived=false';\n\n        const resp = await fetch(url, { headers });\n        if (!resp.ok) throw new Error(`Keep API error: ${resp.status}`);\n        const data = await resp.json();\n\n        return {\n          notes: (data.notes || []).map(n => ({\n            id: n.name,\n            title: n.title || '(untitled)',\n            content: n.body?.text?.text?.substring(0, 200) || null,\n            is_list: !!n.body?.list,\n            list_items: n.body?.list?.listItems?.slice(0, 10)?.map(i => ({\n              text: i.text?.text,\n              checked: i.checked || false\n            })) || null,\n            pinned: n.isPinned || false,\n            archived: n.isArchived || false,\n            labels: n.labels?.map(l => l.name) || [],\n            created: n.createTime,\n            updated: n.updateTime\n          }))\n        };\n      }\n\n      case 'create': {\n        if (!input.title && !input.content && !input.list_items) {\n          return { error: 'create requires at least title, content, or list_items' };\n        }\n\n        const note = {};\n        if (input.title) note.title = input.title;\n\n        if (input.list_items) {\n          note.body = {\n            list: {\n              listItems: input.list_items.map(item => ({\n                text: { text: item.text },\n                checked: item.checked || false\n              }))\n            }\n          };\n        } else if (input.content) {\n          note.body = { text: { text: input.content } };\n        }\n\n        const resp = await fetch(`${baseUrl}/notes`, {\n          method: 'POST', headers, body: JSON.stringify(note)\n        });\n        if (!resp.ok) throw new Error(`Keep create error: ${resp.status}`);\n        const created = await resp.json();\n\n        return {\n          success: true,\n          note_id: created.name,\n          title: created.title,\n          message: `Note created: \"${created.title || '(untitled)'}\"`\n        };\n      }\n\n      case 'get': {\n        if (!input.note_id) return { error: 'get requires note_id' };\n\n        const resp = await fetch(`${baseUrl}/${input.note_id}`, { headers });\n        if (!resp.ok) throw new Error(`Keep API error: ${resp.status}`);\n        const n = await resp.json();\n\n        return {\n          id: n.name,\n          title: n.title,\n          content: n.body?.text?.text || null,\n          list_items: n.body?.list?.listItems?.map(i => ({\n            text: i.text?.text,\n            checked: i.checked || false\n          })) || null,\n          pinned: n.isPinned || false,\n          archived: n.isArchived || false,\n          labels: n.labels?.map(l => l.name) || [],\n          created: n.createTime,\n          updated: n.updateTime\n        };\n      }\n\n      case 'update': {\n        if (!input.note_id) return { error: 'update requires note_id' };\n        const updates = {};\n        if (input.title !== undefined) updates.title = input.title;\n        if (input.content !== undefined) updates.body = { text: { text: input.content } };\n        if (input.list_items) {\n          updates.body = {\n            list: {\n              listItems: input.list_items.map(item => ({\n                text: { text: item.text },\n                checked: item.checked || false\n              }))\n            }\n          };\n        }\n\n        const resp = await fetch(`${baseUrl}/${input.note_id}`, {\n          method: 'PATCH', headers, body: JSON.stringify(updates)\n        });\n        if (!resp.ok) throw new Error(`Keep update error: ${resp.status}`);\n\n        return { success: true, note_id: input.note_id, message: 'Note updated' };\n      }\n\n      case 'archive': {\n        if (!input.note_id) return { error: 'archive requires note_id' };\n\n        const resp = await fetch(`${baseUrl}/${input.note_id}`, {\n          method: 'PATCH', headers,\n          body: JSON.stringify({ isArchived: true })\n        });\n        if (!resp.ok) throw new Error(`Keep archive error: ${resp.status}`);\n\n        return { success: true, note_id: input.note_id, message: 'Note archived' };\n      }\n\n      case 'pin': {\n        if (!input.note_id) return { error: 'pin requires note_id' };\n\n        const resp = await fetch(`${baseUrl}/${input.note_id}`, {\n          method: 'PATCH', headers,\n          body: JSON.stringify({ isPinned: true })\n        });\n        if (!resp.ok) throw new Error(`Keep pin error: ${resp.status}`);\n\n        return { success: true, note_id: input.note_id, message: 'Note pinned' };\n      }\n\n      default:\n        return { error: `Unknown action: ${input.action}. Valid: list, create, get, update, archive, pin` };\n    }\n  } catch (err) {\n    return { error: err.message };\n  }\n}",
+      "after": null
+    }
+  },
+  "parent_names": [
+    "platform"
+  ]
+}

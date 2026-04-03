@@ -1,0 +1,18 @@
+{
+  "name": "survey-building-knowledge",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Survey Design Best Practices",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "survey-building",
+    "type": "reference",
+    "title": "Survey and Assessment Design Best Practices",
+    "body": "## Survey Design Principles\n\n### Question Clusters\n- Group related questions into clusters of 4-8 items\n- Each cluster should measure a single capability or competency area\n- Use consistent question phrasing within a cluster\n- Order clusters from most concrete/observable to most abstract\n\n### Rating Scales\nCommon scales for capability assessments:\n- **5-point capability**: Limited / Developing / Satisfactory / Advanced / Expert\n- **5-point frequency**: Never / Rarely / Sometimes / Often / Always\n- **5-point agreement**: Strongly Disagree / Disagree / Neutral / Agree / Strongly Agree\n- Always include NA (Not Applicable) when questions may not apply to all roles\n\n### Question Writing\n- Use second person (\"You consistently...\") for self-assessments\n- Be specific and observable: \"You maintain a structured prospecting plan\" not \"You are good at prospecting\"\n- Avoid double-barrelled questions (asking two things at once)\n- Avoid leading questions that suggest the desired answer\n- Keep questions under 30 words\n\n### Metric Questions (Quantitative)\n- Use defined ranges, not open numeric fields\n- Provide 5-6 options covering the full realistic range\n- Include anchors at both ends\n- Example: 'How many prospecting conversations per week?' with ranges 0-25, 26-50, 51-75, 76-100, 100+\n\n### Multi-Rater / 360 Design\n- Self-assessment and manager assessment should use identical questions for comparison\n- Manager-specific questions should be in a separate section\n- Senior leader assessments typically assess managers on leadership behaviours, not operational skills\n- Keep manager assessment per-team-member to 7-10 minutes\n\n### Survey Length\n- Self-assessment: aim for 10-15 minutes (40-60 rating-scale questions + 5-10 metric questions)\n- Manager per-team-member: aim for 7-10 minutes (same questions as self-assessment)\n- Leader-specific section: 6-10 additional questions\n- Total should not exceed 20 minutes for any single sitting\n\n### Email Best Practices\n- Invitation should explain purpose, expected time, and deadline\n- Reminders should be progressively more urgent\n- Include the direct link prominently\n- Personalise with first name\n- State that individual responses inform development planning\n- For leaders, acknowledge the time investment across multiple assessments\n\n### Participant Types\nCommon patterns:\n- **Salesperson**: Self-assessment only\n- **Team Leader**: Self-assessment + assess each team member + leader-specific questions\n- **Senior Leader**: Assess leaders who report to them + strategic leadership questions\n\n### Reporting\n- Individual reports: spider/radar chart of cluster scores, self vs manager comparison\n- Team reports: heatmap of team scores across clusters, identify team-wide gaps\n- Master report: organisation-wide distribution per cluster, top strengths and development priorities"
+  }
+}

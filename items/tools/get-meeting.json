@@ -1,0 +1,42 @@
+{
+  "name": "get-meeting",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Get Meeting Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Get full meeting details including transcript, summary, action items, extracted requirements, participants, and linked projects.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "meeting_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('id', `eq.${input.meeting_id}`);\n  params.set('select', '*,participants:meeting_participants(*),linked_projects:meeting_project_links(project_id,project:projects(id,name))');\n  const res = await fetch(`${base}/meetings?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  if (!data || data.length === 0) return { success: false, error: `Meeting not found: ${input.meeting_id}` };\n  return data[0];\n}",
+      "after": null
+    }
+  }
+}

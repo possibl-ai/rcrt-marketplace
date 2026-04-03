@@ -1,0 +1,114 @@
+{
+  "name": "knowledge-fhb-costs",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "NSW First Home Buyer Cost Calculator",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:procedural",
+    "topic:costs",
+    "topic:stamp-duty",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "fhb-costs",
+    "summary": "NSW stamp duty rates, first home buyer concessions, LMI thresholds, and true acquisition cost formula for calculating the real cost of buying a property in New South Wales.",
+    "content": {
+      "stamp_duty_nsw": {
+        "standard_rates": [
+          {
+            "bracket": "$0 - $17,000",
+            "rate": "$1.25 per $100"
+          },
+          {
+            "bracket": "$17,001 - $36,000",
+            "rate": "$212 + $1.50 per $100 over $17,000"
+          },
+          {
+            "bracket": "$36,001 - $97,000",
+            "rate": "$497 + $1.75 per $100 over $36,000"
+          },
+          {
+            "bracket": "$97,001 - $364,000",
+            "rate": "$1,565 + $3.50 per $100 over $97,000"
+          },
+          {
+            "bracket": "$364,001 - $1,212,000",
+            "rate": "$10,910 + $4.50 per $100 over $364,000"
+          },
+          {
+            "bracket": "$1,212,001 - $3,636,000",
+            "rate": "$49,070 + $5.50 per $100 over $1,212,000"
+          },
+          {
+            "bracket": "Over $3,636,000",
+            "rate": "$182,390 + $7.00 per $100 over $3,636,000"
+          }
+        ],
+        "first_home_buyer_concessions": {
+          "full_exemption": "Properties up to $800,000 \u2014 no stamp duty",
+          "partial_concession": "Properties $800,001 to $1,000,000 \u2014 sliding scale reduction",
+          "no_concession": "Properties above $1,000,000 \u2014 standard rates apply",
+          "note": "Must be a new or existing home, buyer must be 18+, Australian citizen or PR, never owned property in Australia"
+        }
+      },
+      "lmi": {
+        "description": "Lenders Mortgage Insurance \u2014 required when borrowing more than 80% of property value (LVR > 80%)",
+        "typical_costs": [
+          {
+            "lvr": "80-85%",
+            "on_500k": 4000,
+            "on_1m": 11000
+          },
+          {
+            "lvr": "85-90%",
+            "on_500k": 8000,
+            "on_1m": 22000
+          },
+          {
+            "lvr": "90-95%",
+            "on_500k": 16000,
+            "on_1m": 45000
+          }
+        ],
+        "note": "LMI can be capitalised into the loan. Some lenders offer LMI waivers for certain professions."
+      },
+      "typical_costs": {
+        "conveyancer_solicitor": {
+          "range": "$1,500 - $4,000",
+          "typical": 3000
+        },
+        "building_pest_inspection": {
+          "range": "$400 - $1,200",
+          "typical_apartment": 550,
+          "typical_house": 800
+        },
+        "strata_report": {
+          "range": "$250 - $400",
+          "typical": 350,
+          "note": "Apartments/strata only"
+        },
+        "survey_report": {
+          "range": "$500 - $1,500",
+          "note": "House purchases, optional"
+        },
+        "moving_costs": {
+          "range": "$1,000 - $5,000",
+          "typical": 2500
+        },
+        "utilities_connection": {
+          "range": "$200 - $500",
+          "typical": 300
+        }
+      },
+      "true_acquisition_cost_formula": "Price Guide + Stamp Duty + LMI + Legal Fees + Inspections + Strata Report + Moving Costs + Renovation Budget = True Acquisition Cost",
+      "grants": {
+        "first_home_owner_grant": "$10,000 for new homes valued up to $600,000 (or $750,000 including land)",
+        "first_home_super_saver": "Withdraw up to $50,000 from voluntary super contributions for first home deposit",
+        "help_to_buy": "Government equity contribution of up to 40% for new homes, 30% for existing (income caps apply)"
+      }
+    }
+  }
+}

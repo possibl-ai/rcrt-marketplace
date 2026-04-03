@@ -1,0 +1,22 @@
+{
+  "name": "card-gallery",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Image Gallery Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Heading and image grid from input.images or input.items.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var title = input.title != null ? String(input.title) : 'Gallery';\n  var images = input.images || input.items || [];\n  var cols = input.columns != null ? Number(input.columns) : 3;\n  var gridChildren = [];\n  var i;\n  for (i = 0; i < images.length; i++) {\n    var img = images[i];\n    var src = '';\n    var alt = '';\n    if (img && typeof img === 'object') {\n      src = String(img.src || img.url || '');\n      alt = String(img.alt || '');\n    } else {\n      src = String(img);\n    }\n    gridChildren.push({ type: 'image', src: src, alt: alt, aspect: 'square' });\n  }\n  return {\n    type: 'card',\n    children: [{ type: 'col', gap: '3', children: [\n      { type: 'heading', level: 3, value: title },\n      { type: 'grid', columns: cols, gap: '3', children: gridChildren }\n    ]}]\n  };\n}",
+      "after": null
+    },
+    "widget_type": "ImageGallery"
+  }
+}

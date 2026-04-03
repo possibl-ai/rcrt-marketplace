@@ -1,0 +1,28 @@
+{
+  "name": "retry",
+  "parent_names": [
+    "fetch"
+  ],
+  "title": "Retry Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Wraps execution with exponential backoff retry logic. Retries on transient HTTP errors (429, 500, 502, 503, 504).",
+    "meta": {
+      "segment": "retry",
+      "domain": "web",
+      "conflicts": [
+        "circuit-breaker"
+      ],
+      "description": "Exponential backoff retry on transient failures."
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  ctx._retry = {\n    maxAttempts: ctx.config.retry_max_attempts || 3,\n    baseDelayMs: ctx.config.retry_base_delay_ms || 1000,\n    retryableStatuses: new Set([429, 500, 502, 503, 504])\n  };\n  ctx.log.push({ segment: 'retry', phase: 'before', maxAttempts: ctx._retry.maxAttempts });\n  return ctx;\n}",
+      "execute": "async function execute(ctx) {\n  const { maxAttempts, baseDelayMs, retryableStatuses } = ctx._retry;\n  let lastError;\n  for (let attempt = 1; attempt <= maxAttempts; attempt++) {\n    try {\n      const response = await fetch(ctx.url, ctx.options);\n      if (response.ok) {\n        const contentType = response.headers.get('content-type') || '';\n        if (contentType.includes('application/json')) return await response.json();\n        return { text: await response.text(), status: response.status };\n      }\n      if (!retryableStatuses.has(response.status)) {\n        const body = await response.text().catch(() => '');\n        throw new Error(`HTTP ${response.status}: ${body.slice(0, 200)}`);\n      }\n      lastError = new Error(`HTTP ${response.status}`);\n    } catch (err) {\n      lastError = err;\n      if (attempt >= maxAttempts) throw err;\n      if (!err.message.includes('HTTP 4') && !err.message.includes('HTTP 5') && err.name !== 'TypeError') throw err;\n    }\n    const delay = baseDelayMs * Math.pow(2, attempt - 1) + Math.random() * 500;\n    ctx.log.push({ segment: 'retry', attempt, delay: Math.round(delay) });\n    await new Promise(r => setTimeout(r, delay));\n  }\n  throw lastError || new Error('retry: all attempts exhausted');\n}",
+      "after": null
+    }
+  }
+}

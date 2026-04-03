@@ -1,0 +1,71 @@
+{
+  "name": "knowledge-properlii-codebase",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Properlii Frontend Codebase Guide",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:procedural",
+    "topic:codebase",
+    "topic:frontend",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "properlii-codebase",
+    "summary": "Technical guide for the Properlii frontend codebase \u2014 file structure, routing, design system, and patterns for adding pages and components.",
+    "content": {
+      "repository": "possibl-ai/properlii-frontend",
+      "stack": "Vite + React 18 + TypeScript + Tailwind CSS 3",
+      "file_structure": {
+        "src/App.tsx": "Main app with routing. Add new routes here as <Route path='...' element={<Component />} /> inside the AppLayout Route.",
+        "src/main.tsx": "Entry point. FirebaseAuthProvider + TooltipProvider wrapping App.",
+        "src/index.css": "Properlii design tokens (CSS variables). Primary: black, Accent: #2563EB blue.",
+        "src/pages/": "Page components. Each is a default export React component. Current pages: Landing, Shortlist, PropertyDetail, BuyerJourney, ChatPage.",
+        "src/components/layout/AppLayout.tsx": "Shell layout with white sidebar, mobile bottom tabs, Properlii logo.",
+        "src/components/layout/ChatInput.tsx": "Chat text input with file attachment.",
+        "src/components/layout/SessionSidebar.tsx": "Chat session history sidebar.",
+        "src/components/conversation/ConversationStream.tsx": "Chat message renderer with markdown, tool activity, thinking indicators.",
+        "src/components/conversation/QuestionFormCard.tsx": "Interactive form renderer for the ask tool.",
+        "src/components/ui/": "Shadcn-style UI primitives (button, card, badge, tabs, etc.).",
+        "src/lib/mock-data.ts": "Mock property data (5 Sydney properties) + buyer journey stages. Used by Shortlist and PropertyDetail pages.",
+        "src/lib/api-client.ts": "RCRT API client with SSE streaming. ProperliiApiClient class.",
+        "src/lib/store.ts": "Zustand store for auth, sessions, stream items, streaming state.",
+        "src/lib/utils.ts": "cn() helper + formatCurrency() for AUD.",
+        "src/lib/types.ts": "TypeScript types for sessions, stream items, etc."
+      },
+      "design_system": {
+        "accent_color": "#2563EB (Properlii blue \u2014 used for buttons, active states, links)",
+        "primary": "Black text for headings",
+        "background": "White (#FFFFFF)",
+        "cards": "rounded-2xl border border-border bg-white",
+        "buttons": "bg-[#2563EB] hover:bg-[#1d4ed8] text-white rounded-xl",
+        "font": "Inter (loaded from Google Fonts)",
+        "spacing": "Tailwind default + custom spacing vars",
+        "border_radius": "rounded-xl for buttons, rounded-2xl for cards"
+      },
+      "how_to_add_a_page": [
+        "1. Create a new file in src/pages/ (e.g. src/pages/MyNewPage.tsx)",
+        "2. Export a default React component",
+        "3. Import it in src/App.tsx",
+        "4. Add a <Route path='/my-new-page' element={<MyNewPage />} /> inside the AppLayout Route group",
+        "5. Optionally add a nav item in src/components/layout/AppLayout.tsx navItems array"
+      ],
+      "how_to_add_a_component": [
+        "1. Create a new file in src/components/ (use appropriate subdirectory)",
+        "2. Use named exports",
+        "3. Import from @/components/ui/ for primitives (Button, Card, Badge, etc.)",
+        "4. Use cn() from @/lib/utils for conditional classes",
+        "5. Follow the Properlii design system \u2014 blue accent, rounded corners, clean white backgrounds"
+      ],
+      "important_patterns": {
+        "routing": "React Router v7. All app routes are inside <Route element={<AppLayout />}> in App.tsx.",
+        "state": "Zustand store at src/lib/store.ts. Access with useStore() hook.",
+        "api": "getClient() from src/lib/api-client.ts returns the ProperliiApiClient singleton.",
+        "styling": "Tailwind utility classes. Design tokens in index.css as CSS variables. Use hsl(var(--...)) pattern.",
+        "icons": "lucide-react for all icons."
+      }
+    }
+  }
+}

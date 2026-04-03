@@ -1,0 +1,72 @@
+{
+  "name": "tool-bundle-export",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Bundle Export",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Export a list of breadcrumbs as a bundle definition. Returns the _bundle.json manifest and each item's JSON representation, ready for packaging.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "bundle_name": {
+          "type": "string",
+          "description": "Package name (lowercase, hyphens)"
+        },
+        "display_name": {
+          "type": "string",
+          "description": "Human-readable display name"
+        },
+        "description": {
+          "type": "string",
+          "description": "What this package does"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "platform",
+            "integrations",
+            "developer-tools",
+            "business",
+            "domain"
+          ],
+          "description": "Package category"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Icon name (e.g., 'hammer', 'puzzle', 'workflow')"
+        },
+        "item_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Breadcrumb names to include in the bundle"
+        }
+      },
+      "required": [
+        "bundle_name",
+        "display_name",
+        "description",
+        "item_names"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  var items = [];\n  var errors = [];\n  for (var i = 0; i < input.item_names.length; i++) {\n    var name = input.item_names[i];\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(name));\n    if (!resp.ok) { errors.push('Failed to fetch: ' + name); continue; }\n    var list = await resp.json();\n    if (list.length === 0) { errors.push('Not found: ' + name); continue; }\n    var bc = list[0];\n    var parentNames = ['platform'];\n    if (bc.parent_ids && bc.parent_ids.length > 0) {\n      var parentResp = await ctx.rcrt.fetch('/v1/breadcrumbs?ids=' + bc.parent_ids.join(','));\n      if (parentResp.ok) {\n        var parents = await parentResp.json();\n        parentNames = parents.map(function(p) { return p.name; }).filter(function(n) { return !!n; });\n        if (parentNames.length === 0) parentNames = ['platform'];\n      }\n    }\n    items.push({\n      name: bc.name,\n      parent_names: parentNames,\n      title: bc.title,\n      tags: bc.tags,\n      content: bc.content\n    });\n  }\n  var bundle = {\n    name: input.bundle_name,\n    display_name: input.display_name,\n    description: input.description,\n    icon: input.icon || 'package',\n    version: '1.0.0',\n    category: input.category || 'platform',\n    items: items.map(function(item) { return item.name; })\n  };\n  return {\n    success: errors.length === 0,\n    bundle_manifest: bundle,\n    items: items,\n    errors: errors,\n    message: 'Exported ' + items.length + ' items. ' + (errors.length > 0 ? errors.length + ' errors.' : 'Ready to package.')\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    }
+  }
+}

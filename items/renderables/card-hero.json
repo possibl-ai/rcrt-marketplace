@@ -1,0 +1,22 @@
+{
+  "name": "card-hero",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Hero Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Hero block with primary heading, lead text, optional CTA, and gradient-style background via style props.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var style = input.style;\n  if (!style || typeof style !== 'object') style = { bg: 'gradient-primary' };\n  var heading = input.heading != null ? String(input.heading) : (input.title != null ? String(input.title) : 'Welcome');\n  var lead = input.lead != null ? String(input.lead) : (input.subtitle != null ? String(input.subtitle) : '');\n  var children = [\n    { type: 'heading', level: 1, value: heading },\n    { type: 'text', value: lead, variant: 'lead' }\n  ];\n  if (input.cta_label && input.cta_href) {\n    children.push({ type: 'button', label: String(input.cta_label), href: String(input.cta_href), variant: 'primary' });\n  } else if (input.cta && input.cta.label && input.cta.href) {\n    children.push({ type: 'button', label: String(input.cta.label), href: String(input.cta.href), variant: 'primary' });\n  }\n  return {\n    type: 'card',\n    style: style,\n    children: [{ type: 'col', gap: '3', children: children }]\n  };\n}",
+      "after": null
+    },
+    "widget_type": "HeroSection"
+  }
+}

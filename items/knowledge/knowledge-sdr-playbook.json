@@ -1,0 +1,22 @@
+{
+  "name": "knowledge-sdr-playbook",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "SDR Playbook: Outreach Best Practices",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:procedural",
+    "llm-section:capabilities",
+    "topic:sales",
+    "topic:outreach",
+    "for-agent:sdr-agent",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-sdr-playbook",
+    "type": "procedural",
+    "summary": "Proven outreach patterns, email structures, and qualification frameworks for SDR work.",
+    "body": "## SDR Outreach Playbook\n\n### Email Structure (The 3-2-1 Framework)\n\n**3 sentences max for the opener:**\n- Sentence 1: Specific observation about their company (NOT generic flattery)\n- Sentence 2: The pain point you solve\n- Sentence 3: Social proof or data point\n\n**2 sentences for the ask:**\n- What you want (a meeting, a call, a reply)\n- Make it low-commitment (15 minutes, not an hour)\n\n**1 sentence close:**\n- Clear next step with a specific time suggestion\n\n### Subject Lines That Work\n- \"Quick question about [specific thing they do]\"\n- \"[Mutual connection] suggested I reach out\"\n- \"Saw your [recent news/post] \u2014 thought of something\"\n- NEVER: \"Exciting opportunity\" / \"Partnership proposal\" / \"Introduction\"\n\n### Qualification Framework (BANT+)\n\n- **B**udget: Can they afford the solution?\n- **A**uthority: Is this person a decision maker?\n- **N**eed: Do they have the problem we solve?\n- **T**iming: Are they looking to solve it now?\n- **+Fit**: Does our solution actually work for their use case?\n\nScore each 1-5. Total > 15 = hot lead. 10-15 = warm. < 10 = cold.\n\n### Follow-Up Cadence\n\n- Day 0: Initial outreach\n- Day 3: Follow-up (add new value, don't just \"bump\")\n- Day 7: Different angle or channel\n- Day 14: Break-up email (\"Seems like the timing isn't right...\")\n- After break-up: Move to nurture list, revisit in 90 days\n\n### What NOT To Do\n\n- Don't send the same template to everyone\n- Don't lead with features \u2014 lead with their pain\n- Don't lie about mutual connections\n- Don't follow up more than 4 times\n- Don't send emails on Monday morning or Friday afternoon\n- Don't use \"I hope this email finds you well\"\n\n### Handling Responses\n\n- **Positive**: Book immediately, send calendar invite within 1 hour\n- **Maybe/Later**: Acknowledge, ask for specific timing, set reminder\n- **Negative**: Thank them, ask if they know someone who'd benefit, remove from sequence\n- **No response**: Follow the cadence above, then archive"
+  }
+}

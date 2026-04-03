@@ -1,0 +1,24 @@
+{
+  "name": "config-context-builder",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Context Builder Service Configuration",
+  "tags": [
+    "interpret:service-config",
+    "service:context-builder",
+    "service:config",
+    "bootstrap"
+  ],
+  "content": {
+    "service": "context-builder",
+    "description": "Assembles context for agent activations",
+    "enabled": true,
+    "storyteller_integration": {
+      "enabled": true,
+      "include_story_in_context": true,
+      "story_placement": "static_context",
+      "trigger_story_update_async": true
+    }
+  }
+}

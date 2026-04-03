@@ -1,0 +1,24 @@
+{
+  "name": "segment-builder",
+  "version": "1.0.0",
+  "title": "Segment Builder",
+  "description": "Build SAPL segments and composed tools. Design API integration pipelines, preview segment chains, and scaffold new service integrations from API specs.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "segment-builder"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "knowledge/knowledge-sapl-patterns",
+    "knowledge/knowledge-segment-library",
+    "agents/segment-builder",
+    "tools/tool-segment-preview",
+    "tools/tool-segment-scaffold"
+  ]
+}

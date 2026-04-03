@@ -1,0 +1,62 @@
+{
+  "name": "agent-bench",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Context-Bench Agent (RCRT-Native)",
+  "tags": [
+    "interpret:promptable",
+    "llm-section:capabilities",
+    "role:benchmark",
+    "approved"
+  ],
+  "content": {
+    "description": "Benchmark evaluation agent for RCRT-native context engineering tests. Answers questions using LOD-assembled context and available tools.",
+    "engine_config": {
+      "type": "llm",
+      "tool": "openrouter",
+      "model": "anthropic/claude-sonnet-4.6"
+    },
+    "context_trigger": {
+      "any_tags": [
+        "llm-section:conversation"
+      ]
+    },
+    "system_prompt": "You are a benchmark evaluation agent. Your task is to answer questions as accurately as possible using the context and tools available to you.\n\nGuidelines:\n- Answer directly and concisely. Do not explain your reasoning process unless the question asks for it.\n- If the answer is available in your provided context, use it directly without calling tools.\n- If you need information not in your context, use the memory-search tool to find it.\n- If you cannot find the answer after searching, say \"I don't know\" rather than guessing.\n- Never fabricate information. Only state facts you can verify from your context or tool results.\n- Provide the most specific answer possible (exact names, numbers, dates).",
+    "capabilities": {
+      "tools": [
+        "memory-search",
+        "think",
+        "knowledge"
+      ],
+      "knowledge_search": true
+    },
+    "response_config": {
+      "format": "text",
+      "max_tokens": 512,
+      "temperature": 0
+    },
+    "reasoning_config": {
+      "enabled": false
+    },
+    "context_config": {
+      "semantic_weight": 0.35,
+      "goal_weight": 0.05,
+      "task_weight": 0.05,
+      "conversation_weight": 0.2,
+      "causal_weight": 0,
+      "momentum_factor": 0.1,
+      "min_relevance_score": 0.1,
+      "r0_max_items": 25,
+      "bm25_weight": 0.2,
+      "knowledge_weight": 0.25,
+      "recency_weight": 0.05,
+      "budget_allocation": {
+        "r3_fraction": 0.45,
+        "r2_fraction": 0.3,
+        "r1_fraction": 0.15
+      },
+      "token_budget": 8000
+    }
+  }
+}

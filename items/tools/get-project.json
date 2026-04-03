@@ -1,0 +1,43 @@
+{
+  "name": "get-project",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Get Project Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Get full details of a single project including owner, assignments, milestones, and tasks.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "description": "UUID of the project."
+        }
+      },
+      "required": [
+        "project_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('id', `eq.${input.project_id}`);\n  params.set('select', '*,owner:profiles(id,name,role,avatar_url),assignments:project_assignments(*,member:profiles(id,name,role,avatar_url)),milestones(*),tasks(*)');\n  const res = await fetch(`${base}/projects?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  if (!data || data.length === 0) return { success: false, error: `Project not found: ${input.project_id}` };\n  return data[0];\n}",
+      "after": null
+    }
+  }
+}

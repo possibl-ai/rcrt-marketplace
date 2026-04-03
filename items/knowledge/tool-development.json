@@ -1,0 +1,103 @@
+{
+  "name": "tool-development",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Tool Development: SAPL Hooks, Segments & Patterns",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:reference",
+    "topic:tool-development",
+    "topic:sapl",
+    "topic:code-patterns",
+    "for-agent:app-builder",
+    "priority:high",
+    "approved"
+  ],
+  "content": {
+    "overview": "Complete reference for writing RCRT tools in SAPL format. Tools use the hooks pattern (before/execute/after) within segments that compose into parent tools.",
+    "sapl_tool_structure": {
+      "description": "Every SAPL tool uses content.hooks, NOT content.code",
+      "v3_identity_rule": "Identity is the breadcrumb `name` field. NEVER put identity in content (no content.name, no content.agent_id). NEVER use tool:* or agent:* tags for identity. Look up by name via GET /v1/breadcrumbs?name=<name>.",
+      "template": {
+        "name": "my-tool",
+        "parent_names": [
+          "platform"
+        ],
+        "title": "My Tool",
+        "tags": [
+          "interpret:executable",
+          "llm-section:capabilities",
+          "approved"
+        ],
+        "content": {
+          "description": "What this tool does",
+          "input_schema": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "hooks": {
+            "before": null,
+            "execute": "async function execute(input, ctx) { return { success: true }; }",
+            "after": null
+          },
+          "permissions": {
+            "net": true
+          },
+          "limits": {
+            "timeout_ms": 30000,
+            "memory_mb": 128
+          }
+        }
+      },
+      "rules": [
+        "ALWAYS use content.hooks with before/execute/after \u2014 NEVER content.code",
+        "Segments have parent_names pointing to their parent tool or ['platform']",
+        "Execute hook: async function execute(input, ctx) { ... }",
+        "Before hook: runs pre-processing, can modify input",
+        "After hook: runs post-processing on the result",
+        "Must return a JSON-serializable object",
+        "Never throw \u2014 return { success: false, error: '...' }",
+        "Timeout: 30s default (configurable via limits.timeout_ms)",
+        "Net access must be enabled via permissions.net: true"
+      ]
+    },
+    "segment_model": {
+      "description": "Segments compose into parent tools. Each segment has its own hooks.",
+      "rules": [
+        "Tag with interpret:segment to mark as a segment",
+        "Use meta.segment to identify the segment name",
+        "meta.conflicts lists other segments this conflicts with",
+        "parent_names links to the parent tool or platform"
+      ]
+    },
+    "ctx_object": {
+      "properties": {
+        "api_url": "RCRT API gateway base URL",
+        "api_key": "Internal service API key",
+        "tenant_id": "Current tenant UUID",
+        "user_id": "Current user UUID",
+        "agent_id": "Agent that invoked this tool",
+        "session_id": "Current session UUID",
+        "session_tag": "Full session tag (session:{id})",
+        "services": "Resolved service credentials keyed by name",
+        "home_timezone": "User's home timezone",
+        "rcrt": "RCRT API client (createBreadcrumb, queryBreadcrumbs, fetch)"
+      }
+    },
+    "common_patterns": {
+      "external_api": "const svc = ctx.services['my-service'];\nif (!svc) return { success: false, error: 'my-service not configured' };\nconst resp = await fetch(`${svc.base_url}/endpoint?q=${encodeURIComponent(input.query)}`, { headers: { 'Authorization': `Bearer ${svc.api_key}` } });\nif (!resp.ok) return { success: false, error: `API error: ${resp.status}` };",
+      "google_workspace": "const svc = ctx.services['google-calendar'] || ctx.services['calendar'];\nif (!svc) return { success: false, error: 'Google Calendar not connected' };\nconst resp = await fetch(`${svc.base_url}/calendars/primary/events`, { headers: { 'Authorization': `Bearer ${svc.access_token}` } });",
+      "breadcrumb_crud": "// Create\nconst bc = await ctx.rcrt.createBreadcrumb({ title: 'Item', content: { data: input.data }, tags: ['interpret:knowledge', `topic:${input.topic}`] });\n// Query\nconst items = await ctx.rcrt.queryBreadcrumbs(['interpret:knowledge', `topic:${input.topic}`], 20);\n// Update\nawait ctx.rcrt.fetch(`/v1/breadcrumbs/${bc.id}`, { method: 'PATCH', body: JSON.stringify({ content: updated, version: bc.version }) });"
+    },
+    "error_handling": [
+      "Never throw \u2014 always return { success: false, error: '...' }",
+      "Include HTTP status code in API errors",
+      "For missing services: 'Service X not configured'",
+      "For auth errors: 'Authentication failed \u2014 user may need to re-authorize'",
+      "For rate limits: 'Rate limited \u2014 try again in a few minutes'"
+    ]
+  }
+}

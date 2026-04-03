@@ -1,0 +1,41 @@
+{
+  "name": "list-integrations",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "List Integrations Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "List all configured integrations and their active status.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "is_active": {
+          "type": "boolean",
+          "description": "Filter by active status."
+        }
+      },
+      "required": []
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('order', 'name.asc');\n  if (input.is_active !== undefined) params.set('is_active', `eq.${input.is_active}`);\n  const res = await fetch(`${base}/integrations?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const integrations = await res.json();\n  return { count: integrations.length, integrations };\n}",
+      "after": null
+    }
+  }
+}

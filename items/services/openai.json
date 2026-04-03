@@ -1,0 +1,50 @@
+{
+  "name": "OpenAI",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "OpenAI API",
+  "tags": [
+    "interpret:service-def",
+    "service:openai",
+    "auth-type:api_key",
+    "service-category:llm",
+    "bootstrap"
+  ],
+  "content": {
+    "service_id": "openai",
+    "description": "Direct access to OpenAI's GPT models. Supports function calling, vision, and structured outputs.",
+    "auth_type": "api_key",
+    "base_url": "https://api.openai.com/v1/chat/completions",
+    "auth_param": "Authorization",
+    "auth_location": "header",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "API Key",
+        "description": "OpenAI API key from platform.openai.com/api-keys",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "models": [
+      {
+        "id": "gpt-4o",
+        "name": "GPT-4o",
+        "context": 128000
+      },
+      {
+        "id": "gpt-4o-mini",
+        "name": "GPT-4o Mini",
+        "context": 128000
+      },
+      {
+        "id": "o3-mini",
+        "name": "o3-mini",
+        "context": 200000
+      }
+    ],
+    "default_model": "gpt-4o-mini",
+    "documentation": "https://platform.openai.com/docs/api-reference"
+  }
+}

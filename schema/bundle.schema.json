@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RCRT Bundle Manifest",
+  "type": "object",
+  "required": ["name", "version", "title", "scope", "items"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Bundle identifier (lowercase, hyphenated)"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version"
+    },
+    "title": {
+      "type": "string",
+      "description": "Human-readable bundle name"
+    },
+    "description": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["platform", "org", "workspace"],
+      "description": "Installation scope"
+    },
+    "auto_install": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, this bundle is installed automatically on workspace creation"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "compatibility": {
+      "type": "object",
+      "properties": {
+        "api_gateway": {
+          "type": "string",
+          "description": "Semver range for compatible API gateway versions"
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["bundle", "version"],
+        "properties": {
+          "bundle": { "type": "string" },
+          "version": { "type": "string" }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z-]+/[a-z0-9-]+$",
+        "description": "Item reference as type/name (resolves to items/{type}/{name}.json)"
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false
+}

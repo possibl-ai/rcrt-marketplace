@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-template-dashboard",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "rcrt-template-dashboard \u2014 Agent Guide",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:templates",
+    "topic:dashboard",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-template-dashboard",
+    "type": "reference",
+    "summary": "rcrt-template-dashboard is an internal tool/admin panel template with sidebar nav, data tables, charts, and RCRT breadcrumb data binding. Use for: CRM, project management, HR tools, internal dashboards, admin panels. Data management UI is pre-built.",
+    "body": "## What This Template Does\n\nAn admin panel with sidebar navigation, data tables, and chart components. All data comes from RCRT breadcrumbs. Pre-built CRUD page patterns and layout components. Use for internal tools where users manage data: CRM, project trackers, HR systems, admin panels.\n\n## Rules\n- NEVER rewrite the data table \u2014 use DataTable from @rcrt/ui\n- NEVER modify auth.tsx\n- NEVER fetch data outside of RCRT breadcrumb queries \u2014 use RcrtClient.queryBreadcrumbs\n\n## Pre-Built \u2014 Do Not Reimplement\n\n| What | Import | Usage |\n|---|---|---|\n| DataTable | @rcrt/ui | `<DataTable columns={cols} data={rows} onRowClick={fn} />` |\n| Chart | @rcrt/ui | `<Chart type=\"line\" data={chartData} />` |\n| MetricCard | @rcrt/ui | `<MetricCard title=\"Users\" value={500} trend=\"up\" />` |\n| AppLayout | src/components/layout/AppLayout.tsx | Wraps all pages \u2014 do not recreate |\n| useRcrt | src/hooks/useRcrt.ts | const { breadcrumbs, create, update } = useRcrt(tags) |\n| RcrtClient | src/lib/api-client.ts | For direct API calls |\n\n## File Structure\n\n```\nsrc/\n  App.tsx                    \u2190 CONFIG: add routes here\n  pages/\n    DashboardPage.tsx        \u2190 TOUCH: main overview\n    ListPage.tsx             \u2190 TOUCH: list view pattern\n    DetailPage.tsx           \u2190 TOUCH: detail/edit view\n  components/\n    layout/                  \u2190 LEAVE: AppLayout, Sidebar, nav\n  hooks/\n    useRcrt.ts               \u2190 LEAVE: breadcrumb CRUD hook\n  lib/\n    api-client.ts            \u2190 LEAVE: RcrtClient\n    auth.tsx                 \u2190 LEAVE: DO NOT MODIFY\n```\n\n## Data Connection Pattern\n\n```tsx\nimport { useRcrt } from '../hooks/useRcrt';\n\nexport function ContactList() {\n  const { breadcrumbs: contacts, isLoading, create } = useRcrt(['type:contact']);\n\n  const handleCreate = async (data) => {\n    await create({ name: data.name, tags: ['type:contact'], content: data });\n  };\n\n  return <DataTable columns={CONTACT_COLUMNS} data={contacts.map(c => c.content)} />;\n}\n```\n\n## Adding a New Page\n\n1. Create `src/pages/MyPage.tsx`\n2. Add route in App.tsx\n3. Add nav item in AppLayout sidebar config\n\n## Common Patterns\n\n### Pattern 1: List + detail navigation\nListPage shows DataTable. Clicking a row navigates to DetailPage with the breadcrumb ID in the URL.\n\n### Pattern 2: Overview with metrics\nDashboardPage shows MetricCard components querying aggregate counts, plus a Chart showing trends.\n\n### Pattern 3: Inline edit\nDataTable with editable cells that call `update(breadcrumb.id, { content: newData })` on change."
+  }
+}

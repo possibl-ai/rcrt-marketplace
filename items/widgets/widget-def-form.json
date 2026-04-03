@@ -1,0 +1,96 @@
+{
+  "name": "widget-def-form",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Form Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:Form",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "Form",
+    "description": "Dynamic form rendered from a JSON schema. Handles in-chat questions (QuestionFormCard), standalone assessment forms, and page-level data entry. Submits by creating a breadcrumb.",
+    "defaults": {
+      "submit_action": "create-breadcrumb",
+      "show_summary_on_submit": true
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "description": "Explanatory text shown above the form"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "textarea",
+                  "number",
+                  "choice",
+                  "multi-select",
+                  "yes-no",
+                  "range",
+                  "date",
+                  "rating"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number"
+              },
+              "placeholder": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "type"
+            ]
+          }
+        },
+        "submit_label": {
+          "type": "string"
+        },
+        "submit_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "fields"
+      ]
+    }
+  }
+}

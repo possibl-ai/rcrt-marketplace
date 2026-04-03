@@ -1,0 +1,108 @@
+{
+  "name": "google-maps",
+  "title": "Google Maps Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:google-maps",
+    "approved",
+    "validated",
+    "topic:location",
+    "topic:directions",
+    "topic:places"
+  ],
+  "content": {
+    "description": "Location intelligence \u2014 directions, travel times, place search, geocoding, and distance calculations. Use for commute-aware scheduling, meeting location context, restaurant recommendations, and travel planning.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "directions",
+            "distance-matrix",
+            "places-search",
+            "places-detail",
+            "geocode",
+            "reverse-geocode"
+          ],
+          "description": "The action to perform"
+        },
+        "origin": {
+          "type": "string",
+          "description": "Starting point address or lat,lng (for directions, distance-matrix)"
+        },
+        "destination": {
+          "type": "string",
+          "description": "End point address or lat,lng (for directions, distance-matrix)"
+        },
+        "destinations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Multiple destinations for distance-matrix (up to 10)"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "driving",
+            "walking",
+            "bicycling",
+            "transit"
+          ],
+          "description": "Travel mode (default: driving)"
+        },
+        "departure_time": {
+          "type": "string",
+          "description": "Departure time (ISO 8601) for traffic-aware estimates. Use 'now' for current traffic."
+        },
+        "query": {
+          "type": "string",
+          "description": "Text search query for places-search (e.g., 'Vietnamese restaurants near Mission District')"
+        },
+        "location": {
+          "type": "string",
+          "description": "Location bias as 'lat,lng' for places-search, or address for geocode"
+        },
+        "radius": {
+          "type": "integer",
+          "description": "Search radius in meters for places-search (default: 5000)",
+          "default": 5000
+        },
+        "place_id": {
+          "type": "string",
+          "description": "Google Place ID for places-detail"
+        },
+        "address": {
+          "type": "string",
+          "description": "Address to geocode"
+        },
+        "latlng": {
+          "type": "string",
+          "description": "Coordinates as 'lat,lng' for reverse-geocode"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const service = ctx.services['google-maps'];\n  if (!service) {\n    return { error: 'Google Maps service not configured. Please set up the google-maps service with an API key.' };\n  }\n\n  const apiKey = service.api_key;\n\n  const TRAVEL_MODES = { driving: 'DRIVE', walking: 'WALK', bicycling: 'BICYCLE', transit: 'TRANSIT' };\n\n  function makeWaypoint(addr) {\n    const parts = addr.split(',').map(s => s.trim());\n    if (parts.length === 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {\n      return { location: { latLng: { latitude: parseFloat(parts[0]), longitude: parseFloat(parts[1]) } } };\n    }\n    return { address: addr };\n  }\n\n  function formatDuration(seconds) {\n    if (!seconds) return 'N/A';\n    const s = parseInt(seconds);\n    if (s < 60) return `${s} sec`;\n    if (s < 3600) return `${Math.round(s / 60)} min`;\n    const h = Math.floor(s / 3600);\n    const m = Math.round((s % 3600) / 60);\n    return m > 0 ? `${h} hr ${m} min` : `${h} hr`;\n  }\n\n  function formatDistance(meters) {\n    if (!meters) return 'N/A';\n    if (meters < 1000) return `${meters} m`;\n    return `${(meters / 1000).toFixed(1)} km`;\n  }\n\n  try {\n    switch (input.action) {\n      case 'directions': {\n        if (!input.origin || !input.destination) {\n          return { error: 'directions requires origin and destination' };\n        }\n        const mode = TRAVEL_MODES[input.mode || 'driving'] || 'DRIVE';\n        const body = {\n          origin: makeWaypoint(input.origin),\n          destination: makeWaypoint(input.destination),\n          travelMode: mode,\n          languageCode: 'en',\n          units: 'METRIC'\n        };\n        if (mode === 'DRIVE') body.routingPreference = 'TRAFFIC_AWARE';\n        if (input.departure_time && input.departure_time !== 'now') {\n          body.departureTime = new Date(input.departure_time).toISOString();\n        }\n\n        const resp = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {\n          method: 'POST',\n          headers: {\n            'Content-Type': 'application/json',\n            'X-Goog-Api-Key': apiKey,\n            'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.description,routes.legs.steps.navigationInstruction,routes.legs.steps.localizedValues,routes.legs.localizedValues,routes.localizedValues'\n          },\n          body: JSON.stringify(body)\n        });\n        if (!resp.ok) {\n          const err = await resp.json().catch(() => ({}));\n          return { error: `Routes API error: ${resp.status}`, detail: err.error?.message };\n        }\n        const data = await resp.json();\n\n        if (!data.routes?.length) {\n          return { error: 'No route found' };\n        }\n\n        const route = data.routes[0];\n        const leg = route.legs?.[0];\n        const durationSec = parseInt(route.duration?.replace('s', '') || '0');\n        const staticSec = parseInt(route.staticDuration?.replace('s', '') || '0');\n\n        const travelMode = input.mode || 'driving';\n        const embedUrl = `https://www.google.com/maps/embed/v1/directions?key=${apiKey}&origin=${encodeURIComponent(input.origin)}&destination=${encodeURIComponent(input.destination)}&mode=${travelMode}`;\n        const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(input.origin)}&destination=${encodeURIComponent(input.destination)}&travelmode=${travelMode}`;\n\n        return {\n          origin: input.origin,\n          destination: input.destination,\n          distance: route.localizedValues?.distance?.text || formatDistance(route.distanceMeters),\n          duration: route.localizedValues?.duration?.text || formatDuration(durationSec),\n          duration_in_traffic: durationSec !== staticSec ? formatDuration(durationSec) : null,\n          duration_without_traffic: durationSec !== staticSec ? formatDuration(staticSec) : null,\n          mode: travelMode,\n          steps: (leg?.steps || []).slice(0, 8).map(s => ({\n            instruction: s.navigationInstruction?.instructions || '',\n            distance: s.localizedValues?.distance?.text || '',\n            duration: s.localizedValues?.staticDuration?.text || ''\n          })),\n          summary: route.description || '',\n          embed_url: embedUrl,\n          maps_url: mapsUrl\n        };\n      }\n\n      case 'distance-matrix': {\n        if (!input.origin) return { error: 'distance-matrix requires origin' };\n        const dests = input.destinations || (input.destination ? [input.destination] : []);\n        if (dests.length === 0) return { error: 'distance-matrix requires destination(s)' };\n\n        const mode = TRAVEL_MODES[input.mode || 'driving'] || 'DRIVE';\n        const results = [];\n        for (const dest of dests) {\n          const body = {\n            origin: makeWaypoint(input.origin),\n            destination: makeWaypoint(dest),\n            travelMode: mode,\n            languageCode: 'en',\n            units: 'METRIC'\n          };\n          if (mode === 'DRIVE') body.routingPreference = 'TRAFFIC_AWARE';\n\n          const resp = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {\n            method: 'POST',\n            headers: {\n              'Content-Type': 'application/json',\n              'X-Goog-Api-Key': apiKey,\n              'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters,routes.localizedValues'\n            },\n            body: JSON.stringify(body)\n          });\n\n          if (resp.ok) {\n            const data = await resp.json();\n            const route = data.routes?.[0];\n            if (route) {\n              const durationSec = parseInt(route.duration?.replace('s', '') || '0');\n              results.push({\n                destination: dest,\n                distance: route.localizedValues?.distance?.text || formatDistance(route.distanceMeters),\n                duration: route.localizedValues?.duration?.text || formatDuration(durationSec),\n                status: 'OK'\n              });\n            } else {\n              results.push({ destination: dest, distance: 'N/A', duration: 'N/A', status: 'NO_ROUTE' });\n            }\n          } else {\n            results.push({ destination: dest, distance: 'N/A', duration: 'N/A', status: 'ERROR' });\n          }\n        }\n\n        return { origin: input.origin, results };\n      }\n\n      case 'places-search': {\n        if (!input.query) return { error: 'places-search requires query' };\n\n        const body = { textQuery: input.query, languageCode: 'en', pageSize: 10 };\n        if (input.location) {\n          const parts = input.location.split(',').map(s => parseFloat(s.trim()));\n          if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {\n            body.locationBias = {\n              circle: {\n                center: { latitude: parts[0], longitude: parts[1] },\n                radius: input.radius || 5000.0\n              }\n            };\n          }\n        }\n\n        const resp = await fetch('https://places.googleapis.com/v1/places:searchText', {\n          method: 'POST',\n          headers: {\n            'Content-Type': 'application/json',\n            'X-Goog-Api-Key': apiKey,\n            'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.priceLevel,places.currentOpeningHours,places.types,places.websiteUri'\n          },\n          body: JSON.stringify(body)\n        });\n        if (!resp.ok) {\n          const err = await resp.json().catch(() => ({}));\n          return { error: `Places API error: ${resp.status}`, detail: err.error?.message };\n        }\n        const data = await resp.json();\n\n        const searchEmbedQuery = input.location ? `${input.query} near ${input.location}` : input.query;\n        return {\n          results: (data.places || []).map(p => ({\n            place_id: p.id,\n            name: p.displayName?.text || p.displayName,\n            address: p.formattedAddress,\n            rating: p.rating,\n            total_ratings: p.userRatingCount,\n            price_level: p.priceLevel,\n            open_now: p.currentOpeningHours?.openNow,\n            website: p.websiteUri,\n            types: p.types?.slice(0, 5)\n          })),\n          embed_url: `https://www.google.com/maps/embed/v1/search?key=${apiKey}&q=${encodeURIComponent(searchEmbedQuery)}`,\n          maps_url: `https://www.google.com/maps/search/${encodeURIComponent(searchEmbedQuery)}`\n        };\n      }\n\n      case 'places-detail': {\n        if (!input.place_id) return { error: 'places-detail requires place_id' };\n        const placeId = input.place_id.startsWith('places/') ? input.place_id : `places/${input.place_id}`;\n\n        const resp = await fetch(`https://places.googleapis.com/v1/${placeId}`, {\n          headers: {\n            'X-Goog-Api-Key': apiKey,\n            'X-Goog-FieldMask': 'id,displayName,formattedAddress,internationalPhoneNumber,websiteUri,rating,userRatingCount,priceLevel,currentOpeningHours,reviews,location'\n          }\n        });\n        if (!resp.ok) {\n          const err = await resp.json().catch(() => ({}));\n          return { error: `Places Detail API error: ${resp.status}`, detail: err.error?.message };\n        }\n        const p = await resp.json();\n\n        return {\n          place_id: p.id,\n          name: p.displayName?.text || p.displayName,\n          address: p.formattedAddress,\n          phone: p.internationalPhoneNumber,\n          website: p.websiteUri,\n          rating: p.rating,\n          total_ratings: p.userRatingCount,\n          price_level: p.priceLevel,\n          hours: p.currentOpeningHours?.weekdayDescriptions,\n          open_now: p.currentOpeningHours?.openNow,\n          location: p.location,\n          reviews: (p.reviews || []).slice(0, 3).map(r => ({\n            author: r.authorAttribution?.displayName,\n            rating: r.rating,\n            text: r.text?.text?.substring(0, 200),\n            time: r.relativePublishTimeDescription\n          }))\n        };\n      }\n\n      case 'geocode': {\n        if (!input.address) return { error: 'geocode requires address' };\n        const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(input.address)}&key=${apiKey}`;\n\n        const resp = await fetch(url);\n        if (!resp.ok) throw new Error(`Geocode API error: ${resp.status}`);\n        const data = await resp.json();\n\n        if (data.status !== 'OK' || !data.results?.length) {\n          return { error: `Geocode error: ${data.status}`, error_message: data.error_message };\n        }\n        const result = data.results[0];\n\n        return {\n          formatted_address: result.formatted_address,\n          lat: result.geometry.location.lat,\n          lng: result.geometry.location.lng,\n          place_id: result.place_id,\n          types: result.types,\n          embed_url: `https://www.google.com/maps/embed/v1/place?key=${apiKey}&q=${result.geometry.location.lat},${result.geometry.location.lng}`,\n          maps_url: `https://www.google.com/maps/?q=${result.geometry.location.lat},${result.geometry.location.lng}`\n        };\n      }\n\n      case 'reverse-geocode': {\n        if (!input.latlng) return { error: 'reverse-geocode requires latlng (e.g., \"37.7749,-122.4194\")' };\n        const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(input.latlng)}&key=${apiKey}`;\n\n        const resp = await fetch(url);\n        if (!resp.ok) throw new Error(`Reverse Geocode API error: ${resp.status}`);\n        const data = await resp.json();\n\n        if (data.status !== 'OK' || !data.results?.length) {\n          return { error: `Reverse Geocode error: ${data.status}`, error_message: data.error_message };\n        }\n        const result = data.results[0];\n\n        return {\n          formatted_address: result.formatted_address,\n          place_id: result.place_id,\n          types: result.types,\n          address_components: result.address_components?.map(c => ({\n            long_name: c.long_name,\n            types: c.types\n          }))\n        };\n      }\n\n      default:\n        return { error: `Unknown action: ${input.action}. Valid: directions, distance-matrix, places-search, places-detail, geocode, reverse-geocode` };\n    }\n  } catch (err) {\n    return { error: err.message };\n  }\n}",
+      "after": null
+    }
+  },
+  "parent_names": [
+    "platform"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "name": "user-scheduling",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "User Scheduling Preferences",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge:user-scheduling",
+    "knowledge-type:reference",
+    "topic:scheduling",
+    "topic:user-preferences",
+    "approved"
+  ],
+  "content": {
+    "topic": "User-Centric Scheduling",
+    "summary": "Users have personalized scheduling preferences that control when proactive features trigger. Agents can read and modify these preferences using the schedule-config tool.",
+    "details": [
+      "Every user has a schedule preferences breadcrumb (tagged 'interpret:schedule-config') that controls when they receive proactive notifications and check-ins.",
+      "The scheduler service checks these preferences every 5 minutes and triggers features based on each user's timezone and configured times.",
+      "Default preferences are created when a user connects Google Workspace, but users can customize everything via conversation."
+    ],
+    "configurable_features": {
+      "daily_briefing": {
+        "description": "Morning summary of calendar, email, goals, and weather",
+        "default": "7:00 AM on weekdays"
+      },
+      "email_digest": {
+        "description": "Summary of important emails",
+        "default": "8:00 AM and 5:00 PM"
+      },
+      "proactive_checks": {
+        "description": "Periodic check-ins to surface relevant information",
+        "default": "Every 30 minutes during active hours"
+      },
+      "calendar_reminders": {
+        "description": "Reminders before calendar events",
+        "default": "30, 15, and 5 minutes before events"
+      },
+      "goal_reminders": {
+        "description": "Check-ins on active goals",
+        "default": "Hourly"
+      }
+    },
+    "when_to_use_schedule_config_tool": [
+      "User asks to change when they receive briefings",
+      "User wants to stop receiving something",
+      "User asks about their current schedule",
+      "User mentions timezone change",
+      "User wants quiet hours",
+      "User wants more or less frequent check-ins"
+    ],
+    "important_notes": [
+      "Always confirm changes with the user after updating",
+      "Times are in 24-hour format (e.g., '08:30' not '8:30 AM')",
+      "Timezone must be IANA format (e.g., 'America/New_York')",
+      "The schedule-config tool handles merging - you only need to specify what's changing"
+    ]
+  }
+}

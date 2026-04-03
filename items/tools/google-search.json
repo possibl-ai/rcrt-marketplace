@@ -1,0 +1,55 @@
+{
+  "name": "google-search",
+  "parent_names": [
+    "apikey"
+  ],
+  "title": "Google Custom Search API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Search the web using Google Custom Search. Returns titles, snippets, and URLs for matching pages.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Search query"
+        },
+        "num_results": {
+          "type": "number",
+          "description": "Number of results (1-10, default 5)"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "meta": {
+      "segment": "google-search",
+      "domain": "search",
+      "conflicts": [],
+      "description": "Google Custom Search API",
+      "service_config": {
+        "base_url": "https://www.googleapis.com/customsearch/v1",
+        "auth_type": "api_key",
+        "auth_param": "key",
+        "auth_location": "query"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const query = ctx.input?.query || '';\n  const num = Math.min(ctx.input?.num_results || 5, 10);\n  const cx = ctx.services?.['google-search']?.additional_params?.cx || ctx.config.search_engine_id || '';\n  ctx.url = 'https://www.googleapis.com/customsearch/v1?q=' + encodeURIComponent(query) + '&num=' + num;\n  if (cx) ctx.url += '&cx=' + encodeURIComponent(cx);\n  ctx.config.service_name = 'google-search';\n  ctx.config.auth_param = 'key';\n  ctx.config.auth_location = 'query';\n  ctx.log.push({ segment: 'google-search', phase: 'before', query, num });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (!data?.items) return { results: [], total: 0, query: ctx.input?.query };\n  return {\n    results: data.items.map(item => ({\n      title: item.title,\n      snippet: item.snippet,\n      url: item.link,\n      display_url: item.displayLink\n    })),\n    total: parseInt(data.searchInformation?.totalResults || '0'),\n    query: ctx.input?.query,\n    source: 'google-search'\n  };\n}"
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    }
+  }
+}

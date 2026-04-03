@@ -1,0 +1,110 @@
+{
+  "name": "template-chat-dashboard",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Chat Dashboard Template",
+  "tags": [
+    "interpret:frontend-template",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "chat-dashboard",
+    "description": "Authenticated chat dashboard with sidebar navigation. Session management, knowledge viewer, and agent interaction. Standard pattern for internal RCRT apps.",
+    "frontend_config": {
+      "name": "Chat Dashboard",
+      "shell": {
+        "mode": "standalone"
+      },
+      "theme": {
+        "primary": "#6366f1",
+        "primary_foreground": "#ffffff",
+        "surface": "#1a1a2e",
+        "background": "#0f0f1a",
+        "border": "#2a2a3e",
+        "accent": "#818cf8"
+      },
+      "auth": {
+        "provider": "firebase",
+        "require_org_selection": true
+      },
+      "layout": {
+        "type": "sidebar",
+        "sidebar_position": "left",
+        "header": {
+          "show_workspace": true
+        }
+      },
+      "pages": [
+        {
+          "id": "chat",
+          "path": "/",
+          "label": "Chat",
+          "icon": "message-square",
+          "component": "ChatEmbed",
+          "config": {
+            "agent": "chat",
+            "create_session": true
+          },
+          "highlight": true
+        },
+        {
+          "id": "session",
+          "path": "/session/:id",
+          "component": "ChatEmbed",
+          "config": {
+            "agent": "chat"
+          },
+          "hidden": true
+        },
+        {
+          "id": "sessions",
+          "path": "/sessions",
+          "label": "History",
+          "icon": "clock",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "session-list"
+          }
+        },
+        {
+          "id": "knowledge",
+          "path": "/knowledge",
+          "label": "Knowledge",
+          "icon": "book",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "knowledge-list"
+          }
+        },
+        {
+          "id": "settings",
+          "path": "/settings",
+          "label": "Settings",
+          "icon": "settings",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "settings"
+          },
+          "sidebar_section": "admin",
+          "min_role": "org_admin"
+        }
+      ],
+      "chat": {
+        "default_agent": "chat",
+        "allow_agent_switch": false,
+        "show_tool_calls": false,
+        "show_artifacts": true
+      },
+      "health": {
+        "required_agents": [
+          "chat"
+        ],
+        "required_tools": [],
+        "required_knowledge": [],
+        "warn_only": true
+      }
+    }
+  }
+}

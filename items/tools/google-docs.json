@@ -1,0 +1,97 @@
+{
+  "name": "google-docs",
+  "title": "Google Docs Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:google-workspace",
+    "approved",
+    "validated",
+    "topic:documents",
+    "topic:productivity"
+  ],
+  "content": {
+    "description": "Create and edit Google Docs \u2014 meeting notes, proposals, reports, and any structured document. Creates documents in the user's Google Drive.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "description": "Which account to use when multiple are connected (e.g., 'work', 'personal'). Omit to use the primary account."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "read",
+            "append",
+            "insert-section",
+            "replace-text",
+            "get-metadata"
+          ],
+          "description": "The action to perform"
+        },
+        "document_id": {
+          "type": "string",
+          "description": "Google Doc ID (for read, append, insert-section, replace-text, get-metadata). Extracted automatically if document_url is provided."
+        },
+        "document_url": {
+          "type": "string",
+          "description": "Google Docs URL (e.g. https://docs.google.com/document/d/ABC123/edit). The document_id is extracted automatically. Use this when the user shares a link."
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title (for create)"
+        },
+        "content": {
+          "type": "string",
+          "description": "Text content to write (for create, append). For short content only \u2014 if content is from an uploaded file, use source_file_id instead."
+        },
+        "source_file_id": {
+          "type": "string",
+          "description": "File breadcrumb ID to pull content from (for create, append). Use this instead of content when the source is an uploaded file \u2014 the tool will read the file directly. Much better than trying to pass large content as a parameter."
+        },
+        "heading": {
+          "type": "string",
+          "description": "Section heading text (for insert-section)"
+        },
+        "body": {
+          "type": "string",
+          "description": "Section body text (for insert-section)"
+        },
+        "find_text": {
+          "type": "string",
+          "description": "Text to find (for replace-text)"
+        },
+        "replace_with": {
+          "type": "string",
+          "description": "Replacement text (for replace-text)"
+        },
+        "folder_id": {
+          "type": "string",
+          "description": "Google Drive folder ID to create the document in (optional)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const accountKey = input.account ? 'google-workspace:' + input.account : 'google-workspace';\n  const workspace = ctx.services[accountKey];\n  if (!workspace || !workspace.api_key) {\n    const available = Object.keys(ctx.services).filter(k => k.startsWith('google-workspace'));\n    if (input.account) {\n      return { error: `Google Workspace account '${input.account}' not found. Available: ${available.join(', ') || 'none \u2014 connect in Settings'}` };\n    }\n    return { error: `Google Workspace not connected. Please connect Google Workspace in Settings.${available.length > 0 ? ' Available accounts: ' + available.join(', ') : ''}` };\n  }\n\n  const accessToken = workspace.api_key;\n  const headers = { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' };\n\n  // Extract document_id from URL if provided\n  if (input.document_url && !input.document_id) {\n    const urlMatch = input.document_url.match(/\\/document\\/d\\/([a-zA-Z0-9_-]+)/);\n    if (urlMatch) {\n      input.document_id = urlMatch[1];\n    } else {\n      return { error: 'Could not extract document ID from URL: ' + input.document_url };\n    }\n  }\n\n  try {\n    switch (input.action) {\n      case 'create': {\n        if (!input.title) return { error: 'create requires title' };\n\n        let contentToWrite = input.content || '';\n        if (input.source_file_id && !contentToWrite) {\n          try {\n            const fileResp = await ctx.rcrt.fetch(`/v1/files/${input.source_file_id}/text`);\n            if (fileResp.ok) {\n              contentToWrite = await fileResp.text();\n            } else {\n              return { error: `Failed to read source file ${input.source_file_id}: ${fileResp.status}` };\n            }\n          } catch (e) {\n            return { error: `Failed to fetch source file: ${e.message}` };\n          }\n        }\n\n        if (contentToWrite) {\n          const boundary = 'rcrt_multipart_boundary';\n          const metadataJson = JSON.stringify({\n            name: input.title,\n            mimeType: 'application/vnd.google-apps.document',\n            ...(input.folder_id ? { parents: [input.folder_id] } : {})\n          });\n          const multipartBody = '--' + boundary + '\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n' + metadataJson + '\\r\\n--' + boundary + '\\r\\nContent-Type: text/plain; charset=UTF-8\\r\\n\\r\\n' + contentToWrite + '\\r\\n--' + boundary + '--';\n\n          const uploadResp = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType', {\n            method: 'POST',\n            headers: {\n              'Authorization': `Bearer ${accessToken}`,\n              'Content-Type': 'multipart/related; boundary=' + boundary\n            },\n            body: multipartBody\n          });\n          if (!uploadResp.ok) {\n            const errText = await uploadResp.text().catch(() => '');\n            throw new Error(`Drive multipart upload error: ${uploadResp.status} ${errText}`);\n          }\n          const file = await uploadResp.json();\n          return {\n            success: true,\n            document_id: file.id,\n            title: input.title,\n            url: `https://docs.google.com/document/d/${file.id}/edit`,\n            message: `Created document \"${input.title}\" with content`\n          };\n        }\n\n        const metadata = { name: input.title, mimeType: 'application/vnd.google-apps.document' };\n        if (input.folder_id) metadata.parents = [input.folder_id];\n        const createResp = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name,mimeType', {\n          method: 'POST', headers, body: JSON.stringify(metadata)\n        });\n        if (!createResp.ok) throw new Error(`Drive create error: ${createResp.status}`);\n        const file = await createResp.json();\n        return {\n          success: true,\n          document_id: file.id,\n          title: input.title,\n          url: `https://docs.google.com/document/d/${file.id}/edit`,\n          message: `Created empty document \"${input.title}\"`\n        };\n      }\n\n      case 'read': {\n        if (!input.document_id) return { error: 'read requires document_id or document_url' };\n\n        const resp = await fetch(`https://docs.googleapis.com/v1/documents/${input.document_id}`, { headers });\n\n        if (resp.ok) {\n          const doc = await resp.json();\n          const extractText = (elements) => {\n            let text = '';\n            for (const el of elements || []) {\n              if (el.paragraph) {\n                for (const pe of el.paragraph.elements || []) {\n                  if (pe.textRun) text += pe.textRun.content;\n                }\n              } else if (el.table) {\n                for (const row of el.table.tableRows || []) {\n                  for (const cell of row.tableCells || []) {\n                    text += extractText(cell.content) + '\\t';\n                  }\n                  text += '\\n';\n                }\n              }\n            }\n            return text;\n          };\n          const content = extractText(doc.body?.content);\n          return {\n            document_id: doc.documentId,\n            title: doc.title,\n            content: content.substring(0, 15000),\n            url: `https://docs.google.com/document/d/${doc.documentId}/edit`\n          };\n        }\n\n        // Docs API failed \u2014 likely a .docx or non-native format on Drive.\n        // Fall back to Drive API: get metadata then export as plain text.\n        const metaResp = await fetch(`https://www.googleapis.com/drive/v3/files/${input.document_id}?fields=id,name,mimeType`, {\n          headers: { 'Authorization': `Bearer ${accessToken}` }\n        });\n        if (!metaResp.ok) throw new Error(`Document not found or inaccessible (Docs API: ${resp.status}, Drive API: ${metaResp.status})`);\n        const fileMeta = await metaResp.json();\n\n        // For non-native Google Docs (e.g. .docx), use Drive export\n        const exportResp = await fetch(`https://www.googleapis.com/drive/v3/files/${input.document_id}/export?mimeType=text/plain`, {\n          headers: { 'Authorization': `Bearer ${accessToken}` }\n        });\n        if (!exportResp.ok) {\n          // If export fails too, try downloading raw content (for files that can't be exported)\n          const dlResp = await fetch(`https://www.googleapis.com/drive/v3/files/${input.document_id}?alt=media`, {\n            headers: { 'Authorization': `Bearer ${accessToken}` }\n          });\n          if (!dlResp.ok) throw new Error(`Cannot read document: Docs API (${resp.status}), export (${exportResp.status}), download (${dlResp.status})`);\n          const rawContent = await dlResp.text();\n          return {\n            document_id: input.document_id,\n            title: fileMeta.name || 'Unknown',\n            content: rawContent.substring(0, 15000),\n            mime_type: fileMeta.mimeType,\n            url: `https://docs.google.com/document/d/${input.document_id}/edit`,\n            note: 'Read via Drive download (raw format)'\n          };\n        }\n\n        const exportedText = await exportResp.text();\n        return {\n          document_id: input.document_id,\n          title: fileMeta.name || 'Unknown',\n          content: exportedText.substring(0, 15000),\n          mime_type: fileMeta.mimeType,\n          url: `https://docs.google.com/document/d/${input.document_id}/edit`,\n          note: 'Read via Drive export (non-native Google Doc)'\n        };\n      }\n\n      case 'append': {\n        if (!input.document_id) return { error: 'append requires document_id' };\n        let appendContent = input.content || '';\n        if (input.source_file_id && !appendContent) {\n          try {\n            const fileResp = await ctx.rcrt.fetch(`/v1/files/${input.source_file_id}/text`);\n            if (fileResp.ok) {\n              appendContent = await fileResp.text();\n            } else {\n              return { error: `Failed to read source file: ${fileResp.status}` };\n            }\n          } catch (e) {\n            return { error: `Failed to fetch source file: ${e.message}` };\n          }\n        }\n        if (!appendContent) return { error: 'append requires content or source_file_id' };\n\n        const docResp = await fetch(`https://docs.googleapis.com/v1/documents/${input.document_id}`, { headers });\n        if (!docResp.ok) throw new Error(`Docs API error: ${docResp.status}`);\n        const doc = await docResp.json();\n        const endIndex = doc.body?.content?.slice(-1)?.[0]?.endIndex || 1;\n\n        await fetch(`https://docs.googleapis.com/v1/documents/${input.document_id}:batchUpdate`, {\n          method: 'POST', headers,\n          body: JSON.stringify({\n            requests: [{ insertText: { location: { index: Math.max(endIndex - 1, 1) }, text: '\\n' + appendContent } }]\n          })\n        });\n\n        return { success: true, document_id: input.document_id, message: 'Content appended' };\n      }\n\n      case 'insert-section': {\n        if (!input.document_id || !input.heading) return { error: 'insert-section requires document_id and heading' };\n\n        const docResp = await fetch(`https://docs.googleapis.com/v1/documents/${input.document_id}`, { headers });\n        if (!docResp.ok) throw new Error(`Docs API error: ${docResp.status}`);\n        const doc = await docResp.json();\n        const endIndex = doc.body?.content?.slice(-1)?.[0]?.endIndex || 1;\n        const insertAt = Math.max(endIndex - 1, 1);\n\n        const sectionText = '\\n' + input.heading + '\\n' + (input.body || '') + '\\n';\n        const headingEnd = insertAt + 1 + input.heading.length;\n\n        const requests = [\n          { insertText: { location: { index: insertAt }, text: sectionText } },\n          { updateParagraphStyle: {\n            range: { startIndex: insertAt + 1, endIndex: headingEnd + 1 },\n            paragraphStyle: { namedStyleType: 'HEADING_2' },\n            fields: 'namedStyleType'\n          }}\n        ];\n\n        await fetch(`https://docs.googleapis.com/v1/documents/${input.document_id}:batchUpdate`, {\n          method: 'POST', headers, body: JSON.stringify({ requests })\n        });\n\n        return { success: true, document_id: input.document_id, message: `Section \"${input.heading}\" added` };\n      }\n\n      case 'replace-text': {\n        if (!input.document_id || !input.find_text || !input.replace_with) {\n          return { error: 'replace-text requires document_id, find_text, and replace_with' };\n        }\n\n        await fetch(`https://docs.googleapis.com/v1/documents/${input.document_id}:batchUpdate`, {\n          method: 'POST', headers,\n          body: JSON.stringify({\n            requests: [{\n              replaceAllText: {\n                containsText: { text: input.find_text, matchCase: true },\n                replaceText: input.replace_with\n              }\n            }]\n          })\n        });\n\n        return { success: true, document_id: input.document_id, message: `Replaced \"${input.find_text}\" with \"${input.replace_with}\"` };\n      }\n\n      case 'get-metadata': {\n        if (!input.document_id) return { error: 'get-metadata requires document_id' };\n        const resp = await fetch(`https://docs.googleapis.com/v1/documents/${input.document_id}`, { headers });\n        if (!resp.ok) throw new Error(`Docs API error: ${resp.status}`);\n        const doc = await resp.json();\n\n        return {\n          document_id: doc.documentId,\n          title: doc.title,\n          revision_id: doc.revisionId,\n          url: `https://docs.google.com/document/d/${doc.documentId}/edit`\n        };\n      }\n\n      default:\n        return { error: `Unknown action: ${input.action}. Valid: create, read, append, insert-section, replace-text, get-metadata` };\n    }\n  } catch (err) {\n    return { error: err.message };\n  }\n}",
+      "after": null
+    }
+  },
+  "parent_names": [
+    "platform"
+  ]
+}

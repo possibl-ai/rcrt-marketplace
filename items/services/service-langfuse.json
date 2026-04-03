@@ -1,0 +1,27 @@
+{
+  "name": "service-langfuse",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Langfuse Observability Service",
+  "tags": [
+    "interpret:service-def",
+    "service:langfuse",
+    "auth-type:api_key",
+    "approved"
+  ],
+  "content": {
+    "service_id": "langfuse",
+    "description": "Langfuse LLM observability platform. Provides access to traces, daily metrics, model usage breakdowns, and cost data. Uses HTTP Basic auth with public key + secret key colon-joined as the API key credential.",
+    "auth_type": "api_key",
+    "auth_note": "Store credentials as 'publicKey:secretKey' colon-joined in the api_key field. The segment constructs the Basic auth header from this.",
+    "base_url": "https://cloud.langfuse.com/api/public",
+    "endpoints": {
+      "daily_metrics": "GET /metrics/daily?limit=90",
+      "traces": "GET /traces?limit=50&orderBy=timestamp.desc",
+      "projects": "GET /projects",
+      "models": "GET /models?limit=50"
+    },
+    "documentation": "https://api.reference.langfuse.com/"
+  }
+}

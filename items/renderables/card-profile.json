@@ -1,0 +1,22 @@
+{
+  "name": "card-profile",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Profile Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Centered avatar, name heading, and stat-group.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var name = input.name != null ? String(input.name) : 'User';\n  var stats = input.stats || [];\n  var cols = input.columns;\n  var sg = { type: 'stat-group', stats: stats };\n  if (cols != null) sg.columns = Number(cols);\n  return {\n    type: 'card',\n    children: [{\n      type: 'col',\n      gap: '3',\n      className: 'items-center text-center',\n      children: [\n        { type: 'avatar', src: input.avatar_url || input.src, name: name, size: 'lg' },\n        { type: 'heading', level: 2, value: name },\n        sg\n      ]\n    }]\n  };\n}",
+      "after": null
+    },
+    "widget_type": "ProfileCard"
+  }
+}

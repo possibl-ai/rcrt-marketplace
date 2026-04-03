@@ -1,0 +1,49 @@
+{
+  "name": "jina-reader",
+  "parent_names": [
+    "fetch"
+  ],
+  "title": "Jina Reader",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Read any web page and extract clean text content. Strips HTML, ads, and navigation to return the main article/page content.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "URL of the web page to read"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "meta": {
+      "segment": "jina-reader",
+      "domain": "reader",
+      "conflicts": [],
+      "description": "Jina Reader \u2014 web page to clean text",
+      "service_config": {
+        "base_url": "https://r.jina.ai",
+        "auth_type": "bearer"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const targetUrl = ctx.input?.url || '';\n  ctx.url = 'https://r.jina.ai/' + targetUrl;\n  ctx.options.headers = ctx.options.headers || {};\n  ctx.options.headers['Accept'] = 'application/json';\n  const apiKey = ctx.services?.['jina-reader']?.api_key || ctx.config.api_key;\n  if (apiKey) ctx.options.headers['Authorization'] = 'Bearer ' + apiKey;\n  ctx.log.push({ segment: 'jina-reader', phase: 'before', targetUrl });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (typeof data === 'string') return { content: data, url: ctx.input?.url, source: 'jina-reader' };\n  return {\n    title: data?.data?.title || '',\n    content: data?.data?.content || data?.data?.text || '',\n    url: data?.data?.url || ctx.input?.url,\n    word_count: (data?.data?.content || '').split(/\\s+/).length,\n    source: 'jina-reader'\n  };\n}"
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "assessment",
+  "version": "1.0.0",
+  "title": "Assessment",
+  "description": "Survey and capability assessment with agent-driven creation, email distribution, automated reminders, and reporting",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "assessment"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "tools/ask",
+    "agents/assessment-conductor",
+    "knowledge/assessment-frontend",
+    "schedules/assessment-reminders",
+    "agents/assessment-reporter",
+    "knowledge/assessment-scoring-knowledge",
+    "agents/bayleys-assistant",
+    "tools/compile-report",
+    "tools/content-understand",
+    "tools/file-read",
+    "tools/generate-report",
+    "services/resend-service",
+    "tools/send-assessment-email",
+    "tools/submit-assessment",
+    "knowledge/survey-building-knowledge",
+    "agents/survey-creator",
+    "knowledge/survey-creator-story",
+    "tools/survey-crud",
+    "knowledge/survey:bayleys-ci-2026"
+  ]
+}

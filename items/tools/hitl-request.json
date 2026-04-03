@@ -1,0 +1,80 @@
+{
+  "name": "hitl-request",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "HITL Request Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Request a Human-in-the-Loop decision. Creates a governance gate requiring human approval. Used at L7 and for red-line protocol. Options: Accept, Reject, Accept-Use-Flagged-Fact, Reframe.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "decision_type": {
+          "type": "string",
+          "description": "What kind of decision (e.g., 'synthesis_approval', 'red_line_halt')"
+        },
+        "summary": {
+          "type": "string",
+          "description": "Clear summary of what needs to be decided"
+        },
+        "evidence_summary": {
+          "type": "string"
+        },
+        "confidence_index": {
+          "type": "number"
+        },
+        "risk_factors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "decision_type",
+        "summary"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 16
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const defaultOptions = [\n    { id: 'accept', label: 'Accept', description: 'Approve this insight for decision use' },\n    { id: 'reject', label: 'Reject', description: 'Decline \u2014 triggers iteration' },\n    { id: 'accept-flagged', label: 'Accept with Flag', description: 'Accept with caveat about uncertain data' },\n    { id: 'reframe', label: 'Reframe', description: 'Request a new lens \u2014 redirects reasoning' }\n  ];\n  const options = input.options && input.options.length > 0 ? input.options : defaultOptions;\n\n  const tags = ['interpret:observation', 'artifact:hitl-request', 'hitl-status:pending', 'llm-section:conversation', `decision-type:${input.decision_type.replace(/\\s+/g, '-')}`];\n  if (ctx.session_tag) tags.push(`session:${ctx.session_tag}`);\n\n  const breadcrumb = { title: `HITL Decision Required: ${input.summary.substring(0, 80)}${input.summary.length > 80 ? '...' : ''}`, tags, content: { decision_type: input.decision_type, summary: input.summary, evidence_summary: input.evidence_summary || null, confidence_index: input.confidence_index || null, risk_factors: input.risk_factors || [], options, status: 'pending', requested_by: ctx.agent_id || 'loop-chat', requested_at: new Date().toISOString(), resolved_at: null, resolution: null } };\n\n  const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n  if (!createResponse.ok) throw new Error(`Failed to create HITL request: ${await createResponse.text()}`);\n  const result = await createResponse.json();\n  const optionList = options.map(o => `  - ${o.label}: ${o.description}`).join('\\n');\n\n  return { success: true, request_id: result.id, decision_type: input.decision_type, status: 'pending', options, message: `HITL decision requested: ${input.summary}\\n\\nCI: ${input.confidence_index ? Math.round(input.confidence_index * 100) + '%' : 'N/A'}\\n\\nAwaiting human decision:\\n${optionList}` };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "hitl-request",
+      "conflicts": [],
+      "description": "Request a Human-in-the-Loop decision."
+    }
+  }
+}

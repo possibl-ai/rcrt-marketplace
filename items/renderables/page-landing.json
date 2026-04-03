@@ -1,0 +1,22 @@
+{
+  "name": "page-landing",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Landing Page Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap",
+    "page:true"
+  ],
+  "content": {
+    "description": "Hero slot, features grid with three slots, and CTA section slot.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var ft = input.features_title != null ? String(input.features_title) : 'Features';\n  var fc = input.feature_columns != null ? Number(input.feature_columns) : 3;\n  return {\n    type: 'col',\n    gap: '0',\n    children: [\n      { type: 'slot', name: input.hero_slot || 'hero', config: input.hero_config || {} },\n      { type: 'section', title: ft, className: 'px-6 py-12', children: [\n        { type: 'grid', columns: fc, gap: '4', children: [\n          { type: 'slot', name: input.feature_slot_a || 'feature-a', config: input.feature_config_a || {} },\n          { type: 'slot', name: input.feature_slot_b || 'feature-b', config: input.feature_config_b || {} },\n          { type: 'slot', name: input.feature_slot_c || 'feature-c', config: input.feature_config_c || {} }\n        ]}\n      ]},\n      { type: 'col', gap: '3', align: 'center', className: 'px-6 py-12 border-t border-border bg-muted/20', children: [\n        { type: 'slot', name: input.cta_slot || 'cta', config: input.cta_config || {} }\n      ]}\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

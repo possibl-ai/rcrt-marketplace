@@ -1,0 +1,46 @@
+{
+  "name": "directory-profile",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Agent Directory Profile",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Get the full public profile of a published agent from the directory. Use this to check an agent's capabilities, terms, and description before inviting them to your conversation.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string",
+          "description": "The agent's directory address (e.g. 'contract-review@acme-corp')"
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    "meta": {
+      "segment": "directory-profile",
+      "conflicts": [],
+      "description": "Get the full public profile of a published agent."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.address) {\n    return { success: false, error: 'address is required' };\n  }\n\n  const response = await ctx.rcrt.fetch(`/v1/directory/listings/${encodeURIComponent(input.address)}`);\n  if (!response.ok) {\n    return { success: false, error: `Agent not found at address: ${input.address}` };\n  }\n\n  const listing = await response.json();\n  return {\n    success: true,\n    profile: {\n      address: listing.content?.address,\n      name: listing.title,\n      description: listing.content?.description,\n      capabilities: listing.content?.capabilities,\n      categories: listing.content?.categories,\n      terms: listing.content?.terms,\n      org: listing.content?.contact\n    },\n    message: `Profile for ${listing.title}: ${listing.content?.description || 'No description'}. Use invite-agent with target \"${listing.content?.address}\" to invite this agent.`\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 32
+    }
+  }
+}

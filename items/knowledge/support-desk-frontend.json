@@ -1,0 +1,116 @@
+{
+  "name": "support-desk-frontend",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Support Desk Frontend Configuration",
+  "tags": [
+    "interpret:frontend-config",
+    "interpret:frontend-template",
+    "app:support-desk",
+    "approved"
+  ],
+  "content": {
+    "app_id": "support-desk",
+    "tagline": "AI-Powered Customer Support",
+    "version": "2.0",
+    "theme": {
+      "primary": "#10b981",
+      "primary_foreground": "#ffffff",
+      "surface": "#1a2332",
+      "background": "#0d1520",
+      "border": "#243044",
+      "accent": "#34d399"
+    },
+    "auth": {
+      "provider": "firebase",
+      "require_org_selection": true
+    },
+    "layout": {
+      "type": "sidebar",
+      "sidebar_position": "left",
+      "header_show_org": true,
+      "header_show_workspace": true
+    },
+    "pages": [
+      {
+        "id": "home",
+        "path": "/",
+        "label": "Dashboard",
+        "icon": "layout-dashboard",
+        "component": "HomePage",
+        "config": {
+          "show_stats": true,
+          "show_recent_sessions": true
+        }
+      },
+      {
+        "id": "workspaces",
+        "path": "/workspaces",
+        "label": "Teams",
+        "icon": "users",
+        "component": "WorkspaceList"
+      },
+      {
+        "id": "new-session",
+        "path": "/session/new",
+        "label": "New Ticket",
+        "icon": "plus",
+        "component": "ChatInterface",
+        "config": {
+          "agent": "chat",
+          "create_session": true
+        },
+        "highlight": true
+      },
+      {
+        "id": "session",
+        "path": "/session/:id",
+        "component": "ChatInterface",
+        "config": {
+          "agent": "chat"
+        },
+        "hidden": true
+      },
+      {
+        "id": "sessions",
+        "path": "/sessions",
+        "label": "Tickets",
+        "icon": "inbox",
+        "component": "SessionList"
+      },
+      {
+        "id": "knowledge",
+        "path": "/knowledge",
+        "label": "Knowledge Base",
+        "icon": "book-open",
+        "component": "KnowledgeViewer"
+      },
+      {
+        "id": "settings",
+        "path": "/settings",
+        "label": "Settings",
+        "icon": "settings",
+        "component": "SettingsPage",
+        "min_role": "org_admin",
+        "sidebar_section": "admin"
+      }
+    ],
+    "chat": {
+      "default_agent": "chat",
+      "allow_agent_switch": false,
+      "show_tool_calls": true,
+      "show_artifacts": true,
+      "start_button_label": "Create Ticket",
+      "input_placeholder": "Describe the customer issue..."
+    },
+    "health": {
+      "required_agents": [
+        "chat"
+      ],
+      "required_tools": [],
+      "required_knowledge": [],
+      "warn_only": true
+    }
+  }
+}

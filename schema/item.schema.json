@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RCRT Item Definition",
+  "description": "A breadcrumb definition for a tool, agent, service, knowledge article, or other RCRT item",
+  "type": "object",
+  "required": ["name", "tags", "content"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique item identifier (breadcrumb name)"
+    },
+    "parent_names": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Parent breadcrumb names for SAPL hierarchy"
+    },
+    "title": {
+      "type": "string",
+      "description": "Human-readable title"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "Interpret tags, capability tags, and metadata tags"
+    },
+    "content": {
+      "type": "object",
+      "description": "Item-specific content (schema varies by item type)"
+    }
+  },
+  "additionalProperties": false
+}

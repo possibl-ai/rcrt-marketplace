@@ -1,0 +1,57 @@
+{
+  "name": "create-knowledge-document",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Create Knowledge Document Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Register a new knowledge document (e.g. from Google Drive).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "drive_file_id": {
+          "type": "string",
+          "description": "Google Drive file ID."
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "doc_type": {
+          "type": "string",
+          "default": "other"
+        }
+      },
+      "required": [
+        "drive_file_id",
+        "name"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const body = {\n    drive_file_id: input.drive_file_id,\n    name: input.name,\n    project_id: input.project_id,\n    url: input.url,\n    doc_type: input.doc_type || 'other'\n  };\n  Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);\n  const res = await fetch(`${base}/knowledge_documents`, {\n    method: 'POST',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(body)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { created: true, document: data[0] };\n}",
+      "after": null
+    }
+  }
+}

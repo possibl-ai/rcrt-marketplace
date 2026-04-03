@@ -1,0 +1,31 @@
+{
+  "name": "widget-def-user-list",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "UserList Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:UserList",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "UserList",
+    "description": "Displays workspace/team members with names, roles, and status. Data sourced from the tenant member API.",
+    "defaults": {
+      "show_roles": true
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "show_roles": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "properlii-demo",
+  "version": "1.0.0",
+  "title": "Properlii Demo",
+  "description": "First Home Buyer AI assistant demo for Properlii \u2014 property search, true acquisition cost, journey guidance, contract analysis, and suburb intelligence.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "properlii-demo"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "services/google-gemini",
+    "tools/ask",
+    "tools/content-understand",
+    "tools/file-read",
+    "services/github-service",
+    "tools/google-maps",
+    "services/google-maps-service",
+    "knowledge/knowledge-fhb-costs",
+    "knowledge/knowledge-fhb-journey",
+    "knowledge/knowledge-properlii-codebase",
+    "knowledge/knowledge-properlii-properties",
+    "knowledge/knowledge-sydney-market",
+    "agents/properlii-buyer",
+    "knowledge/properlii-buyer-story",
+    "tools/properlii-code",
+    "agents/properlii-dev"
+  ]
+}

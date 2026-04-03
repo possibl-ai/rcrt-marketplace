@@ -1,0 +1,21 @@
+{
+  "name": "layout-centered",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Centered Layout Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Single centered column with max-width and content slot.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var maxCls = input.max_width_class != null ? String(input.max_width_class) : 'max-w-2xl';\n  return {\n    type: 'col',\n    gap: '4',\n    align: 'center',\n    className: 'min-h-screen py-10 px-4 ' + maxCls + ' mx-auto w-full',\n    children: [\n      { type: 'slot', name: input.slot || input.active_page || 'content', config: input.page_config || {} }\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

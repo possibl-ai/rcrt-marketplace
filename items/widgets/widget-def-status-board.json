@@ -1,0 +1,53 @@
+{
+  "name": "widget-def-status-board",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "StatusBoard Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:StatusBoard",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "StatusBoard",
+    "description": "Kanban-style status columns. Each column shows breadcrumbs matching its tags, grouped by status value.",
+    "defaults": {},
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "status_value": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "label",
+              "tags"
+            ]
+          }
+        }
+      },
+      "required": [
+        "columns"
+      ]
+    }
+  }
+}

@@ -1,0 +1,260 @@
+{
+  "name": "google-workspace",
+  "title": "Google Workspace Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:google-workspace",
+    "approved",
+    "validated",
+    "topic:productivity",
+    "topic:email",
+    "topic:calendar",
+    "topic:drive",
+    "topic:contacts",
+    "topic:chat"
+  ],
+  "content": {
+    "description": "Unified tool for Google Workspace operations - calendar, email, drive, contacts, and chat. For Chat attachment downloads use resource_name (from attachment.attachmentDataRef.resourceName) or pass space_id, message_id, and attachment_id; download_uri is time-limited and often returns 401. Requires Google Workspace OAuth connection.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "description": "Which account to use when multiple are connected (e.g., 'work', 'personal'). Omit to use the primary account."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "calendar-list",
+            "calendar-create",
+            "calendar-delete",
+            "email-list",
+            "email-read",
+            "email-send",
+            "email-draft",
+            "drive-list",
+            "drive-search",
+            "drive-read",
+            "drive-create",
+            "drive-update",
+            "contacts-list",
+            "contacts-search",
+            "contacts-create",
+            "contacts-update",
+            "chat-spaces-list",
+            "chat-messages-list",
+            "chat-message-send",
+            "chat-attachments-list",
+            "chat-attachments-get",
+            "chat-attachments-download"
+          ],
+          "description": "The action to perform"
+        },
+        "calendar": {
+          "type": "object",
+          "description": "Calendar-specific parameters",
+          "properties": {
+            "date_from": {
+              "type": "string",
+              "description": "Start date (YYYY-MM-DD)"
+            },
+            "date_to": {
+              "type": "string",
+              "description": "End date (YYYY-MM-DD)"
+            },
+            "max_results": {
+              "type": "integer",
+              "description": "Max events to return",
+              "default": 10
+            },
+            "summary": {
+              "type": "string",
+              "description": "Event title (for create)"
+            },
+            "start_time": {
+              "type": "string",
+              "description": "Event start (ISO 8601)"
+            },
+            "end_time": {
+              "type": "string",
+              "description": "Event end (ISO 8601)"
+            },
+            "description": {
+              "type": "string",
+              "description": "Event description"
+            },
+            "attendees": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Attendee emails"
+            },
+            "event_id": {
+              "type": "string",
+              "description": "Event ID (for delete)"
+            }
+          }
+        },
+        "email": {
+          "type": "object",
+          "description": "Email-specific parameters",
+          "properties": {
+            "max_results": {
+              "type": "integer",
+              "description": "Max emails to return",
+              "default": 10
+            },
+            "unread_only": {
+              "type": "boolean",
+              "description": "Only unread emails",
+              "default": false
+            },
+            "query": {
+              "type": "string",
+              "description": "Gmail search query (e.g., 'from:boss subject:urgent')"
+            },
+            "message_id": {
+              "type": "string",
+              "description": "Message ID (for reading specific email)"
+            },
+            "to": {
+              "type": "string",
+              "description": "Recipient email (for send/draft)"
+            },
+            "subject": {
+              "type": "string",
+              "description": "Email subject"
+            },
+            "body": {
+              "type": "string",
+              "description": "Email body (plain text or HTML)"
+            }
+          }
+        },
+        "drive": {
+          "type": "object",
+          "description": "Drive-specific parameters",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Search query"
+            },
+            "file_id": {
+              "type": "string",
+              "description": "File ID (for reading/updating)"
+            },
+            "max_results": {
+              "type": "integer",
+              "description": "Max files to return",
+              "default": 10
+            },
+            "folder_id": {
+              "type": "string",
+              "description": "Folder to list or create in (optional)"
+            },
+            "name": {
+              "type": "string",
+              "description": "File name (for create)"
+            },
+            "content": {
+              "type": "string",
+              "description": "File content (for create/update)"
+            },
+            "mime_type": {
+              "type": "string",
+              "description": "MIME type: 'document', 'spreadsheet', 'text'"
+            }
+          }
+        },
+        "contacts": {
+          "type": "object",
+          "description": "Contacts-specific parameters",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Search query (name or email)"
+            },
+            "max_results": {
+              "type": "integer",
+              "description": "Max contacts to return",
+              "default": 20
+            },
+            "resource_name": {
+              "type": "string",
+              "description": "Contact resource name (for update)"
+            },
+            "name": {
+              "type": "string",
+              "description": "Contact display name"
+            },
+            "email": {
+              "type": "string",
+              "description": "Contact email address"
+            },
+            "phone": {
+              "type": "string",
+              "description": "Contact phone number"
+            },
+            "organization": {
+              "type": "string",
+              "description": "Contact organization/company"
+            }
+          }
+        },
+        "chat": {
+          "type": "object",
+          "description": "Chat-specific parameters",
+          "properties": {
+            "space_id": {
+              "type": "string",
+              "description": "Chat space ID (e.g., 'spaces/AAAA...')"
+            },
+            "message_id": {
+              "type": "string",
+              "description": "Message ID or full message name (for attachment actions)"
+            },
+            "attachment_id": {
+              "type": "string",
+              "description": "Attachment ID (for chat-attachments-get or chat-attachments-download by ID)"
+            },
+            "max_results": {
+              "type": "integer",
+              "description": "Max messages/spaces to return",
+              "default": 20
+            },
+            "text": {
+              "type": "string",
+              "description": "Message text to send"
+            },
+            "thread_key": {
+              "type": "string",
+              "description": "Thread key for replies (optional)"
+            },
+            "download_uri": {
+              "type": "string",
+              "description": "Attachment download URI (time-limited, often 401; prefer resource_name or space_id+message_id+attachment_id)"
+            },
+            "resource_name": {
+              "type": "string",
+              "description": "attachmentDataRef.resourceName for reliable Media API download"
+            }
+          }
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "account_note": "When the user has multiple Google accounts connected (e.g., work and personal), use the 'account' property in the relevant section to specify which. If not specified, the primary account is used. Available accounts are exposed as ctx.services['google-workspace:label'].",
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const accountKey = input.account ? `google-workspace:${input.account}` : 'google-workspace';\n  const workspace = ctx.services[accountKey];\n  if (!workspace || (!workspace.api_key && !workspace.access_token)) {\n    const available = Object.keys(ctx.services).filter(k => k.startsWith('google-workspace'));\n    if (input.account) {\n      return { error: `Google Workspace account '${input.account}' not found. Available: ${available.join(', ') || 'none \u2014 connect in Settings'}` };\n    }\n    return { error: `Google Workspace not connected. Please connect Google Workspace in Settings.${available.length > 0 ? ' Available accounts: ' + available.join(', ') : ''}` };\n  }\n\n  const accessToken = workspace.access_token || workspace.api_key;\n  const headers = { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' };\n  const toBase64 = (buf) => {\n    const bytes = new Uint8Array(buf);\n    const chunk = 8192;\n    let s = '';\n    for (let i = 0; i < bytes.length; i += chunk) {\n      const slice = bytes.subarray(i, Math.min(i + chunk, bytes.length));\n      s += String.fromCharCode.apply(null, Array.from(slice));\n    }\n    return btoa(s);\n  };\n\n  try {\n    switch (input.action) {\n      // ==================== CALENDAR ====================\n      case 'calendar-list': {\n        const params = input.calendar || {};\n        const now = new Date();\n        const timeMin = params.date_from ? new Date(params.date_from).toISOString() : now.toISOString();\n        const timeMax = params.date_to ? new Date(params.date_to + 'T23:59:59').toISOString() : new Date(now.getTime() + 7*24*60*60*1000).toISOString();\n        const maxResults = params.max_results || 10;\n        \n        const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&maxResults=${maxResults}&singleEvents=true&orderBy=startTime`;\n        const resp = await fetch(url, { headers });\n        if (!resp.ok) throw new Error(`Calendar API error: ${resp.status}`);\n        const data = await resp.json();\n        \n        return {\n          events: (data.items || []).map(e => ({\n            id: e.id,\n            summary: e.summary,\n            start: e.start?.dateTime || e.start?.date,\n            end: e.end?.dateTime || e.end?.date,\n            location: e.location,\n            attendees: (e.attendees || []).map(a => a.email),\n            description: e.description?.substring(0, 200)\n          }))\n        };\n      }\n      \n      case 'calendar-create': {\n        const params = input.calendar || {};\n        if (!params.summary || !params.start_time || !params.end_time) {\n          return { error: 'calendar-create requires summary, start_time, and end_time' };\n        }\n        const event = {\n          summary: params.summary,\n          description: params.description,\n          start: { dateTime: params.start_time },\n          end: { dateTime: params.end_time },\n          attendees: (params.attendees || []).map(email => ({ email }))\n        };\n        const resp = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {\n          method: 'POST', headers, body: JSON.stringify(event)\n        });\n        if (!resp.ok) throw new Error(`Create event error: ${resp.status}`);\n        const created = await resp.json();\n        return { success: true, event_id: created.id, html_link: created.htmlLink };\n      }\n      \n      case 'calendar-delete': {\n        const eventId = input.calendar?.event_id;\n        if (!eventId) return { error: 'calendar-delete requires event_id' };\n        const resp = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`, {\n          method: 'DELETE', headers\n        });\n        if (!resp.ok && resp.status !== 204) throw new Error(`Delete event error: ${resp.status}`);\n        return { success: true, deleted: eventId };\n      }\n      \n      // ==================== EMAIL ====================\n      case 'email-list': {\n        const params = input.email || {};\n        let query = params.query || '';\n        if (params.unread_only) query = (query ? query + ' ' : '') + 'is:unread';\n        const maxResults = params.max_results || 10;\n        \n        const url = `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${maxResults}${query ? '&q=' + encodeURIComponent(query) : ''}`;\n        const resp = await fetch(url, { headers });\n        if (!resp.ok) throw new Error(`Gmail API error: ${resp.status}`);\n        const data = await resp.json();\n        \n        const messages = [];\n        for (const msg of (data.messages || []).slice(0, maxResults)) {\n          const detailResp = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${msg.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, { headers });\n          if (detailResp.ok) {\n            const detail = await detailResp.json();\n            const getHeader = (name) => detail.payload?.headers?.find(h => h.name === name)?.value || '';\n            messages.push({\n              id: msg.id,\n              from: getHeader('From'),\n              subject: getHeader('Subject'),\n              date: getHeader('Date'),\n              snippet: detail.snippet\n            });\n          }\n        }\n        return { messages };\n      }\n      \n      case 'email-read': {\n        const messageId = input.email?.message_id;\n        if (!messageId) return { error: 'email-read requires message_id' };\n        \n        const resp = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}?format=full`, { headers });\n        if (!resp.ok) throw new Error(`Gmail API error: ${resp.status}`);\n        const msg = await resp.json();\n        \n        const getHeader = (name) => msg.payload?.headers?.find(h => h.name === name)?.value || '';\n        const extractBody = (part) => {\n          if (part.mimeType === 'text/plain' && part.body?.data) {\n            return atob(part.body.data.replace(/-/g, '+').replace(/_/g, '/'));\n          }\n          if (part.parts) {\n            for (const p of part.parts) {\n              const b = extractBody(p);\n              if (b) return b;\n            }\n          }\n          return '';\n        };\n        const body = extractBody(msg.payload) || msg.snippet;\n        \n        return {\n          id: msg.id,\n          from: getHeader('From'),\n          to: getHeader('To'),\n          subject: getHeader('Subject'),\n          date: getHeader('Date'),\n          body: body.substring(0, 5000)\n        };\n      }\n      \n      case 'email-send':\n      case 'email-draft': {\n        const params = input.email || {};\n        if (!params.to || !params.subject || !params.body) {\n          return { error: `${input.action} requires to, subject, and body` };\n        }\n        const email = `To: ${params.to}\\r\\nSubject: ${params.subject}\\r\\nContent-Type: text/html; charset=utf-8\\r\\n\\r\\n${params.body}`;\n        const raw = btoa(email).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');\n        \n        if (input.action === 'email-draft') {\n          const resp = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/drafts', {\n            method: 'POST', headers, body: JSON.stringify({ message: { raw } })\n          });\n          if (!resp.ok) throw new Error(`Create draft error: ${resp.status}`);\n          const draft = await resp.json();\n          return { success: true, draft_id: draft.id, message: 'Draft created' };\n        } else {\n          const resp = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {\n            method: 'POST', headers, body: JSON.stringify({ raw })\n          });\n          if (!resp.ok) throw new Error(`Send email error: ${resp.status}`);\n          const sent = await resp.json();\n          return { success: true, message_id: sent.id, message: 'Email sent' };\n        }\n      }\n      \n      // ==================== DRIVE ====================\n      case 'drive-list':\n      case 'drive-search': {\n        const params = input.drive || {};\n        let query = params.query || '';\n        if (params.folder_id) query = (query ? query + ' and ' : '') + `'${params.folder_id}' in parents`;\n        const maxResults = params.max_results || 10;\n        \n        const url = `https://www.googleapis.com/drive/v3/files?pageSize=${maxResults}&fields=files(id,name,mimeType,modifiedTime,size,webViewLink)${query ? '&q=' + encodeURIComponent(query) : ''}`;\n        const resp = await fetch(url, { headers });\n        if (!resp.ok) throw new Error(`Drive API error: ${resp.status}`);\n        const data = await resp.json();\n        \n        return {\n          files: (data.files || []).map(f => ({\n            id: f.id,\n            name: f.name,\n            type: f.mimeType,\n            modified: f.modifiedTime,\n            size: f.size,\n            link: f.webViewLink\n          }))\n        };\n      }\n      \n      case 'drive-read': {\n        const fileId = input.drive?.file_id;\n        if (!fileId) return { error: 'drive-read requires file_id' };\n        \n        const metaResp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=id,name,mimeType,modifiedTime`, { headers });\n        if (!metaResp.ok) throw new Error(`Drive API error: ${metaResp.status}`);\n        const meta = await metaResp.json();\n        \n        let content = '';\n        if (meta.mimeType === 'application/vnd.google-apps.document') {\n          const exportResp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/export?mimeType=text/plain`, { headers });\n          if (exportResp.ok) content = await exportResp.text();\n        } else if (meta.mimeType === 'application/vnd.google-apps.spreadsheet') {\n          const exportResp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/export?mimeType=text/csv`, { headers });\n          if (exportResp.ok) content = await exportResp.text();\n        } else if (meta.mimeType?.startsWith('text/')) {\n          const downloadResp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers });\n          if (downloadResp.ok) content = await downloadResp.text();\n        }\n        \n        return {\n          id: meta.id,\n          name: meta.name,\n          type: meta.mimeType,\n          modified: meta.modifiedTime,\n          content: content.substring(0, 10000) || '(Binary file - cannot display content)'\n        };\n      }\n      \n      case 'drive-create': {\n        const params = input.drive || {};\n        if (!params.name) return { error: 'drive-create requires name' };\n        \n        const mimeTypes = {\n          'document': 'application/vnd.google-apps.document',\n          'spreadsheet': 'application/vnd.google-apps.spreadsheet',\n          'text': 'text/plain'\n        };\n        const mimeType = mimeTypes[params.mime_type] || 'application/vnd.google-apps.document';\n        \n        const metadata = { name: params.name, mimeType };\n        if (params.folder_id) metadata.parents = [params.folder_id];\n        \n        const resp = await fetch('https://www.googleapis.com/drive/v3/files', {\n          method: 'POST', headers, body: JSON.stringify(metadata)\n        });\n        if (!resp.ok) throw new Error(`Drive create error: ${resp.status}`);\n        const file = await resp.json();\n        \n        // If content provided and it's a Google Doc, update it\n        if (params.content && mimeType === 'application/vnd.google-apps.document') {\n          const updateResp = await fetch(`https://docs.googleapis.com/v1/documents/${file.id}:batchUpdate`, {\n            method: 'POST', headers,\n            body: JSON.stringify({\n              requests: [{ insertText: { location: { index: 1 }, text: params.content } }]\n            })\n          });\n        }\n        \n        return { success: true, file_id: file.id, name: file.name, type: file.mimeType };\n      }\n      \n      case 'drive-update': {\n        const params = input.drive || {};\n        if (!params.file_id) return { error: 'drive-update requires file_id' };\n        \n        // Get file metadata to determine type\n        const metaResp = await fetch(`https://www.googleapis.com/drive/v3/files/${params.file_id}?fields=mimeType`, { headers });\n        if (!metaResp.ok) throw new Error(`Drive API error: ${metaResp.status}`);\n        const meta = await metaResp.json();\n        \n        if (meta.mimeType === 'application/vnd.google-apps.document' && params.content) {\n          // For Google Docs, use Docs API to append/replace content\n          const docResp = await fetch(`https://docs.googleapis.com/v1/documents/${params.file_id}:batchUpdate`, {\n            method: 'POST', headers,\n            body: JSON.stringify({\n              requests: [{ insertText: { endOfSegmentLocation: {}, text: params.content } }]\n            })\n          });\n          if (!docResp.ok) throw new Error(`Docs update error: ${docResp.status}`);\n          return { success: true, file_id: params.file_id, message: 'Content appended to document' };\n        } else if (params.name) {\n          // Update file metadata (rename)\n          const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${params.file_id}`, {\n            method: 'PATCH', headers, body: JSON.stringify({ name: params.name })\n          });\n          if (!resp.ok) throw new Error(`Drive update error: ${resp.status}`);\n          return { success: true, file_id: params.file_id, message: 'File renamed' };\n        }\n        return { error: 'drive-update requires content or name to update' };\n      }\n      \n      // ==================== CONTACTS ====================\n      case 'contacts-list':\n      case 'contacts-search': {\n        const params = input.contacts || {};\n        const maxResults = params.max_results || 20;\n        \n        let url = `https://people.googleapis.com/v1/people/me/connections?pageSize=${maxResults}&personFields=names,emailAddresses,phoneNumbers,organizations`;\n        if (params.query) {\n          url = `https://people.googleapis.com/v1/people:searchContacts?query=${encodeURIComponent(params.query)}&pageSize=${maxResults}&readMask=names,emailAddresses,phoneNumbers,organizations`;\n        }\n        \n        const resp = await fetch(url, { headers });\n        if (!resp.ok) throw new Error(`People API error: ${resp.status}`);\n        const data = await resp.json();\n        \n        const contacts = (data.connections || data.results || []).map(c => {\n          const person = c.person || c;\n          return {\n            resource_name: person.resourceName,\n            name: person.names?.[0]?.displayName,\n            email: person.emailAddresses?.[0]?.value,\n            phone: person.phoneNumbers?.[0]?.value,\n            organization: person.organizations?.[0]?.name\n          };\n        });\n        \n        return { contacts };\n      }\n      \n      case 'contacts-create': {\n        const params = input.contacts || {};\n        if (!params.name && !params.email) return { error: 'contacts-create requires at least name or email' };\n        \n        const person = {};\n        if (params.name) person.names = [{ givenName: params.name }];\n        if (params.email) person.emailAddresses = [{ value: params.email }];\n        if (params.phone) person.phoneNumbers = [{ value: params.phone }];\n        if (params.organization) person.organizations = [{ name: params.organization }];\n        \n        const resp = await fetch('https://people.googleapis.com/v1/people:createContact', {\n          method: 'POST', headers, body: JSON.stringify(person)\n        });\n        if (!resp.ok) throw new Error(`People API create error: ${resp.status}`);\n        const created = await resp.json();\n        \n        return { success: true, resource_name: created.resourceName, message: 'Contact created' };\n      }\n      \n      case 'contacts-update': {\n        const params = input.contacts || {};\n        if (!params.resource_name) return { error: 'contacts-update requires resource_name' };\n        \n        const person = {};\n        const updateMask = [];\n        if (params.name) { person.names = [{ givenName: params.name }]; updateMask.push('names'); }\n        if (params.email) { person.emailAddresses = [{ value: params.email }]; updateMask.push('emailAddresses'); }\n        if (params.phone) { person.phoneNumbers = [{ value: params.phone }]; updateMask.push('phoneNumbers'); }\n        if (params.organization) { person.organizations = [{ name: params.organization }]; updateMask.push('organizations'); }\n        \n        if (updateMask.length === 0) return { error: 'contacts-update requires at least one field to update' };\n        \n        const resp = await fetch(`https://people.googleapis.com/v1/${params.resource_name}:updateContact?updatePersonFields=${updateMask.join(',')}`, {\n          method: 'PATCH', headers, body: JSON.stringify(person)\n        });\n        if (!resp.ok) throw new Error(`People API update error: ${resp.status}`);\n        \n        return { success: true, resource_name: params.resource_name, message: 'Contact updated' };\n      }\n      \n      // ==================== CHAT ====================\n      case 'chat-spaces-list': {\n        const params = input.chat || {};\n        const maxResults = params.max_results || 20;\n        \n        const resp = await fetch(`https://chat.googleapis.com/v1/spaces?pageSize=${maxResults}`, { headers });\n        if (!resp.ok) {\n          const err = await resp.json().catch(() => ({}));\n          throw new Error(`Chat API error: ${resp.status} - ${err.error?.message || 'Unknown error'}`);\n        }\n        const data = await resp.json();\n        \n        return {\n          spaces: (data.spaces || []).map(s => ({\n            name: s.name,\n            display_name: s.displayName,\n            type: s.type,\n            single_user_bot_dm: s.singleUserBotDm,\n            threaded: s.threaded,\n            space_details: s.spaceDetails\n          }))\n        };\n      }\n      \n      case 'chat-messages-list': {\n        const params = input.chat || {};\n        if (!params.space_id) return { error: 'chat-messages-list requires space_id' };\n        \n        const spaceId = params.space_id.startsWith('spaces/') ? params.space_id : `spaces/${params.space_id}`;\n        const maxResults = params.max_results || 20;\n        \n        const resp = await fetch(`https://chat.googleapis.com/v1/${spaceId}/messages?pageSize=${maxResults}&orderBy=createTime%20desc`, { headers });\n        if (!resp.ok) {\n          const err = await resp.json().catch(() => ({}));\n          throw new Error(`Chat API error: ${resp.status} - ${err.error?.message || 'Unknown error'}`);\n        }\n        const data = await resp.json();\n        \n        const mapAttachment = (a) => ({\n            name: a.name,\n            contentName: a.contentName,\n            contentType: a.contentType,\n            downloadUri: a.downloadUri,\n            thumbnailUri: a.thumbnailUri,\n            source: a.source,\n            attachmentDataRef: a.attachmentDataRef,\n            driveDataRef: a.driveDataRef\n          });\n        return {\n          messages: (data.messages || []).map(m => ({\n            name: m.name,\n            sender: m.sender?.displayName || m.sender?.name,\n            text: m.text,\n            create_time: m.createTime,\n            thread: m.thread?.name,\n            attachments: (m.attachment || []).map(mapAttachment)\n          }))\n        };\n      }\n      \n      case 'chat-attachments-list': {\n        const params = input.chat || {};\n        if (!params.space_id || !params.message_id) return { error: 'chat-attachments-list requires space_id and message_id' };\n        const spaceId = params.space_id.startsWith('spaces/') ? params.space_id : `spaces/${params.space_id}`;\n        const msgName = params.message_id.includes('/') ? params.message_id : `${spaceId}/messages/${params.message_id}`;\n        const resp = await fetch(`https://chat.googleapis.com/v1/${msgName}`, { headers });\n        if (!resp.ok) {\n          const err = await resp.json().catch(() => ({}));\n          throw new Error(`Chat API error: ${resp.status} - ${err.error?.message || 'Unknown error'}`);\n        }\n        const msg = await resp.json();\n        const list = (msg.attachment || []).map(a => ({ name: a.name, contentName: a.contentName, contentType: a.contentType, downloadUri: a.downloadUri, thumbnailUri: a.thumbnailUri, source: a.source, attachmentDataRef: a.attachmentDataRef, driveDataRef: a.driveDataRef }));\n        return { message_name: msg.name, attachments: list };\n      }\n      \n      case 'chat-attachments-get': {\n        const params = input.chat || {};\n        if (!params.space_id || !params.message_id || !params.attachment_id) return { error: 'chat-attachments-get requires space_id, message_id, and attachment_id' };\n        const spaceId = params.space_id.startsWith('spaces/') ? params.space_id : `spaces/${params.space_id}`;\n        const msgPart = params.message_id.includes('/') ? params.message_id : `${spaceId}/messages/${params.message_id}`;\n        const attachName = `${msgPart}/attachments/${params.attachment_id}`;\n        const resp = await fetch(`https://chat.googleapis.com/v1/${attachName}`, { headers });\n        if (!resp.ok) {\n          const err = await resp.json().catch(() => ({}));\n          throw new Error(`Chat API error: ${resp.status} - ${err.error?.message || 'Unknown error'}`);\n        }\n        const a = await resp.json();\n        return { name: a.name, contentName: a.contentName, contentType: a.contentType, downloadUri: a.downloadUri, thumbnailUri: a.thumbnailUri, source: a.source, attachmentDataRef: a.attachmentDataRef, driveDataRef: a.driveDataRef };\n      }\n      \n      case 'chat-attachments-download': {\n        const params = input.chat || {};\n        let resourceName = params.resource_name;\n        const downloadUri = params.download_uri;\n        if (!resourceName && params.space_id && params.message_id && params.attachment_id) {\n          const spaceId = params.space_id.startsWith('spaces/') ? params.space_id : `spaces/${params.space_id}`;\n          const msgPart = params.message_id.includes('/') ? params.message_id : `${spaceId}/messages/${params.message_id}`;\n          const attachName = `${msgPart}/attachments/${params.attachment_id}`;\n          const getResp = await fetch(`https://chat.googleapis.com/v1/${attachName}`, { headers });\n          if (!getResp.ok) throw new Error(`Chat API get attachment: ${getResp.status} ${await getResp.text()}`);\n          const att = await getResp.json();\n          resourceName = att.attachmentDataRef?.resourceName || null;\n          if (!resourceName && att.driveDataRef?.driveFileId) {\n            const driveResp = await fetch(`https://www.googleapis.com/drive/v3/files/${att.driveDataRef.driveFileId}?alt=media`, { headers });\n            if (!driveResp.ok) throw new Error(`Drive download error: ${driveResp.status}`);\n            const blob = await driveResp.blob();\n            const buf = await blob.arrayBuffer();\n            const base64 = toBase64(buf);\n            return { success: true, content_type: driveResp.headers.get('content-type'), size: buf.byteLength, content_base64: base64, source: 'drive' };\n          }\n        }\n        if (resourceName) {\n          const mediaUrl = `https://chat.googleapis.com/v1/media/${encodeURIComponent(resourceName)}?alt=media`;\n          const resp = await fetch(mediaUrl, { headers });\n          if (!resp.ok) throw new Error(`Chat media download error: ${resp.status} ${await resp.text()}`);\n          const blob = await resp.blob();\n          const buf = await blob.arrayBuffer();\n          const base64 = toBase64(buf);\n          return { success: true, content_type: resp.headers.get('content-type'), size: buf.byteLength, content_base64: base64 };\n        }\n        if (downloadUri) {\n          const resp = await fetch(downloadUri, { headers });\n          if (!resp.ok) throw new Error(`Chat attachment download error: ${resp.status} - use resource_name or space_id+message_id+attachment_id instead; download_uri expires. ${await resp.text()}`);\n          const blob = await resp.blob();\n          const buf = await blob.arrayBuffer();\n          const base64 = toBase64(buf);\n          return { success: true, content_type: resp.headers.get('content-type'), size: buf.byteLength, content_base64: base64 };\n        }\n        return { error: 'chat-attachments-download requires resource_name, or space_id+message_id+attachment_id, or download_uri' };\n      }\n      \n      case 'chat-message-send': {\n        const params = input.chat || {};\n        if (!params.space_id || !params.text) return { error: 'chat-message-send requires space_id and text' };\n        \n        const spaceId = params.space_id.startsWith('spaces/') ? params.space_id : `spaces/${params.space_id}`;\n        \n        const message = { text: params.text };\n        if (params.thread_key) {\n          message.thread = { threadKey: params.thread_key };\n        }\n        \n        const resp = await fetch(`https://chat.googleapis.com/v1/${spaceId}/messages`, {\n          method: 'POST', headers, body: JSON.stringify(message)\n        });\n        if (!resp.ok) {\n          const err = await resp.json().catch(() => ({}));\n          throw new Error(`Chat API error: ${resp.status} - ${err.error?.message || 'Unknown error'}`);\n        }\n        const sent = await resp.json();\n        \n        return { success: true, message_name: sent.name, thread: sent.thread?.name, message: 'Message sent to Chat' };\n      }\n      \n      default:\n        return { error: `Unknown action: ${input.action}. Valid actions: calendar-list, calendar-create, calendar-delete, email-list, email-read, email-send, email-draft, drive-list, drive-search, drive-read, drive-create, drive-update, contacts-list, contacts-search, contacts-create, contacts-update, chat-spaces-list, chat-messages-list, chat-message-send, chat-attachments-list, chat-attachments-get, chat-attachments-download` };\n    }\n  } catch (err) {\n    return { error: err.message };\n  }\n}",
+      "after": null
+    }
+  },
+  "parent_names": [
+    "platform"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "lead-qualifier",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Lead Qualification Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Qualify a prospect against configurable criteria stored in the workspace. Scores leads on fit, intent, and timing. Returns a qualification verdict (hot/warm/cold/disqualified) with reasoning.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "company": {
+          "type": "string",
+          "description": "Company name"
+        },
+        "context": {
+          "type": "string",
+          "description": "What you know about this prospect (from research, inbound inquiry, etc.)"
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Buying signals observed (e.g., 'hiring for AI roles', 'posted about automation')"
+        }
+      },
+      "required": [
+        "company",
+        "context"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  // Load qualification criteria from workspace knowledge\n  let criteria = 'Default criteria: Company size > 50 employees, shows interest in AI/automation, has budget authority, timing within 3 months.';\n  try {\n    const knowledge = await ctx.rcrt.queryBreadcrumbs(['interpret:knowledge', 'topic:qualification-criteria'], 1);\n    if (knowledge && knowledge.length > 0) {\n      criteria = knowledge[0].content?.body || knowledge[0].content?.summary || criteria;\n    }\n  } catch (e) {}\n\n  const signals = input.signals || [];\n  let score = 50; // baseline\n\n  // Signal-based scoring\n  const positiveSignals = ['hiring', 'ai', 'automation', 'scaling', 'growth', 'series', 'funding', 'expanding'];\n  const negativeSignals = ['layoffs', 'downsizing', 'freeze', 'budget cuts'];\n\n  const contextLower = (input.context + ' ' + signals.join(' ')).toLowerCase();\n  for (const s of positiveSignals) {\n    if (contextLower.includes(s)) score += 10;\n  }\n  for (const s of negativeSignals) {\n    if (contextLower.includes(s)) score -= 15;\n  }\n\n  if (signals.length > 3) score += 10;\n  if (score > 100) score = 100;\n  if (score < 0) score = 0;\n\n  let verdict = 'cold';\n  if (score >= 80) verdict = 'hot';\n  else if (score >= 60) verdict = 'warm';\n  else if (score < 30) verdict = 'disqualified';\n\n  // Store qualification as a breadcrumb for pipeline tracking\n  try {\n    await ctx.rcrt.createBreadcrumb({\n      name: 'lead-' + input.company.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now().toString(36),\n      title: `Lead: ${input.company} (${verdict})`,\n      tags: ['type:lead', `lead-status:${verdict}`, `lead-score:${score}`],\n      content: {\n        company: input.company,\n        context: input.context,\n        signals: signals,\n        score: score,\n        verdict: verdict,\n        qualified_at: new Date().toISOString(),\n        qualified_by: ctx.agent_id || 'sdr-agent'\n      }\n    });\n  } catch (e) {}\n\n  return {\n    success: true,\n    company: input.company,\n    score: score,\n    verdict: verdict,\n    signals_detected: signals.length,\n    recommendation: verdict === 'hot' ? 'Prioritize outreach immediately' :\n                    verdict === 'warm' ? 'Add to outreach queue' :\n                    verdict === 'cold' ? 'Monitor for future signals' :\n                    'Skip -- does not meet qualification criteria',\n    criteria_used: criteria.slice(0, 200)\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

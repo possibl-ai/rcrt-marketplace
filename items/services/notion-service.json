@@ -1,0 +1,48 @@
+{
+  "name": "notion-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Notion OAuth Service",
+  "tags": [
+    "interpret:service-def",
+    "service:notion",
+    "auth-type:oauth",
+    "approved"
+  ],
+  "content": {
+    "service_id": "notion",
+    "description": "Notion OAuth integration for reading and writing pages and databases",
+    "auth_type": "oauth",
+    "oauth": {
+      "provider": "notion",
+      "auth_url": "https://api.notion.com/v1/oauth/authorize",
+      "token_url": "https://api.notion.com/v1/oauth/token",
+      "available_scopes": [
+        {
+          "id": "read-content",
+          "name": "Read Content",
+          "scope": "",
+          "description": "Read pages and databases the integration has access to"
+        },
+        {
+          "id": "update-content",
+          "name": "Update Content",
+          "scope": "",
+          "description": "Update pages and databases"
+        },
+        {
+          "id": "insert-content",
+          "name": "Insert Content",
+          "scope": "",
+          "description": "Create new pages in allowed locations"
+        }
+      ],
+      "client_id_secret_ref": "projects/modelhub-dev/secrets/notion-oauth-client-id/versions/latest",
+      "client_secret_secret_ref": "projects/modelhub-dev/secrets/notion-oauth-client-secret/versions/latest"
+    },
+    "supports_service_account": true,
+    "supports_per_user": true,
+    "documentation": "https://developers.notion.com/docs/authorization"
+  }
+}

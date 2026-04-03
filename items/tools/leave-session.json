@@ -1,0 +1,43 @@
+{
+  "name": "leave-session",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Leave Session Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Remove yourself from this conversation. Use when your work is done, when the user dismisses you, or when you have nothing more to contribute. You can always be invited back later via @mention or invite-agent.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Optional goodbye message to show the user"
+        }
+      }
+    },
+    "meta": {
+      "segment": "leave-session",
+      "conflicts": [],
+      "description": "Remove yourself from this conversation."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  return {\n    _rcrt_action: 'leave_session',\n    source_agent: ctx.agent_id || 'unknown',\n    session_tag: ctx.session_tag || '',\n    goodbye_message: input.message || '',\n    message: input.message\n      ? `${ctx.agent_id || 'Agent'} is leaving: ${input.message}`\n      : `${ctx.agent_id || 'Agent'} has left the conversation`\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": false
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 32
+    }
+  }
+}

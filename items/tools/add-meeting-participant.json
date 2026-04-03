@@ -1,0 +1,53 @@
+{
+  "name": "add-meeting-participant",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Add Meeting Participant Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Add a participant to a meeting by email and optionally link them to a profile.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "meeting_id": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string",
+          "description": "UUID of the profiles row if the participant is a known team member."
+        }
+      },
+      "required": [
+        "meeting_id",
+        "email"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const body = {\n    meeting_id: input.meeting_id,\n    email: input.email,\n    name: input.name,\n    member_id: input.member_id\n  };\n  Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);\n  const res = await fetch(`${base}/meeting_participants`, {\n    method: 'POST',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(body)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { added: true, participant: data[0] };\n}",
+      "after": null
+    }
+  }
+}

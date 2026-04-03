@@ -1,0 +1,112 @@
+{
+  "name": "workspace-plan",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Workspace Plan",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Shared workspace plan visible to all agents. Tracks status, tasks, decisions, learnings, and agent registry. The plan is loaded into every agent's context automatically -- you don't need to call 'get' to see it. Use this tool to UPDATE the plan.\n\nActions: get, create, set-status, add-task, complete-task, block-task, assign-task, add-decision, add-learning, update-section, register, deregister",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "get",
+            "create",
+            "set-status",
+            "add-task",
+            "complete-task",
+            "block-task",
+            "assign-task",
+            "add-decision",
+            "add-learning",
+            "update-section",
+            "register",
+            "deregister"
+          ],
+          "description": "get: read plan. create: new plan. set-status: update phase/focus/blockers. add-task/complete-task/block-task/assign-task: task management. add-decision/add-learning: record insights. update-section: update any named section. register/deregister: agent registry."
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "development",
+            "assistant",
+            "project",
+            "custom"
+          ],
+          "description": "Workspace type (for create). Determines which sections are active."
+        },
+        "title": {
+          "type": "string",
+          "description": "Plan title (for create)"
+        },
+        "phase": {
+          "type": "string",
+          "description": "Current phase (for set-status)"
+        },
+        "focus": {
+          "type": "string",
+          "description": "Current focus area (for set-status)"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Current blockers (for set-status)"
+        },
+        "text": {
+          "type": "string",
+          "description": "Task text (add-task), decision text (add-decision), or learning text (add-learning)"
+        },
+        "task_id": {
+          "type": "string",
+          "description": "Task ID (for complete-task, block-task, assign-task)"
+        },
+        "agent": {
+          "type": "string",
+          "description": "Agent ID (for assign-task, add-task)"
+        },
+        "blocker": {
+          "type": "string",
+          "description": "Blocker reason (for block-task)"
+        },
+        "section": {
+          "type": "string",
+          "description": "Section name (for update-section, e.g. 'architecture', 'preferences', 'stakeholders')"
+        },
+        "data": {
+          "type": "object",
+          "description": "Section data (for update-section)"
+        },
+        "role": {
+          "type": "string",
+          "description": "Agent role description (for register)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const PLAN_TAG = 'interpret:workspace-plan';\n  const MAX_TASKS = 20;\n  const MAX_DECISIONS = 10;\n  const MAX_LEARNINGS = 10;\n\n  async function getPlan() {\n    const plans = await ctx.rcrt.queryBreadcrumbs([PLAN_TAG], 1);\n    return (plans && plans.length > 0) ? plans[0] : null;\n  }\n\n  async function updatePlan(updateFn) {\n    const plan = await getPlan();\n    if (!plan) return { success: false, error: 'No workspace plan exists. Use action: create first.' };\n    const content = { ...plan.content };\n    updateFn(content);\n    content.last_updated = new Date().toISOString();\n    content.last_updated_by = ctx.agent_id || 'unknown';\n    try {\n      await ctx.rcrt.updateBreadcrumb(plan.id, { content, version: plan.version });\n      return { success: true, plan_id: plan.id };\n    } catch (e) {\n      try {\n        const fresh = await ctx.rcrt.getBreadcrumb(plan.id);\n        const fc = { ...fresh.content };\n        updateFn(fc);\n        fc.last_updated = new Date().toISOString();\n        fc.last_updated_by = ctx.agent_id || 'unknown';\n        await ctx.rcrt.updateBreadcrumb(fresh.id, { content: fc, version: fresh.version });\n        return { success: true, plan_id: fresh.id, note: 'Resolved version conflict' };\n      } catch (e2) {\n        return { success: false, error: 'Version conflict. Another agent updated the plan. Please retry.' };\n      }\n    }\n  }\n\n  switch (input.action) {\n    case 'get': {\n      const plan = await getPlan();\n      if (!plan) return { success: true, exists: false, message: 'No workspace plan exists yet.' };\n      return { success: true, exists: true, plan: plan.content, plan_id: plan.id, version: plan.version };\n    }\n\n    case 'create': {\n      const existing = await getPlan();\n      if (existing) return { success: false, error: 'A workspace plan already exists. Use other actions to update it.' };\n      const purpose = input.purpose || 'custom';\n      const content = {\n        purpose: purpose,\n        title: input.title || 'Workspace Plan',\n        last_updated: new Date().toISOString(),\n        last_updated_by: ctx.agent_id || 'unknown',\n        agents: {},\n        status: { phase: 'setup', focus: input.focus || '', blockers: [] },\n        tasks: [],\n        decisions: [],\n        learnings: []\n      };\n      if (ctx.agent_id) {\n        content.agents[ctx.agent_id] = {\n          role: input.role || 'Creator',\n          last_seen: new Date().toISOString(),\n          session: ctx.session_tag || ''\n        };\n      }\n      if (input.data) {\n        Object.assign(content, input.data);\n      }\n      const result = await ctx.rcrt.createBreadcrumb({\n        name: 'workspace-plan',\n        title: 'Workspace Plan: ' + content.title,\n        tags: [PLAN_TAG, 'approved'],\n        content: content\n      });\n      return { success: true, plan_id: result.id, purpose: purpose, title: content.title };\n    }\n\n    case 'set-status': {\n      return updatePlan(c => {\n        if (!c.status) c.status = {};\n        if (input.phase !== undefined) c.status.phase = input.phase;\n        if (input.focus !== undefined) c.status.focus = input.focus;\n        if (input.blockers !== undefined) c.status.blockers = input.blockers;\n      });\n    }\n\n    case 'add-task': {\n      if (!input.text) return { success: false, error: 'text is required' };\n      const taskId = 't' + Date.now().toString(36);\n      return updatePlan(c => {\n        if (!c.tasks) c.tasks = [];\n        const now24h = Date.now() - 86400000;\n        const old = c.tasks.filter(t => t.status === 'done' && t.done_at && new Date(t.done_at).getTime() < now24h);\n        if (old.length > 5) {\n          c.tasks = c.tasks.filter(t => !(t.status === 'done' && t.done_at && new Date(t.done_at).getTime() < now24h));\n          c.tasks.unshift({ id: 'compact', text: old.length + ' tasks completed previously', status: 'archived' });\n        }\n        if (c.tasks.length >= MAX_TASKS) {\n          c.tasks = c.tasks.filter(t => t.status !== 'archived').slice(-MAX_TASKS + 1);\n        }\n        c.tasks.push({ id: taskId, text: input.text, status: 'pending', agent: input.agent || null, created_at: new Date().toISOString() });\n      });\n    }\n\n    case 'complete-task': {\n      if (!input.task_id) return { success: false, error: 'task_id is required' };\n      return updatePlan(c => {\n        if (!c.tasks) return;\n        const task = c.tasks.find(t => t.id === input.task_id);\n        if (task) {\n          task.status = 'done';\n          task.done_at = new Date().toISOString();\n          task.agent = task.agent || ctx.agent_id || null;\n        }\n      });\n    }\n\n    case 'block-task': {\n      if (!input.task_id) return { success: false, error: 'task_id is required' };\n      if (!input.blocker) return { success: false, error: 'blocker reason is required' };\n      return updatePlan(c => {\n        if (!c.tasks) return;\n        const task = c.tasks.find(t => t.id === input.task_id);\n        if (task) {\n          task.status = 'blocked';\n          task.blocker = input.blocker;\n        }\n      });\n    }\n\n    case 'assign-task': {\n      if (!input.task_id) return { success: false, error: 'task_id is required' };\n      if (!input.agent) return { success: false, error: 'agent is required' };\n      return updatePlan(c => {\n        if (!c.tasks) return;\n        const task = c.tasks.find(t => t.id === input.task_id);\n        if (task) {\n          task.agent = input.agent;\n          if (task.status === 'pending') task.status = 'in_progress';\n        }\n      });\n    }\n\n    case 'add-decision': {\n      if (!input.text) return { success: false, error: 'text is required' };\n      return updatePlan(c => {\n        if (!c.decisions) c.decisions = [];\n        c.decisions.push({ text: input.text, by: ctx.agent_id || 'unknown', at: new Date().toISOString() });\n        if (c.decisions.length > MAX_DECISIONS) c.decisions = c.decisions.slice(-MAX_DECISIONS);\n      });\n    }\n\n    case 'add-learning': {\n      if (!input.text) return { success: false, error: 'text is required' };\n      return updatePlan(c => {\n        if (!c.learnings) c.learnings = [];\n        const exists = c.learnings.some(l => l.text === input.text);\n        if (!exists) {\n          c.learnings.push({ text: input.text, by: ctx.agent_id || 'unknown', at: new Date().toISOString() });\n          if (c.learnings.length > MAX_LEARNINGS) c.learnings = c.learnings.slice(-MAX_LEARNINGS);\n        }\n      });\n    }\n\n    case 'update-section': {\n      if (!input.section) return { success: false, error: 'section name is required' };\n      if (!input.data) return { success: false, error: 'data is required' };\n      return updatePlan(c => {\n        c[input.section] = input.data;\n      });\n    }\n\n    case 'register': {\n      return updatePlan(c => {\n        if (!c.agents) c.agents = {};\n        c.agents[ctx.agent_id || 'unknown'] = {\n          role: input.role || '',\n          last_seen: new Date().toISOString(),\n          session: ctx.session_tag || ''\n        };\n      });\n    }\n\n    case 'deregister': {\n      return updatePlan(c => {\n        if (!c.agents) return;\n        delete c.agents[ctx.agent_id || 'unknown'];\n      });\n    }\n\n    default:\n      return { success: false, error: 'Unknown action: ' + input.action };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

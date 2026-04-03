@@ -1,0 +1,36 @@
+{
+  "name": "assessment-reminders",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Schedule: Assessment Reminders",
+  "tags": [
+    "interpret:schedule",
+    "schedule:assessment-reminders",
+    "target-agent:assessment-conductor",
+    "approved"
+  ],
+  "content": {
+    "description": "Daily check for outstanding assessment completions. Triggers the assessment conductor agent to review active surveys and send reminders based on each survey's reminder_days configuration.",
+    "trigger": {
+      "type": "cron",
+      "expression": "0 9 * * *",
+      "timezone": "Pacific/Auckland"
+    },
+    "target_agent": "assessment-conductor",
+    "payload": {
+      "type": "reminder-check",
+      "message": "Perform a daily reminder check: review all active surveys, identify participants who haven't completed and are due for a reminder based on the survey's reminder_days config. Send reminders as needed.",
+      "check": [
+        "active-surveys",
+        "pending-participants",
+        "reminder-schedule"
+      ]
+    },
+    "enabled": true,
+    "fire_count": 0,
+    "last_fired": null,
+    "created_at": "2026-03-15T00:00:00Z",
+    "created_by": "bootstrap"
+  }
+}

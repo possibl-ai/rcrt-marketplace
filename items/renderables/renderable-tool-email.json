@@ -1,0 +1,40 @@
+{
+  "name": "renderable-tool-email",
+  "parent_names": [
+    "widget-def-data-table"
+  ],
+  "title": "Email Results Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "tool:gmail-read",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "DataTable",
+    "tool_name": "gmail-read",
+    "description": "Renders email search results as a DataTable with sender, subject, date, and snippet.",
+    "template": {
+      "title": "Emails",
+      "columns": [
+        {
+          "key": "from",
+          "label": "From"
+        },
+        {
+          "key": "subject",
+          "label": "Subject"
+        },
+        {
+          "key": "date",
+          "label": "Date"
+        },
+        {
+          "key": "snippet",
+          "label": "Preview"
+        }
+      ]
+    }
+  }
+}

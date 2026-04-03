@@ -1,0 +1,39 @@
+{
+  "name": "tool-segment-preview",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Segment Preview",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Resolve a tool's SAPL pipeline and display the full layer chain with addresses, hooks, and service configs. Use this to debug and understand how composed tools are assembled from segments.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "tool_name": {
+          "type": "string",
+          "description": "Name of the tool to resolve (e.g., 'weather-fetch')"
+        }
+      },
+      "required": [
+        "tool_name"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  try {\n    var resp = await ctx.rcrt.fetch('/v1/system/tools/' + encodeURIComponent(input.tool_name) + '/resolve');\n    if (!resp.ok) {\n      var errText = await resp.text();\n      return { success: false, error: 'Failed to resolve tool: ' + resp.status + ' ' + errText };\n    }\n    var resolved = await resp.json();\n    var layers = resolved.layers || [];\n    var summary = layers.map(function(l, i) {\n      var parts = ['Layer ' + i + ': ' + l.name + ' (depth ' + l.depth + ')'];\n      if (l.hooks) {\n        if (l.hooks.before) parts.push('  before: ' + l.hooks.before.substring(0, 80) + '...');\n        if (l.hooks.execute) parts.push('  execute: ' + l.hooks.execute.substring(0, 80) + '...');\n        if (l.hooks.after) parts.push('  after: ' + l.hooks.after.substring(0, 80) + '...');\n      }\n      if (l.meta && l.meta.service_config) {\n        parts.push('  service_config: ' + JSON.stringify(l.meta.service_config));\n      }\n      if (l.meta && l.meta.conflicts && l.meta.conflicts.length > 0) {\n        parts.push('  conflicts: ' + l.meta.conflicts.join(', '));\n      }\n      return parts.join('\\n');\n    });\n    return {\n      success: true,\n      tool_name: input.tool_name,\n      address: resolved.address || 'unknown',\n      layer_count: layers.length,\n      layers_summary: summary.join('\\n\\n'),\n      raw_layers: layers.map(function(l) {\n        return { name: l.name, depth: l.depth, has_before: !!l.hooks.before, has_execute: !!l.hooks.execute, has_after: !!l.hooks.after, service_config: l.meta && l.meta.service_config || null };\n      })\n    };\n  } catch (e) {\n    return { success: false, error: 'Error resolving pipeline: ' + e.message };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

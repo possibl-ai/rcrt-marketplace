@@ -1,0 +1,72 @@
+{
+  "name": "observe",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Observe Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Record an outcome for learning. Use after significant actions to log success or failure with context. This enables the system to learn from every interaction.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "What action was taken (e.g., 'created booking tool', 'sent email summary')"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failure",
+            "partial"
+          ],
+          "description": "How did it go?"
+        },
+        "context": {
+          "type": "string",
+          "description": "Additional context about what happened"
+        },
+        "learned": {
+          "type": "string",
+          "description": "Optional: What insight did you gain that might help future agents?"
+        },
+        "tool_used": {
+          "type": "string",
+          "description": "Optional: Name of the tool that was used"
+        },
+        "error_message": {
+          "type": "string",
+          "description": "Optional: Error message if outcome was failure"
+        }
+      },
+      "required": [
+        "action",
+        "outcome"
+      ]
+    },
+    "meta": {
+      "segment": "observe",
+      "conflicts": [],
+      "description": "Record an outcome for learning. Use after significant actions to log success or failure with context."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const tags = [\n    'interpret:observation',\n    'observation-type:agent-learning',\n    `outcome:${input.outcome}`\n  ];\n\n  if (input.tool_used) {\n    tags.push(`tool:${input.tool_used}`);\n  }\n  if (ctx.agent_id) {\n    tags.push(`agent:${ctx.agent_id}`);\n  }\n  if (ctx.session_tag) {\n    tags.push(ctx.session_tag.startsWith('session:') ? ctx.session_tag : `session:${ctx.session_tag}`);\n  }\n\n  const content = {\n    action: input.action,\n    outcome: input.outcome,\n    context: input.context || null,\n    learned: input.learned || null,\n    tool_used: input.tool_used || null,\n    error_message: input.error_message || null,\n    observed_at: new Date().toISOString(),\n    observed_by: ctx.agent_id || 'unknown'\n  };\n\n  const result = await ctx.rcrt.createBreadcrumb({\n    title: `Observation: ${input.action} (${input.outcome})`,\n    tags: tags,\n    content: content\n  });\n\n  let message = `Recorded ${input.outcome} observation for: ${input.action}`;\n  if (input.learned) {\n    message += '. Insight captured for future reference.';\n  }\n\n  return {\n    success: true,\n    observation_id: result.id,\n    message\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    }
+  }
+}

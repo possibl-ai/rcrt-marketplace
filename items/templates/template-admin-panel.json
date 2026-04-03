@@ -1,0 +1,133 @@
+{
+  "name": "template-admin-panel",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Admin Panel Template",
+  "tags": [
+    "interpret:frontend-template",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "admin-panel",
+    "description": "Full-featured admin panel with sidebar, metrics, data tables, team management, and embedded chat. For org admins managing resources and users.",
+    "frontend_config": {
+      "name": "Admin Panel",
+      "shell": {
+        "mode": "standalone"
+      },
+      "theme": {
+        "primary": "#6366f1",
+        "primary_foreground": "#ffffff",
+        "surface": "#1a1a2e",
+        "background": "#0f0f1a",
+        "border": "#2a2a3e",
+        "accent": "#818cf8"
+      },
+      "auth": {
+        "provider": "firebase",
+        "require_org_selection": true
+      },
+      "layout": {
+        "type": "sidebar",
+        "sidebar_position": "left",
+        "header": {
+          "show_workspace": true,
+          "show_user": true
+        }
+      },
+      "pages": [
+        {
+          "id": "home",
+          "path": "/",
+          "label": "Overview",
+          "icon": "home",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "admin-overview"
+          }
+        },
+        {
+          "id": "chat",
+          "path": "/session/new",
+          "label": "Chat",
+          "icon": "message-square",
+          "component": "ChatEmbed",
+          "config": {
+            "agent": "chat",
+            "create_session": true
+          },
+          "highlight": true
+        },
+        {
+          "id": "session",
+          "path": "/session/:id",
+          "component": "ChatEmbed",
+          "config": {
+            "agent": "chat"
+          },
+          "hidden": true
+        },
+        {
+          "id": "sessions",
+          "path": "/sessions",
+          "label": "Sessions",
+          "icon": "clock",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "session-list"
+          }
+        },
+        {
+          "id": "knowledge",
+          "path": "/knowledge",
+          "label": "Knowledge",
+          "icon": "book",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "knowledge-list"
+          }
+        },
+        {
+          "id": "team",
+          "path": "/team",
+          "label": "Team",
+          "icon": "users",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "team-management"
+          },
+          "sidebar_section": "admin",
+          "min_role": "org_admin"
+        },
+        {
+          "id": "settings",
+          "path": "/settings",
+          "label": "Settings",
+          "icon": "settings",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "settings"
+          },
+          "sidebar_section": "admin",
+          "min_role": "org_admin"
+        }
+      ],
+      "chat": {
+        "default_agent": "chat",
+        "allow_agent_switch": true,
+        "show_tool_calls": true,
+        "show_artifacts": true
+      },
+      "health": {
+        "required_agents": [
+          "chat"
+        ],
+        "required_tools": [],
+        "required_knowledge": [],
+        "warn_only": true
+      }
+    }
+  }
+}

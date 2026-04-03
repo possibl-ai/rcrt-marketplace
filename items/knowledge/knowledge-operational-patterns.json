@@ -1,0 +1,59 @@
+{
+  "name": "knowledge-operational-patterns",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "RCRT Operational Patterns: Models, Costs & Best Practices",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:reference",
+    "topic:operations",
+    "topic:models",
+    "topic:cost",
+    "for-agent:ops-analyst",
+    "approved"
+  ],
+  "content": {
+    "overview": "Operational patterns for running RCRT applications: model selection, cost management, agent performance, and monitoring best practices.",
+    "model_selection": {
+      "by_agent_role": {
+        "chat_agents": "claude-haiku-4.5 \u2014 Fast, cheap, good for conversational routing and simple queries. $0.80/M input, $4/M output.",
+        "specialist_agents": "claude-sonnet-4-5 \u2014 Balanced quality/cost for tool creation, code generation, analysis. $3/M input, $15/M output.",
+        "coordinator_agents": "claude-sonnet-4-5 \u2014 Needs good reasoning for delegation and synthesis. Opus if coordination quality is critical.",
+        "monitor_agents": "claude-haiku-4.5 \u2014 Proactive checks should be cheap since they run frequently on schedule."
+      },
+      "cost_ratio": "Haiku is ~4x cheaper than Sonnet for input, ~4x cheaper for output. Switching a chat agent from Sonnet to Haiku saves ~75% with minimal quality loss for simple interactions."
+    },
+    "cost_optimization": {
+      "strategies": [
+        "Use Haiku for chat agents and monitors, Sonnet for specialists",
+        "Scope knowledge with for-agent tags to prevent irrelevant articles from consuming budget",
+        "Set appropriate token_budget per agent (8000 for chat, 12000-16000 for specialists)",
+        "Use fast-path tools (no LLM needed) for deterministic operations like CRUD",
+        "Tune LOD18 to avoid loading unnecessary memory nodes (raise MinRelevanceScore)"
+      ]
+    },
+    "monitoring_checklist": {
+      "daily": [
+        "Check context trace assembly times (should be <200ms)",
+        "Verify no agents are error-looping (repeated tool failures)"
+      ],
+      "weekly": [
+        "Review cost report by agent \u2014 identify cost spikes",
+        "Check LOD token utilization \u2014 should be 40-80%",
+        "Review storyteller output \u2014 memory nodes being created and updated"
+      ],
+      "monthly": [
+        "Audit knowledge articles \u2014 remove outdated content",
+        "Review agent context_config weights \u2014 adjust for changing usage patterns",
+        "Check system LOD defaults against production-tuned values"
+      ]
+    },
+    "observability": {
+      "context_traces": "Every context assembly produces an interpret:context-trace breadcrumb. Query with tool-trace-analyze.",
+      "lod_config": "Current LOD18 config available at GET /v1/system/lod18/config. Modify with PUT.",
+      "dashboard": "The ops dashboard (/platform > Context Traces) shows semantic space maps, resolution distribution, factor contributions, and budget waterfall."
+    }
+  }
+}

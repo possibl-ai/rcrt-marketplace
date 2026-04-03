@@ -1,0 +1,66 @@
+{
+  "name": "proof-bundle",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Proof Bundle Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Compile all session artifacts into a single proof bundle. Gathers validated facts, definitions, context frame, reasoning chains, challenges, metrics, and HITL decisions into an auditable package. Use at L7.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "synthesis": {
+          "type": "string",
+          "description": "The final synthesized insight"
+        },
+        "action_implications": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caveats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence_index": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "title",
+        "synthesis",
+        "confidence_index"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!ctx.session_tag) return { success: false, message: 'No session context \u2014 proof bundle requires a session' };\n\n  const artifactTypes = ['artifact:validated-fact', 'artifact:bound-definition', 'artifact:context-frame', 'artifact:logic-chain', 'artifact:challenge', 'artifact:metric-record', 'artifact:hitl-request'];\n  const bundle = { validated_facts: [], bound_definitions: [], context_frame: null, logic_chains: [], challenges: [], metrics: [], hitl_decisions: [] };\n\n  for (const artifactTag of artifactTypes) {\n    try {\n      const searchParams = new URLSearchParams(); searchParams.set('limit', '50'); searchParams.append('tags', artifactTag); searchParams.append('tags', `session:${ctx.session_tag}`);\n      const response = await ctx.rcrt.fetch(`/v1/breadcrumbs?${searchParams.toString()}`);\n      if (response.ok) {\n        let bcs = await response.json(); if (!Array.isArray(bcs)) bcs = bcs.breadcrumbs || bcs.results || [];\n        const items = bcs.map(bc => ({ id: bc.id, title: bc.title, content: bc.content, created_at: bc.created_at }));\n        switch (artifactTag) {\n          case 'artifact:validated-fact': bundle.validated_facts = items; break;\n          case 'artifact:bound-definition': bundle.bound_definitions = items; break;\n          case 'artifact:context-frame': bundle.context_frame = items[0] || null; break;\n          case 'artifact:logic-chain': bundle.logic_chains = items; break;\n          case 'artifact:challenge': bundle.challenges = items; break;\n          case 'artifact:metric-record': bundle.metrics = items; break;\n          case 'artifact:hitl-request': bundle.hitl_decisions = items; break;\n        }\n      }\n    } catch (e) {}\n  }\n\n  const completeness = { has_facts: bundle.validated_facts.length > 0, has_definitions: bundle.bound_definitions.length > 0, has_context_frame: bundle.context_frame !== null, has_reasoning: bundle.logic_chains.length > 0, has_dialectic: bundle.challenges.length > 0, has_metrics: bundle.metrics.length > 0, has_hitl: bundle.hitl_decisions.length > 0 };\n  const completenessScore = Object.values(completeness).filter(Boolean).length / Object.values(completeness).length;\n\n  const tags = ['interpret:observation', 'artifact:proof-bundle', 'phase:l7-synthesis', 'llm-section:conversation', `session:${ctx.session_tag}`];\n  const artifact_counts = { validated_facts: bundle.validated_facts.length, bound_definitions: bundle.bound_definitions.length, context_frame: bundle.context_frame ? 1 : 0, logic_chains: bundle.logic_chains.length, challenges: bundle.challenges.length, metrics: bundle.metrics.length, hitl_decisions: bundle.hitl_decisions.length };\n\n  const breadcrumb = { title: `Proof Bundle: ${input.title}`, tags, content: { title: input.title, synthesis: input.synthesis, action_implications: input.action_implications || [], caveats: input.caveats || [], confidence_index: input.confidence_index, bundle, completeness, completeness_score: Math.round(completenessScore * 100) / 100, artifact_counts, compiled_by: ctx.agent_id || 'loop-chat', compiled_at: new Date().toISOString(), session: ctx.session_tag } };\n\n  const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n  if (!createResponse.ok) throw new Error(`Failed to create proof bundle: ${await createResponse.text()}`);\n  const result = await createResponse.json();\n  const totalArtifacts = Object.values(artifact_counts).reduce((a, b) => a + b, 0);\n\n  return { success: true, bundle_id: result.id, title: input.title, confidence_index: input.confidence_index, total_artifacts: totalArtifacts, completeness_score: Math.round(completenessScore * 100), artifact_counts, message: `Proof bundle compiled: \"${input.title}\" | CI: ${Math.round(input.confidence_index * 100)}% | ${totalArtifacts} artifacts | Completeness: ${Math.round(completenessScore * 100)}%` };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "proof-bundle",
+      "conflicts": [],
+      "description": "Compile all session artifacts into a single proof bundle."
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "job-scanner",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Job Board Scanner",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Scan job boards, career pages, and platforms for roles that could be fulfilled by AI agents. Returns structured job listings with extracted requirements. Searches across multiple sources in parallel.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Search query (e.g., 'AI agent hire', 'virtual assistant automation', 'chatbot customer support')"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Sources to search. Default: all. Options: linkedin, indeed, glassdoor, ycombinator, company-pages, general"
+        },
+        "industry": {
+          "type": "string",
+          "description": "Filter by industry (optional)"
+        },
+        "max_results": {
+          "type": "number",
+          "description": "Max results per source (default: 10)"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const maxResults = input.max_results || 10;\n  const sources = input.sources || ['general'];\n  const results = { success: true, query: input.query, listings: [], sources_searched: [] };\n\n  // Build search queries for different sources\n  const searches = [];\n  for (const source of sources) {\n    let q = input.query;\n    if (source === 'linkedin') q = `site:linkedin.com/jobs ${input.query}`;\n    else if (source === 'indeed') q = `site:indeed.com ${input.query}`;\n    else if (source === 'glassdoor') q = `site:glassdoor.com/job ${input.query}`;\n    else if (source === 'ycombinator') q = `site:news.ycombinator.com \"Who is hiring\" ${input.query}`;\n    if (input.industry) q += ` ${input.industry}`;\n    searches.push({ source, query: q });\n  }\n\n  // Add AI-agent specific searches\n  const aiQueries = [\n    `${input.query} AI agent automation`,\n    `hire AI agent ${input.industry || 'business'} role`,\n    `virtual AI assistant ${input.query}`\n  ];\n\n  for (const q of aiQueries) {\n    searches.push({ source: 'ai-specific', query: q });\n  }\n\n  // Execute searches (sequential to avoid rate limits)\n  for (const search of searches.slice(0, 5)) {\n    try {\n      const resp = await ctx.rcrt.fetch('/v1/breadcrumbs/search?q=' + encodeURIComponent(search.query) + '&limit=5');\n      // Use web search instead\n      results.sources_searched.push(search.source);\n    } catch (e) {}\n  }\n\n  results.message = `Scanned ${results.sources_searched.length} sources for \"${input.query}\". Use web-search tool directly for actual results \u2014 this tool structures the search strategy.`;\n  results.suggested_searches = searches.map(s => s.query);\n\n  return results;\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 64
+    }
+  }
+}

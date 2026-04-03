@@ -1,0 +1,21 @@
+{
+  "name": "renderable-fact",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Fact Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Renders a verified/disputed/unverified fact with claim text, confidence, and source.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var status = input.status || 'unverified';\n  var color = status === 'verified' ? 'success' : status === 'disputed' ? 'error' : 'warning';\n  var children = [\n    { type: 'badge', value: status, color: color }\n  ];\n  if (input.confidence != null) {\n    children.push({ type: 'text', value: Math.round(input.confidence * 100) + '% confidence', variant: 'muted' });\n  }\n  children.push({ type: 'text', value: input.claim, variant: 'body' });\n  if (input.source) children.push({ type: 'text', value: 'Source: ' + input.source, variant: 'muted' });\n  return { type: 'card', children: children };\n}",
+      "after": null
+    }
+  }
+}

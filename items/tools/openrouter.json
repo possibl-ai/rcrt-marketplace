@@ -1,0 +1,27 @@
+{
+  "name": "openrouter",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "OpenRouter LLM Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap",
+    "uses-service:openrouter"
+  ],
+  "content": {
+    "description": "Calls OpenRouter API for LLM completions. Resolves model, temperature, and max_tokens from context config.",
+    "meta": {
+      "segment": "openrouter",
+      "domain": "llm",
+      "conflicts": [],
+      "description": "OpenRouter LLM API integration."
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const model = ctx.config.model || ctx.input?.model || 'anthropic/claude-haiku-4.5';\n  const temperature = ctx.config.temperature ?? ctx.input?.temperature ?? 0.7;\n  const maxTokens = ctx.config.max_tokens || ctx.input?.max_tokens || 1024;\n  ctx.url = 'https://openrouter.ai/api/v1/chat/completions';\n  ctx.options.method = 'POST';\n  ctx.options.body = JSON.stringify({\n    model,\n    messages: ctx.input?.messages || [{ role: 'user', content: ctx.input?.prompt || '' }],\n    temperature,\n    max_tokens: maxTokens\n  });\n  ctx.options.headers['Content-Type'] = 'application/json';\n  const apiKey = ctx.services?.openrouter?.api_key || ctx.config.api_key;\n  if (apiKey) {\n    ctx.options.headers['Authorization'] = 'Bearer ' + apiKey;\n  }\n  ctx.log.push({ segment: 'openrouter', phase: 'before', model, temperature, maxTokens });\n  return ctx;\n}",
+      "execute": "async function execute(ctx) {\n  const response = await fetch(ctx.url, ctx.options);\n  if (!response.ok) {\n    const body = await response.text().catch(() => '');\n    throw new Error(`OpenRouter ${response.status}: ${body.slice(0, 300)}`);\n  }\n  return await response.json();\n}",
+      "after": "function after(ctx, data) {\n  if (data?.choices?.[0]?.message?.content) {\n    return {\n      content: data.choices[0].message.content,\n      model: data.model,\n      usage: data.usage,\n      finish_reason: data.choices[0].finish_reason\n    };\n  }\n  return data;\n}"
+    }
+  }
+}

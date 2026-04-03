@@ -1,0 +1,31 @@
+{
+  "name": "widget-def-timeline",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Timeline Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:Timeline",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "Timeline",
+    "description": "Chronological event stream rendered from breadcrumb queries. Shows title, timestamp, and content for each entry.",
+    "defaults": {
+      "limit": 20
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

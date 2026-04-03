@@ -1,0 +1,78 @@
+{
+  "name": "google-calendar",
+  "parent_names": [
+    "oauth"
+  ],
+  "title": "Google Calendar API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Access Google Calendar \u2014 list events, create events, check availability",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Action: list, create, get, delete, freebusy",
+          "default": "list"
+        },
+        "calendar_id": {
+          "type": "string",
+          "description": "Calendar ID (default: primary)",
+          "default": "primary"
+        },
+        "time_min": {
+          "type": "string",
+          "description": "Start time (ISO 8601)"
+        },
+        "time_max": {
+          "type": "string",
+          "description": "End time (ISO 8601)"
+        },
+        "max_results": {
+          "type": "number",
+          "description": "Max events to return",
+          "default": 10
+        },
+        "summary": {
+          "type": "string",
+          "description": "Event title (for create)"
+        },
+        "start": {
+          "type": "string",
+          "description": "Event start time (for create)"
+        },
+        "end": {
+          "type": "string",
+          "description": "Event end time (for create)"
+        }
+      }
+    },
+    "meta": {
+      "segment": "google-calendar",
+      "domain": "google",
+      "conflicts": [],
+      "description": "Google Calendar API",
+      "service_config": {
+        "base_url": "https://www.googleapis.com/calendar/v3",
+        "auth_type": "oauth",
+        "oauth_service": "google-workspace"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const action = ctx.input?.action || 'list';\n  const calId = encodeURIComponent(ctx.input?.calendar_id || 'primary');\n  const base = 'https://www.googleapis.com/calendar/v3';\n  ctx.config.service_name = 'google-workspace';\n  if (action === 'list') {\n    ctx.url = base + '/calendars/' + calId + '/events?maxResults=' + (ctx.input?.max_results || 10) + '&orderBy=startTime&singleEvents=true';\n    if (ctx.input?.time_min) ctx.url += '&timeMin=' + encodeURIComponent(ctx.input.time_min);\n    if (ctx.input?.time_max) ctx.url += '&timeMax=' + encodeURIComponent(ctx.input.time_max);\n  } else if (action === 'create') {\n    ctx.url = base + '/calendars/' + calId + '/events';\n    ctx.options.method = 'POST';\n    ctx.options.body = JSON.stringify({ summary: ctx.input?.summary, start: { dateTime: ctx.input?.start }, end: { dateTime: ctx.input?.end } });\n  }\n  ctx.log.push({ segment: 'google-calendar', phase: 'before', action });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (data?.items) return { events: data.items.map(e => ({ id: e.id, summary: e.summary, start: e.start?.dateTime || e.start?.date, end: e.end?.dateTime || e.end?.date, status: e.status })), count: data.items.length };\n  if (data?.id) return { id: data.id, summary: data.summary, start: data.start?.dateTime, end: data.end?.dateTime, status: 'created' };\n  return data;\n}"
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

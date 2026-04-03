@@ -1,0 +1,64 @@
+{
+  "name": "properlii-code",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Properlii Frontend Code Editor",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "uses-service:github",
+    "approved"
+  ],
+  "content": {
+    "description": "Read and edit the Properlii frontend source code. Use to add pages, modify components, update styles, or fix bugs. Changes are committed to GitHub and auto-deployed to the live site in ~2 minutes.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "get-tree",
+            "list-files",
+            "read-file",
+            "write-file",
+            "delete-file"
+          ],
+          "description": "Action to perform on the codebase"
+        },
+        "path": {
+          "type": "string",
+          "description": "File or directory path relative to repo root (e.g. 'src/pages/Landing.tsx')"
+        },
+        "content": {
+          "type": "string",
+          "description": "File content to write (for write-file action). Must be the COMPLETE file content."
+        },
+        "message": {
+          "type": "string",
+          "description": "Git commit message (for write-file and delete-file actions)"
+        },
+        "branch": {
+          "type": "string",
+          "description": "Branch name (default: main)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const owner = 'possibl-ai';\n  const repo = 'properlii-frontend';\n  const branch = input.branch || 'main';\n  const base = 'https://api.github.com';\n\n  const githubService = ctx.services?.['github'];\n  if (!githubService) {\n    return { error: 'GitHub service not configured. Please connect your GitHub account in Settings > Connected Apps.' };\n  }\n\n  const token = githubService.access_token || githubService.token;\n  if (!token) {\n    return { error: 'No GitHub access token available. Please authorize GitHub in Settings > Connected Apps.' };\n  }\n\n  const headers = {\n    'Authorization': `Bearer ${token}`,\n    'Accept': 'application/vnd.github.v3+json',\n    'Content-Type': 'application/json',\n    'User-Agent': 'RCRT-Properlii-Code-Editor'\n  };\n\n  try {\n    switch (input.action) {\n      case 'get-tree': {\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { error: `GitHub API error ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        const files = (data.tree || []).filter(n => n.type === 'blob').map(n => ({ path: n.path, size: n.size }));\n        return { files, total: files.length };\n      }\n\n      case 'list-files': {\n        const p = input.path || '';\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/contents/${p}?ref=${branch}`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { error: `GitHub API error ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        if (!Array.isArray(data)) return { error: 'Path is a file, not a directory. Use read-file instead.' };\n        return { path: p || '/', items: data.map(item => ({ name: item.name, type: item.type, size: item.size, path: item.path })) };\n      }\n\n      case 'read-file': {\n        if (!input.path) return { error: 'read-file requires a path' };\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}?ref=${branch}`, { headers });\n        if (!resp.ok) { const e = await resp.text(); return { error: `GitHub API error ${resp.status}: ${e}` }; }\n        const data = await resp.json();\n        if (data.type !== 'file') return { error: `${input.path} is a ${data.type}, not a file` };\n        let content;\n        try { content = atob(data.content.replace(/\\n/g, '')); } catch { content = data.content; }\n        return { path: data.path, content, size: data.size, sha: data.sha };\n      }\n\n      case 'write-file': {\n        if (!input.path) return { error: 'write-file requires a path' };\n        if (input.content === undefined || input.content === null) return { error: 'write-file requires content' };\n        const commitMessage = input.message || `Update ${input.path}`;\n\n        let sha = undefined;\n        try {\n          const existing = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}?ref=${branch}`, { headers });\n          if (existing.ok) {\n            const existingData = await existing.json();\n            sha = existingData.sha;\n          }\n        } catch {}\n\n        const encoded = btoa(unescape(encodeURIComponent(input.content)));\n        const body = { message: commitMessage, content: encoded, branch };\n        if (sha) body.sha = sha;\n\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}`, {\n          method: 'PUT',\n          headers,\n          body: JSON.stringify(body)\n        });\n        if (!resp.ok) { const e = await resp.text(); return { error: `GitHub API error ${resp.status}: ${e}` }; }\n        const result = await resp.json();\n        return {\n          success: true,\n          path: result.content?.path || input.path,\n          sha: result.content?.sha,\n          commit: result.commit?.sha?.substring(0, 7),\n          message: commitMessage,\n          deploy_note: 'Changes pushed. The site will auto-deploy in ~2 minutes.'\n        };\n      }\n\n      case 'delete-file': {\n        if (!input.path) return { error: 'delete-file requires a path' };\n        const existing = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}?ref=${branch}`, { headers });\n        if (!existing.ok) return { error: `File not found: ${input.path}` };\n        const existingData = await existing.json();\n\n        const resp = await fetch(`${base}/repos/${owner}/${repo}/contents/${input.path}`, {\n          method: 'DELETE',\n          headers,\n          body: JSON.stringify({\n            message: input.message || `Delete ${input.path}`,\n            sha: existingData.sha,\n            branch\n          })\n        });\n        if (!resp.ok) { const e = await resp.text(); return { error: `GitHub API error ${resp.status}: ${e}` }; }\n        return { success: true, deleted: input.path };\n      }\n\n      default:\n        return { error: `Unknown action: ${input.action}. Valid: get-tree, list-files, read-file, write-file, delete-file` };\n    }\n  } catch (err) {\n    return { error: err.message };\n  }\n}",
+      "after": null
+    }
+  }
+}

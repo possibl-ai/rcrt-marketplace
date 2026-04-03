@@ -1,0 +1,65 @@
+{
+  "name": "template-documentation-site",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Documentation Site Template",
+  "tags": [
+    "interpret:frontend-template",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "documentation-site",
+    "description": "Public documentation site with sidebar navigation and markdown content",
+    "frontend_config": {
+      "name": "Documentation",
+      "shell": {
+        "mode": "standalone"
+      },
+      "auth": {
+        "provider": "public"
+      },
+      "layout": {
+        "type": "sidebar"
+      },
+      "theme": {
+        "primary": "#06b6d4",
+        "background": "#0f172a",
+        "surface": "#1e293b"
+      },
+      "pages": [
+        {
+          "id": "getting-started",
+          "path": "/",
+          "label": "Getting Started",
+          "icon": "home",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "docs-getting-started"
+          }
+        },
+        {
+          "id": "api-reference",
+          "path": "/api",
+          "label": "API Reference",
+          "icon": "code",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "docs-api-reference"
+          }
+        },
+        {
+          "id": "guides",
+          "path": "/guides",
+          "label": "Guides",
+          "icon": "file-text",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "docs-guides"
+          }
+        }
+      ]
+    }
+  }
+}

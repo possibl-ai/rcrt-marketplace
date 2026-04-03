@@ -1,0 +1,62 @@
+{
+  "name": "template-event-booking",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Event Booking Template",
+  "tags": [
+    "interpret:frontend-template",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "event-booking",
+    "description": "Event overview and registration with token-based auth for attendees",
+    "frontend_config": {
+      "name": "Event",
+      "shell": {
+        "mode": "standalone"
+      },
+      "auth": {
+        "provider": "token"
+      },
+      "layout": {
+        "type": "minimal"
+      },
+      "theme": {
+        "primary": "#f59e0b",
+        "background": "#0f0f0f",
+        "surface": "#1a1a1a"
+      },
+      "pages": [
+        {
+          "id": "event",
+          "path": "/",
+          "label": "Event",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "event-overview"
+          }
+        },
+        {
+          "id": "register",
+          "path": "/register",
+          "label": "Register",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "event-register"
+          }
+        },
+        {
+          "id": "confirmation",
+          "path": "/confirmation",
+          "label": "Confirmation",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "event-confirmation"
+          }
+        }
+      ]
+    }
+  }
+}

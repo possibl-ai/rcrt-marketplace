@@ -1,0 +1,76 @@
+{
+  "name": "challenge",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Challenge Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Create a structured challenge against a reasoning chain. Challenges target assumptions, inferences, or methods \u2014 never facts or definitions. Use during L4 (Dialectic Exchange).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "target_chain_id": {
+          "type": "string",
+          "description": "Breadcrumb ID of the reasoning chain being challenged"
+        },
+        "target_element": {
+          "type": "string",
+          "description": "Specific element being challenged (e.g., 'A1', 'I3')"
+        },
+        "objection_type": {
+          "type": "string",
+          "enum": [
+            "assumption",
+            "inference",
+            "method",
+            "scope",
+            "value",
+            "policy"
+          ]
+        },
+        "objection": {
+          "type": "string",
+          "description": "The challenge stated clearly"
+        },
+        "evidence": {
+          "type": "string",
+          "description": "Evidence supporting this challenge"
+        },
+        "proposed_alternative": {
+          "type": "string",
+          "description": "What should replace the challenged element"
+        }
+      },
+      "required": [
+        "target_chain_id",
+        "target_element",
+        "objection_type",
+        "objection"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 16
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  let targetChain = null;\n  try { const r = await ctx.rcrt.fetch(`/v1/breadcrumbs/${input.target_chain_id}`); if (r.ok) targetChain = await r.json(); } catch (e) {}\n\n  const tags = ['interpret:observation', 'artifact:challenge', 'phase:l4-dialectic', 'llm-section:conversation', `challenge-type:${input.objection_type}`, `target-element:${input.target_element}`];\n  if (ctx.session_tag) tags.push(`session:${ctx.session_tag}`);\n  if (ctx.agent_id) tags.push(`challenger:${ctx.agent_id}`);\n\n  const breadcrumb = {\n    title: `Challenge [${input.objection_type}] \u2192 ${input.target_element}: ${input.objection.substring(0, 60)}${input.objection.length > 60 ? '...' : ''}`,\n    tags: tags,\n    content: { target_chain_id: input.target_chain_id, target_element: input.target_element, target_reasoner: targetChain?.content?.reasoner || 'unknown', objection_type: input.objection_type, objection: input.objection, evidence: input.evidence || null, proposed_alternative: input.proposed_alternative || null, challenger: ctx.agent_id || 'unknown', challenged_at: new Date().toISOString(), resolution: null }\n  };\n\n  const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n  if (!createResponse.ok) throw new Error(`Failed to record challenge: ${await createResponse.text()}`);\n  const result = await createResponse.json();\n\n  return { success: true, challenge_id: result.id, target_chain_id: input.target_chain_id, target_element: input.target_element, objection_type: input.objection_type, message: `Challenge recorded [${input.objection_type}] against ${input.target_element}: \"${input.objection.substring(0, 100)}\"` };\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "challenge",
+      "conflicts": [],
+      "description": "Create a structured challenge against a reasoning chain."
+    }
+  }
+}

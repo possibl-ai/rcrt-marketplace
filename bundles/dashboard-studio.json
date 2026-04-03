@@ -1,0 +1,38 @@
+{
+  "name": "dashboard-studio",
+  "version": "1.0.0",
+  "title": "Dashboard Studio",
+  "description": "RCRT-native dashboard creation engine. Build living, data-driven HTML dashboards from any data source \u2014 Langfuse telemetry, GCP billing, Fireflies meeting transcripts, Google Drive, or RCRT breadcrumbs. Data lives in breadcrumbs, formulas are evaluated safely by mathjs (no LLM arithmetic), dashboards render inline in the extension. No GitHub or separate deploy needed.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "dashboard-studio"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "agents/dashboard-architect",
+    "knowledge/dashboard-architect-story",
+    "agents/dashboard-coder",
+    "knowledge/dashboard-coder-story",
+    "tools/dashboard-query",
+    "tools/dashboard-refresh",
+    "tools/dashboard-save",
+    "tools/data-snapshot",
+    "tools/fireflies-fetch",
+    "tools/gcp-billing-fetch",
+    "knowledge/knowledge-dashboard-components",
+    "knowledge/knowledge-dashboard-patterns",
+    "knowledge/knowledge-dashboard-template",
+    "knowledge/knowledge-dashboard-workflow",
+    "knowledge/knowledge-data-primitive",
+    "knowledge/knowledge-template-guide-standard",
+    "tools/langfuse-fetch",
+    "services/service-fireflies",
+    "services/service-langfuse"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "name": "http-request",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "HTTP Request",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Make HTTP requests to any URL. Test external APIs, verify RCRT endpoints, check service responses, debug webhooks. Use to verify that an API works before writing frontend code that calls it.\n\nCan auto-inject auth: use auth_service to resolve RCRT service credentials, or auth_rcrt:true to use the RCRT API token.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "HEAD",
+            "OPTIONS"
+          ],
+          "description": "HTTP method (default: GET)"
+        },
+        "url": {
+          "type": "string",
+          "description": "Full URL to request"
+        },
+        "headers": {
+          "type": "object",
+          "description": "Custom headers as key-value pairs"
+        },
+        "body": {
+          "type": "object",
+          "description": "Request body (auto-serialized as JSON for POST/PUT/PATCH)"
+        },
+        "body_raw": {
+          "type": "string",
+          "description": "Raw body string (alternative to body for non-JSON)"
+        },
+        "auth_service": {
+          "type": "string",
+          "description": "Auto-inject credentials from an RCRT service (e.g. 'figma', 'github'). Reads from ctx.services."
+        },
+        "auth_rcrt": {
+          "type": "boolean",
+          "description": "Auto-inject RCRT API auth (Bearer token + X-Tenant-ID). Use to test RCRT endpoints."
+        },
+        "timeout_ms": {
+          "type": "number",
+          "description": "Request timeout in milliseconds (default: 15000)"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.url) return { success: false, error: 'url is required' };\n\n  const method = input.method || 'GET';\n  const headers = { ...(input.headers || {}) };\n\n  // Auto-inject service credentials\n  if (input.auth_service) {\n    const svc = ctx.services?.[input.auth_service];\n    if (!svc) return { success: false, error: `Service '${input.auth_service}' not configured or not connected.` };\n    if (svc.access_token) headers['Authorization'] = `Bearer ${svc.access_token}`;\n    else if (svc.token) headers['Authorization'] = `Bearer ${svc.token}`;\n    else if (svc.api_key) {\n      const param = svc.auth_param || 'Authorization';\n      const loc = svc.auth_location || 'header';\n      if (loc === 'header') headers[param] = svc.api_key;\n    }\n  }\n\n  // Auto-inject RCRT API auth\n  if (input.auth_rcrt) {\n    const rcrtUrl = ctx.rcrt?.url;\n    if (rcrtUrl && !input.url.startsWith('http')) {\n      input.url = rcrtUrl + input.url;\n    }\n    headers['Authorization'] = `Bearer ${ctx.rcrt?.key || ''}`;\n    if (ctx.tenant_id) headers['X-Tenant-ID'] = ctx.tenant_id;\n  }\n\n  // Build request options\n  const options = { method, headers };\n  if (input.body && ['POST', 'PUT', 'PATCH'].includes(method)) {\n    options.body = JSON.stringify(input.body);\n    if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';\n  } else if (input.body_raw && ['POST', 'PUT', 'PATCH'].includes(method)) {\n    options.body = input.body_raw;\n  }\n\n  try {\n    const controller = new AbortController();\n    const timeout = setTimeout(() => controller.abort(), input.timeout_ms || 15000);\n    options.signal = controller.signal;\n\n    const resp = await fetch(input.url, options);\n    clearTimeout(timeout);\n\n    const contentType = resp.headers.get('content-type') || '';\n    let body;\n    if (contentType.includes('application/json')) {\n      try { body = await resp.json(); } catch { body = await resp.text(); }\n    } else {\n      const text = await resp.text();\n      body = text.length > 5000 ? text.substring(0, 5000) + '... (truncated)' : text;\n    }\n\n    const respHeaders = {};\n    resp.headers.forEach((v, k) => { respHeaders[k] = v; });\n\n    return {\n      success: resp.ok,\n      status: resp.status,\n      status_text: resp.statusText,\n      headers: respHeaders,\n      body,\n      url: input.url,\n      method\n    };\n  } catch (err) {\n    if (err.name === 'AbortError') {\n      return { success: false, error: `Request timed out after ${input.timeout_ms || 15000}ms`, url: input.url };\n    }\n    return { success: false, error: err.message, url: input.url };\n  }\n}",
+      "after": null
+    }
+  }
+}

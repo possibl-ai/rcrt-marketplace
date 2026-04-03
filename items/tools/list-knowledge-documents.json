@@ -1,0 +1,48 @@
+{
+  "name": "list-knowledge-documents",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "List Knowledge Documents Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "List knowledge base documents, optionally filtered by project or doc_type.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "doc_type": {
+          "type": "string",
+          "description": "e.g. 'spec', 'design', 'report', 'other'."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50
+        }
+      },
+      "required": []
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('order', 'created_at.desc');\n  params.set('limit', String(input.limit || 50));\n  if (input.project_id) params.set('project_id', `eq.${input.project_id}`);\n  if (input.doc_type) params.set('doc_type', `eq.${input.doc_type}`);\n  const res = await fetch(`${base}/knowledge_documents?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const documents = await res.json();\n  return { count: documents.length, documents };\n}",
+      "after": null
+    }
+  }
+}

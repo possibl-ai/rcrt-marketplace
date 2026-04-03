@@ -1,0 +1,22 @@
+{
+  "name": "card-stepper",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Stepper Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Progress-style column built from input.steps labels and status.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var steps = input.steps || [];\n  if (steps.length === 0) {\n    return {\n      type: 'card',\n      children: [{ type: 'empty-state', title: 'No steps', description: 'Add steps to show progress.', icon: 'list' }]\n    };\n  }\n  var children = [];\n  var i;\n  for (i = 0; i < steps.length; i++) {\n    var s = steps[i];\n    var label = s && s.label != null ? String(s.label) : 'Step ' + (i + 1);\n    var status = s && s.status ? String(s.status) : 'upcoming';\n    var pct = status === 'complete' ? 100 : (status === 'current' ? 50 : 0);\n    var pv = status === 'complete' ? 'success' : 'default';\n    children.push({ type: 'text', value: label, variant: 'label' });\n    children.push({ type: 'progress', label: label, value: pct, max: 100, variant: pv });\n  }\n  return { type: 'card', children: [{ type: 'col', gap: '2', children: children }] };\n}",
+      "after": null
+    },
+    "widget_type": "Stepper"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "widget-def-search-bar",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "SearchBar Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "SearchBar",
+    "description": "Search input with selectable filter chips and optional tag filters.",
+    "defaults": {
+      "placeholder": "Search..."
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "placeholder": {
+          "type": "string"
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
+        },
+        "search_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Default or suggested breadcrumb tags to scope search"
+        }
+      }
+    }
+  }
+}

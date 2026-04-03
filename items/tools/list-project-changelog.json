@@ -1,0 +1,50 @@
+{
+  "name": "list-project-changelog",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "List Project Changelog Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "List changelog entries for a project, most recent first.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "change_type": {
+          "type": "string",
+          "description": "Optional filter by change type string."
+        },
+        "limit": {
+          "type": "integer",
+          "default": 50
+        }
+      },
+      "required": [
+        "project_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('project_id', `eq.${input.project_id}`);\n  params.set('select', '*,author:profiles(id,name,avatar_url)');\n  params.set('order', 'created_at.desc');\n  params.set('limit', String(input.limit || 50));\n  if (input.change_type) params.set('change_type', `eq.${input.change_type}`);\n  const res = await fetch(`${base}/project_changelog?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const entries = await res.json();\n  return { count: entries.length, entries };\n}",
+      "after": null
+    }
+  }
+}

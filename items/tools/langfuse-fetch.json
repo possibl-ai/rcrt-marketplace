@@ -1,0 +1,46 @@
+{
+  "name": "langfuse-fetch",
+  "parent_names": [
+    "langfuse"
+  ],
+  "title": "Langfuse Data Fetcher",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:langfuse",
+    "approved",
+    "for-agent:dashboard-architect"
+  ],
+  "content": {
+    "description": "Fetch observability data from Langfuse \u2014 daily cost metrics, trace samples, model usage breakdowns, and project info. Returns structured data ready for the data-snapshot tool. Actions: daily-metrics (last N days of cost + trace data), traces (recent trace samples), model-breakdown (per-model cost/usage summary), projects (project list).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "daily-metrics",
+            "traces",
+            "model-breakdown",
+            "projects"
+          ],
+          "description": "daily-metrics: cost + traces per day. traces: recent trace samples. model-breakdown: aggregate per model. projects: list projects.",
+          "default": "daily-metrics"
+        },
+        "days": {
+          "type": "number",
+          "description": "Number of days of history to fetch (daily-metrics only)",
+          "default": 90
+        },
+        "trace_limit": {
+          "type": "number",
+          "description": "Number of recent traces to fetch (traces only)",
+          "default": 50
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "google-maps-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Google Maps Platform Service",
+  "tags": [
+    "interpret:service-def",
+    "service:google-maps",
+    "auth-type:api_key",
+    "approved"
+  ],
+  "content": {
+    "service_id": "google-maps",
+    "description": "Google Maps Platform API for directions, places, geocoding, and distance matrix",
+    "auth_type": "api_key",
+    "base_url": "https://maps.googleapis.com/maps/api",
+    "auth_param": "key",
+    "auth_location": "query",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "Google Maps API Key",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "provides": [
+      {
+        "name": "google-maps",
+        "description": "Google Maps Platform API",
+        "base_url": "https://maps.googleapis.com/maps/api"
+      },
+      {
+        "name": "maps",
+        "description": "Alias for Google Maps API",
+        "base_url": "https://maps.googleapis.com/maps/api"
+      }
+    ],
+    "documentation": "https://developers.google.com/maps/documentation"
+  }
+}

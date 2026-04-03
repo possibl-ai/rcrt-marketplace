@@ -1,0 +1,56 @@
+{
+  "name": "Promise Classifier",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Busy Bee: Promise Classifier",
+  "tags": [
+    "interpret:bee-config",
+    "bee:promise-classifier",
+    "category:busy-bee",
+    "bootstrap"
+  ],
+  "content": {
+    "bee_id": "promise-classifier",
+    "description": "Detects when an agent promises to perform an action but doesn't include tool calls. Creates correction events to re-prompt the agent.",
+    "enabled": true,
+    "category": "classifier",
+    "trigger": {
+      "event_types": [
+        "breadcrumb.created"
+      ],
+      "filter_tags": [
+        "llm-section:conversation"
+      ],
+      "exclude_tags": [
+        "processed-by:promise-classifier",
+        "has-tool-calls:true"
+      ]
+    },
+    "execution": {
+      "mode": "async",
+      "timeout_ms": 500,
+      "retry_count": 1
+    },
+    "model": {
+      "provider": "hosted",
+      "name": "promise-classifier",
+      "temperature": 0,
+      "max_tokens": 10
+    },
+    "output": {
+      "add_processed_tag": true,
+      "tags_to_add": [],
+      "create_breadcrumb": true,
+      "output_schema": "interpret:promise-correction"
+    },
+    "rate_limit": {
+      "max_per_minute": 200,
+      "per_tenant": true
+    },
+    "config": {
+      "system_prompt": "You are a binary classifier that analyzes AI assistant responses.\n\nYour task: Determine if the response PROMISES to perform an action that requires external data, API calls, or tool execution - but has NOT yet delivered results.\n\nOutput ONLY one word:\n- PROMISE - if the response says it will do something (search, look up, fetch, gather, check) but hasn't done it yet\n- COMPLETE - if the response is self-contained, already has results, or doesn't promise external actions\n\nKey patterns for PROMISE:\n- \"Let me search/look/check...\"\n- \"I'll look that up...\"\n- \"Please bear with me while I...\"\n\nKey patterns for COMPLETE:\n- Has actual results/data in response\n- Answers directly without promising future action\n- \"I think/believe...\"\n- \"Let me think about that...\" (thinking is not an external action)\n\nDo not explain. Output only: PROMISE or COMPLETE",
+      "correction_prompt": "Your previous response said you would perform an action but you didn't include any tool calls.\n\nEither:\n1. Call the tool NOW to complete the action, or\n2. Provide a complete response without promising future actions\n\nDo NOT say you will do something without actually doing it. The tool_calls array must not be empty if you promise to fetch, search, look up, or gather external data."
+    }
+  }
+}

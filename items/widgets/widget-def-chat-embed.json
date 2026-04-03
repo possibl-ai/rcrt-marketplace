@@ -1,0 +1,68 @@
+{
+  "name": "widget-def-chat-embed",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "ChatEmbed Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:ChatEmbed",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "ChatEmbed",
+    "description": "Embeds the RCRT Chat primitive inside a page layout. Mounts the unified chat component with the specified agent and configuration.",
+    "defaults": {
+      "show_streaming_text": true,
+      "show_tool_calls": false,
+      "show_thinking": false,
+      "show_artifacts": true,
+      "layout": "full"
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "description": "Default agent to chat with"
+        },
+        "allow_agent_switch": {
+          "type": "boolean"
+        },
+        "show_streaming_text": {
+          "type": "boolean"
+        },
+        "show_tool_calls": {
+          "type": "boolean"
+        },
+        "show_thinking": {
+          "type": "boolean"
+        },
+        "show_artifacts": {
+          "type": "boolean"
+        },
+        "show_voice": {
+          "type": "boolean"
+        },
+        "input_placeholder": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "full",
+            "compact"
+          ]
+        },
+        "create_session": {
+          "type": "boolean",
+          "description": "Auto-create a new session on mount"
+        }
+      },
+      "required": [
+        "agent"
+      ]
+    }
+  }
+}

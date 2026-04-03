@@ -1,0 +1,62 @@
+{
+  "name": "add-changelog-entry",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Add Changelog Entry Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Record a change log entry for a project.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "changed_by": {
+          "type": "string",
+          "description": "UUID of the profile making the change."
+        },
+        "change_type": {
+          "type": "string",
+          "description": "Short type label, e.g. 'status_change', 'member_added'."
+        },
+        "old_value": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "new_value": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "change_type"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const body = {\n    project_id: input.project_id,\n    change_type: input.change_type,\n    changed_by: input.changed_by,\n    old_value: input.old_value,\n    new_value: input.new_value,\n    notes: input.notes\n  };\n  Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);\n  const res = await fetch(`${base}/project_changelog`, {\n    method: 'POST',\n    headers: { ...h, 'Prefer': 'return=representation' },\n    body: JSON.stringify(body)\n  });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  return { created: true, entry: data[0] };\n}",
+      "after": null
+    }
+  }
+}

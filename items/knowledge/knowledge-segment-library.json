@@ -1,0 +1,207 @@
+{
+  "name": "knowledge-segment-library",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Platform Segment Library: Available SAPL Building Blocks",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:reference",
+    "topic:sapl",
+    "topic:segments",
+    "for-agent:segment-builder",
+    "for-agent:app-builder",
+    "approved"
+  ],
+  "content": {
+    "overview": "Catalog of all platform-level SAPL segments available for tool composition. Use these as parents when building new integrations.",
+    "base_segments": {
+      "web": {
+        "address": "web",
+        "parents": [
+          "platform"
+        ],
+        "purpose": "Base HTTP domain. Sets default headers and user agent.",
+        "hooks": "before only"
+      },
+      "fetch": {
+        "address": "web.fetch",
+        "parents": [
+          "web"
+        ],
+        "purpose": "HTTP execution. Provides the execute hook that performs fetch + JSON parsing.",
+        "hooks": "before + execute"
+      },
+      "apikey": {
+        "address": "web.fetch.apikey",
+        "parents": [
+          "fetch"
+        ],
+        "purpose": "API key authentication. Injects key from resolved service credentials into header or query param.",
+        "hooks": "before only",
+        "conflicts": [
+          "oauth",
+          "bearer"
+        ]
+      },
+      "oauth": {
+        "address": "web.fetch.oauth",
+        "parents": [
+          "fetch"
+        ],
+        "purpose": "OAuth 2.0 authentication. Injects access token from per-user grants.",
+        "hooks": "before only",
+        "conflicts": [
+          "apikey",
+          "bearer"
+        ]
+      },
+      "bearer": {
+        "address": "web.fetch.bearer",
+        "parents": [
+          "fetch"
+        ],
+        "purpose": "Bearer token authentication. Injects static bearer token.",
+        "hooks": "before only",
+        "conflicts": [
+          "apikey",
+          "oauth"
+        ]
+      },
+      "retry": {
+        "address": "web.fetch.retry",
+        "parents": [
+          "fetch"
+        ],
+        "purpose": "Retry policy. Configures automatic retry on failure.",
+        "hooks": "before only"
+      }
+    },
+    "domain_segments": {
+      "openweathermap": {
+        "address": "web.fetch.apikey.openweathermap",
+        "parents": [
+          "apikey"
+        ],
+        "service": "openweathermap",
+        "purpose": "OpenWeatherMap API. Builds weather query URLs, transforms weather response."
+      },
+      "google-search": {
+        "address": "web.fetch.apikey.google-search",
+        "parents": [
+          "apikey"
+        ],
+        "service": "google-search",
+        "purpose": "Google Custom Search. Builds search URLs, extracts results."
+      },
+      "jina-reader": {
+        "address": "web.fetch.apikey.jina-reader",
+        "parents": [
+          "apikey"
+        ],
+        "service": "jina-reader",
+        "purpose": "Jina Reader API. Extracts clean text from web pages."
+      },
+      "google-gmail": {
+        "address": "web.fetch.oauth.google-gmail",
+        "parents": [
+          "oauth"
+        ],
+        "service": "google-workspace",
+        "purpose": "Gmail API. Email list/read/send/search."
+      },
+      "google-calendar": {
+        "address": "web.fetch.oauth.google-calendar",
+        "parents": [
+          "oauth"
+        ],
+        "service": "google-workspace",
+        "purpose": "Google Calendar API. Event CRUD, free/busy queries."
+      },
+      "google-drive": {
+        "address": "web.fetch.oauth.google-drive",
+        "parents": [
+          "oauth"
+        ],
+        "service": "google-workspace",
+        "purpose": "Google Drive API. File list/read/search."
+      },
+      "github-api": {
+        "address": "web.fetch.apikey.github-api",
+        "parents": [
+          "apikey"
+        ],
+        "service": "github",
+        "purpose": "GitHub REST API. Repos, issues, PRs, workflows."
+      },
+      "slack-api": {
+        "address": "web.fetch.apikey.slack-api",
+        "parents": [
+          "apikey"
+        ],
+        "service": "slack",
+        "purpose": "Slack Web API. Send messages, manage channels."
+      },
+      "whatsapp-api": {
+        "address": "web.fetch.apikey.whatsapp-api",
+        "parents": [
+          "apikey"
+        ],
+        "service": "whatsapp",
+        "purpose": "WhatsApp Business API. Send/receive messages."
+      },
+      "openrouter": {
+        "address": "web.fetch.apikey.openrouter",
+        "parents": [
+          "apikey"
+        ],
+        "service": "openrouter",
+        "purpose": "OpenRouter LLM API. Multi-model chat completions."
+      },
+      "binance": {
+        "address": "web.fetch.apikey.binance",
+        "parents": [
+          "apikey"
+        ],
+        "service": "binance",
+        "purpose": "Binance exchange API. Crypto prices and trading."
+      }
+    },
+    "data_segments": {
+      "csv": {
+        "parents": [
+          "platform"
+        ],
+        "purpose": "CSV parsing segment. Parses CSV text into structured data."
+      },
+      "json": {
+        "parents": [
+          "platform"
+        ],
+        "purpose": "JSON parsing segment. Parses and validates JSON data."
+      },
+      "filter": {
+        "parents": [
+          "platform"
+        ],
+        "purpose": "Data filtering segment. Filters arrays by conditions."
+      }
+    },
+    "utility_segments": {
+      "widget-resolver": {
+        "parents": [
+          "platform"
+        ],
+        "purpose": "Resolves widget definitions for frontend rendering."
+      },
+      "compose": {
+        "parents": [
+          "platform"
+        ],
+        "purpose": "Dynamic SAPL composition tool. Composes tools at runtime."
+      }
+    },
+    "usage_tip": "To build a new integration: choose the right auth segment parent (apikey/oauth/bearer), create your domain segment with meta.service_config, then create tools that parent your segment. Use tool-segment-scaffold to generate the boilerplate."
+  }
+}

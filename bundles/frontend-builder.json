@@ -1,0 +1,42 @@
+{
+  "name": "frontend-builder",
+  "version": "1.0.0",
+  "title": "Frontend Builder",
+  "description": "Specialist agent and tools for building RCRT custom dashboards, portals, and storefronts through agent conversation. Includes the frontend-builder agent (claude-opus-4.6), creation tools, knowledge articles, and templates.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "frontend-builder"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "tools/app-binding",
+    "knowledge/bayleys-admin-frontend-config",
+    "knowledge/bayleys-app-bindings",
+    "knowledge/bayleys-assessment-frontend-config",
+    "agents/frontend-builder",
+    "tools/frontend-config",
+    "tools/frontend-validate",
+    "knowledge/knowledge-design-system",
+    "knowledge/knowledge-frontend-building",
+    "knowledge/knowledge-frontend-recipes",
+    "knowledge/knowledge-renderable-authoring",
+    "knowledge/knowledge-responsive-patterns",
+    "knowledge/knowledge-widget-catalog",
+    "knowledge/loop-iq-frontend-config",
+    "tools/page-layout",
+    "templates/template-admin-panel",
+    "templates/template-assessment-portal",
+    "templates/template-chat-dashboard",
+    "templates/template-documentation-site",
+    "templates/template-event-booking",
+    "templates/template-landing-page",
+    "templates/template-public-storefront",
+    "tools/widget-def"
+  ]
+}

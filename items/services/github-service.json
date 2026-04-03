@@ -1,0 +1,72 @@
+{
+  "name": "github-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "GitHub OAuth Service",
+  "tags": [
+    "interpret:service-def",
+    "service:github",
+    "auth-type:oauth",
+    "approved"
+  ],
+  "content": {
+    "service_id": "github",
+    "description": "GitHub OAuth integration for repositories, issues, and pull requests",
+    "auth_type": "oauth",
+    "oauth": {
+      "provider": "github",
+      "auth_url": "https://github.com/login/oauth/authorize",
+      "token_url": "https://github.com/login/oauth/access_token",
+      "available_scopes": [
+        {
+          "id": "repo",
+          "name": "Repositories (Full)",
+          "scope": "repo",
+          "description": "Full control of private repositories"
+        },
+        {
+          "id": "repo-readonly",
+          "name": "Repositories (Read Only)",
+          "scope": "public_repo",
+          "description": "Access to public repositories only"
+        },
+        {
+          "id": "read-user",
+          "name": "User Profile",
+          "scope": "read:user",
+          "description": "Read access to user profile"
+        },
+        {
+          "id": "user-email",
+          "name": "User Email",
+          "scope": "user:email",
+          "description": "Access to user email addresses"
+        },
+        {
+          "id": "read-org",
+          "name": "Organization Membership",
+          "scope": "read:org",
+          "description": "Read organization membership"
+        },
+        {
+          "id": "notifications",
+          "name": "Notifications",
+          "scope": "notifications",
+          "description": "Access to notifications"
+        },
+        {
+          "id": "gist",
+          "name": "Gists",
+          "scope": "gist",
+          "description": "Create and manage gists"
+        }
+      ],
+      "client_id_secret_ref": "projects/rcrt-v3-dev/secrets/github-oauth-client-id/versions/latest",
+      "client_secret_secret_ref": "projects/rcrt-v3-dev/secrets/github-oauth-client-secret/versions/latest"
+    },
+    "supports_service_account": true,
+    "supports_per_user": true,
+    "documentation": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"
+  }
+}

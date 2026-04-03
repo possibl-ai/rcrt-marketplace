@@ -1,0 +1,69 @@
+{
+  "name": "pipeline-tracker",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Pipeline Tracker",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Track and report on the sales/outreach pipeline. Query leads by status, get conversion metrics, and generate pipeline summaries. Data is stored as breadcrumbs tagged type:lead and type:outreach.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "leads",
+            "outreach",
+            "update-lead",
+            "metrics"
+          ],
+          "description": "summary: pipeline overview. leads: list leads by status. outreach: list outreach attempts. update-lead: change lead status. metrics: conversion rates."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "hot",
+            "warm",
+            "cold",
+            "disqualified",
+            "contacted",
+            "replied",
+            "meeting-booked",
+            "all"
+          ],
+          "description": "Filter by status (for leads/outreach actions)"
+        },
+        "lead_id": {
+          "type": "string",
+          "description": "Lead breadcrumb ID (for update-lead)"
+        },
+        "new_status": {
+          "type": "string",
+          "description": "New status to set (for update-lead)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  switch (input.action) {\n    case 'summary': {\n      const leads = await ctx.rcrt.queryBreadcrumbs(['type:lead'], 100);\n      const outreach = await ctx.rcrt.queryBreadcrumbs(['type:outreach'], 100);\n      const statuses = {};\n      for (const l of (leads || [])) {\n        const status = l.content?.verdict || 'unknown';\n        statuses[status] = (statuses[status] || 0) + 1;\n      }\n      return {\n        success: true,\n        total_leads: (leads || []).length,\n        total_outreach: (outreach || []).length,\n        lead_breakdown: statuses,\n        recent_leads: (leads || []).slice(0, 5).map(l => ({\n          company: l.content?.company,\n          verdict: l.content?.verdict,\n          score: l.content?.score,\n          date: l.content?.qualified_at\n        }))\n      };\n    }\n\n    case 'leads': {\n      const tags = ['type:lead'];\n      if (input.status && input.status !== 'all') tags.push('lead-status:' + input.status);\n      const leads = await ctx.rcrt.queryBreadcrumbs(tags, 50);\n      return {\n        success: true,\n        count: (leads || []).length,\n        leads: (leads || []).map(l => ({\n          id: l.id,\n          company: l.content?.company,\n          verdict: l.content?.verdict,\n          score: l.content?.score,\n          date: l.content?.qualified_at\n        }))\n      };\n    }\n\n    case 'outreach': {\n      const tags = ['type:outreach'];\n      if (input.status && input.status !== 'all') tags.push('outreach-status:' + input.status);\n      const outreach = await ctx.rcrt.queryBreadcrumbs(tags, 50);\n      return {\n        success: true,\n        count: (outreach || []).length,\n        outreach: (outreach || []).map(o => ({\n          id: o.id,\n          company: o.content?.company,\n          to: o.content?.to_email,\n          status: o.content?.status,\n          sent_at: o.content?.sent_at\n        }))\n      };\n    }\n\n    case 'update-lead': {\n      if (!input.lead_id) return { success: false, error: 'lead_id required' };\n      if (!input.new_status) return { success: false, error: 'new_status required' };\n      const lead = await ctx.rcrt.getBreadcrumb(input.lead_id);\n      if (!lead) return { success: false, error: 'Lead not found' };\n      const tags = (lead.tags || []).filter(t => !t.startsWith('lead-status:'));\n      tags.push('lead-status:' + input.new_status);\n      const content = { ...lead.content, verdict: input.new_status, updated_at: new Date().toISOString() };\n      await ctx.rcrt.updateBreadcrumb(input.lead_id, { content, tags, version: lead.version });\n      return { success: true, lead_id: input.lead_id, new_status: input.new_status };\n    }\n\n    case 'metrics': {\n      const leads = await ctx.rcrt.queryBreadcrumbs(['type:lead'], 200);\n      const outreach = await ctx.rcrt.queryBreadcrumbs(['type:outreach'], 200);\n      const total = (leads || []).length;\n      const contacted = (outreach || []).length;\n      const replied = (leads || []).filter(l => l.content?.verdict === 'replied').length;\n      const booked = (leads || []).filter(l => l.content?.verdict === 'meeting-booked').length;\n      return {\n        success: true,\n        total_leads: total,\n        contacted: contacted,\n        replied: replied,\n        meetings_booked: booked,\n        contact_rate: total > 0 ? Math.round(contacted / total * 100) + '%' : '0%',\n        reply_rate: contacted > 0 ? Math.round(replied / contacted * 100) + '%' : '0%',\n        booking_rate: replied > 0 ? Math.round(booked / replied * 100) + '%' : '0%'\n      };\n    }\n\n    default:\n      return { success: false, error: 'Unknown action: ' + input.action };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

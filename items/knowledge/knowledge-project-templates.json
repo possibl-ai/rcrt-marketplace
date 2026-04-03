@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-project-templates",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "RCRT App Templates: Which Template for Which App",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:templates",
+    "topic:project",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-project-templates",
+    "type": "reference",
+    "summary": "Guide to RCRT app templates. Maps user intents to templates, describes what each includes, and how to customize them.",
+    "body": "## RCRT App Templates\n\nEvery template is a GitHub template repo (possibl-ai/) with React 18 + Vite + TS + Tailwind + @rcrt/api + @rcrt/ui + auth + responsive layout + Dockerfile + cloudbuild.yaml.\n\n### Template Selection Guide\n\n| User wants... | Use template | Why | Detailed guide |\n|---|---|---|---|\n| Chat app, conversational tool | rcrt-template-chatbot | Minimal chat UI, SSE streaming, session history | knowledge-template-chatbot |\n| Internal tool, admin panel, data management | rcrt-template-dashboard | Sidebar nav, data tables, charts, admin layout | knowledge-template-dashboard |\n| Customer-facing portal, assessment, onboarding | rcrt-template-portal | Token auth, public-safe, guided flows | knowledge-template-portal |\n| Marketing site, product page, landing page | rcrt-template-storefront | Hero sections, embedded chat widget, public layout | knowledge-template-storefront |\n| Customer support, helpdesk, ticketing | rcrt-template-support | Ticket list, knowledge base, agent chat | knowledge-template-support |\n| Something unique, starting from scratch | rcrt-template-blank | Minimal: @rcrt/api + auth + Vite scaffold | knowledge-template-blank |\n| Living data dashboard (no GitHub deploy) | Dashboard Studio bundle | Data breadcrumbs, formula evaluator, extension-native | knowledge-dashboard-template |\n\n### IMPORTANT: Read the template guide before writing code\n\nAfter selecting a template, use `think` to find the corresponding knowledge doc listed above. Read it before touching any files. Each guide documents what is pre-built, what to touch, and common patterns \u2014 preventing you from reimplementing components that already exist.\n\n### Intent \u2192 Template Mapping\n- CRM, project manager, HR tool \u2192 dashboard\n- Survey, assessment, onboarding \u2192 portal\n- Chatbot, assistant, Q&A \u2192 chatbot\n- E-commerce, portfolio, landing page \u2192 storefront\n- Help desk, support center \u2192 support\n- Custom, experimental \u2192 blank\n- Metrics, cost tracking, team reports (no deploy needed) \u2192 Dashboard Studio\n\n### What Every Template Includes\n- src/App.tsx \u2014 routing with react-router-dom v7\n- src/main.tsx \u2014 entry with registerDefaultWidgets()\n- src/pages/ \u2014 pre-built pages\n- src/components/layout/ \u2014 AppLayout with responsive sidebar/bottom nav\n- src/components/ui/ \u2014 shadcn-style primitives\n- src/lib/api-client.ts \u2014 RcrtClient singleton\n- src/lib/store.ts \u2014 Zustand state\n- src/index.css \u2014 design tokens\n- Dockerfile + cloudbuild.yaml \u2014 Cloud Run deploy\n- .env.example \u2014 VITE_API_URL, VITE_FIREBASE_*\n\n### How to Customize\n1. Add a page: create src/pages/MyPage.tsx \u2192 add Route in App.tsx \u2192 add nav item in AppLayout\n2. Change theme: edit CSS variables in index.css (--primary, --background, etc.)\n3. Add data views: query breadcrumbs by tags \u2192 render as table/cards/list\n4. Add chat: import ChatInterface component \u2192 connect to agent via sendChat + SSE\n5. Add auth: Firebase (import FirebaseAuthProvider) or token (?token= param)"
+  }
+}

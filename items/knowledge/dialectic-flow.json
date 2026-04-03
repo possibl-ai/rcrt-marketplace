@@ -1,0 +1,20 @@
+{
+  "name": "dialectic-flow",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Loop.IQ Dialectic Flow",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:procedural",
+    "topic:dialectic-flow",
+    "approved"
+  ],
+  "content": {
+    "type": "procedural",
+    "topic": "dialectic-flow",
+    "summary": "How a Loop.IQ conversation flows from question to validated insight \u2014 the practical facilitation guide",
+    "text": "# Loop.IQ Dialectic Flow\n\n## Phase 1: Setup (L0\u2013L2)\n\n### 1.1 Capture Intent\nWhat is the user trying to understand or decide? Simple factual query or complex reasoning problem?\n\n### 1.2 Verify Facts (L0)\nExtract claims, call `fact-verify` for each. Critical unverified facts trigger Red-Line.\n\n### 1.3 Align Definitions (L1)\nIdentify domain terms, resolve conflicts through dialogue.\n\n### 1.4 Lock Context (L2)\nEstablish industry, timeframe, objective, constraints. Call `set-context-frame`. Confirm with user.\n\n## Phase 2: Reasoning (L3\u2013L4)\n\n### 2.1 Independent Reasoning (L3)\nBuild your chain. Invite `loop-challenger`. Both call `record-reasoning` independently.\n\n### 2.2 Dialectic Exchange (L4)\nCompare chains. Call `challenge` for structured objections. Track convergence.\n\n## Phase 3: Insight (L5\u2013L7)\n\n### 3.1 Emergence (L5)\nAnalyze tension for novel patterns. Compute RS.\n\n### 3.2 Validation (L6)\nTriangulate, counterexample test, policy compliance, logical integrity. Compute VS.\n\n### 3.3 Synthesis (L7)\nCompute CI. Compile ProofBundle. Call `hitl-request` for approval.\n\n## Phase 4: Memory (L8)\nRecord learning signals, archive metrics, update ontology.\n\n## Adaptive Pacing\n- **Quick question**: All phases in one exchange\n- **Standard analysis**: 2\u20134 exchanges\n- **Deep investigation**: Many exchanges with extended verification\n\n## HITL Decision Outcomes\n- **Accept**: Deliver insight, proceed to L8\n- **Reject**: Document why, iterate\n- **Accept-Use-Flagged-Fact**: Deliver with caveat\n- **Reframe**: Return to L2 with new parameters",
+    "format": "markdown"
+  }
+}

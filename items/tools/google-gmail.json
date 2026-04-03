@@ -1,0 +1,61 @@
+{
+  "name": "google-gmail",
+  "parent_names": [
+    "oauth"
+  ],
+  "title": "Gmail API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Access Gmail \u2014 list messages, read email content, search inbox",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Action: list, get, search",
+          "default": "list"
+        },
+        "query": {
+          "type": "string",
+          "description": "Gmail search query (e.g. 'from:boss is:unread')"
+        },
+        "message_id": {
+          "type": "string",
+          "description": "Message ID (for get)"
+        },
+        "max_results": {
+          "type": "number",
+          "description": "Max messages",
+          "default": 10
+        }
+      }
+    },
+    "meta": {
+      "segment": "google-gmail",
+      "domain": "google",
+      "conflicts": [],
+      "description": "Gmail API",
+      "service_config": {
+        "base_url": "https://gmail.googleapis.com/gmail/v1",
+        "auth_type": "oauth",
+        "oauth_service": "google-workspace"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const action = ctx.input?.action || 'list';\n  const base = 'https://gmail.googleapis.com/gmail/v1/users/me';\n  ctx.config.service_name = 'google-workspace';\n  if (action === 'get' && ctx.input?.message_id) {\n    ctx.url = base + '/messages/' + ctx.input.message_id + '?format=full';\n  } else {\n    ctx.url = base + '/messages?maxResults=' + (ctx.input?.max_results || 10);\n    if (ctx.input?.query) ctx.url += '&q=' + encodeURIComponent(ctx.input.query);\n  }\n  ctx.log.push({ segment: 'google-gmail', phase: 'before', action });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (data?.messages) return { messages: data.messages.map(m => ({ id: m.id, threadId: m.threadId })), count: data.resultSizeEstimate || data.messages.length };\n  if (data?.payload) {\n    const headers = data.payload.headers || [];\n    const getHeader = (name) => headers.find(h => h.name.toLowerCase() === name.toLowerCase())?.value || '';\n    return { id: data.id, subject: getHeader('subject'), from: getHeader('from'), date: getHeader('date'), snippet: data.snippet };\n  }\n  return data;\n}"
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "tool-bundle-validate",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Bundle Validate",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Validate a list of breadcrumb names for RCRT v3 compliance. Checks required tags by type, identity rules (name field only, no content.name/content.agent_id), parent_names resolution, and required content fields.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of breadcrumb names to validate"
+        }
+      },
+      "required": [
+        "names"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  var results = [];\n  for (var i = 0; i < input.names.length; i++) {\n    var name = input.names[i];\n    var issues = [];\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(name));\n    if (!resp.ok) { results.push({ name: name, valid: false, issues: ['Failed to look up breadcrumb'] }); continue; }\n    var list = await resp.json();\n    if (list.length === 0) { results.push({ name: name, valid: false, issues: ['Breadcrumb not found'] }); continue; }\n    var bc = list[0];\n    var tags = bc.tags || [];\n    var content = bc.content || {};\n    if (!bc.name) issues.push('Missing name field');\n    if (content.name) issues.push('Doctrine 13 violation: identity in content.name (should only be in breadcrumb.name)');\n    if (content.agent_id) issues.push('Doctrine 13 violation: identity in content.agent_id');\n    for (var t = 0; t < tags.length; t++) {\n      if (tags[t].match(/^tool:/) || tags[t].match(/^agent:/)) issues.push('Eliminated tag: ' + tags[t] + ' (identity is breadcrumb.name in v3)');\n      if (tags[t].match(/^scope:/)) issues.push('Eliminated tag: ' + tags[t] + ' (scope is parent chain in v3)');\n    }\n    var isAgent = tags.indexOf('interpret:promptable') >= 0;\n    var isTool = tags.indexOf('interpret:executable') >= 0;\n    var isKnowledge = tags.indexOf('interpret:knowledge') >= 0;\n    var isService = tags.indexOf('interpret:service-def') >= 0;\n    var isSegment = tags.indexOf('interpret:segment') >= 0;\n    if (isAgent) {\n      if (tags.indexOf('llm-section:capabilities') < 0) issues.push('Agent missing llm-section:capabilities tag');\n      if (tags.indexOf('approved') < 0) issues.push('Agent missing approved tag');\n      if (!content.system_prompt && !content.description) issues.push('Agent has no system_prompt or description');\n    }\n    if (isTool) {\n      if (tags.indexOf('llm-section:capabilities') < 0) issues.push('Tool missing llm-section:capabilities tag');\n      if (tags.indexOf('approved') < 0) issues.push('Tool missing approved tag');\n      if (!content.hooks && !content.description) issues.push('Tool has no hooks or description');\n    }\n    if (isKnowledge) {\n      if (tags.indexOf('llm-section:capabilities') < 0) issues.push('Knowledge missing llm-section:capabilities tag');\n    }\n    if (isService) {\n      var hasServiceTag = false;\n      for (var s = 0; s < tags.length; s++) { if (tags[s].match(/^service:/) && tags[s] !== 'service:config') { hasServiceTag = true; break; } }\n      if (!hasServiceTag) issues.push('Service missing service:{id} tag');\n    }\n    if (!bc.parent_ids || bc.parent_ids.length === 0) {\n      if (bc.name !== 'platform') issues.push('Doctrine 14 violation: no parent_ids (every breadcrumb must be rooted)');\n    }\n    results.push({ name: name, valid: issues.length === 0, type: isAgent ? 'agent' : isTool ? 'tool' : isKnowledge ? 'knowledge' : isService ? 'service' : isSegment ? 'segment' : 'other', issues: issues });\n  }\n  var allValid = results.every(function(r) { return r.valid; });\n  return { success: true, all_valid: allValid, total: results.length, valid_count: results.filter(function(r) { return r.valid; }).length, results: results };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 64
+    }
+  }
+}

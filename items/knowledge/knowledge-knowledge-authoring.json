@@ -1,0 +1,112 @@
+{
+  "name": "knowledge-knowledge-authoring",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Knowledge Authoring: Writing Content for LOD18 Context Assembly",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:procedural",
+    "topic:knowledge",
+    "topic:lod",
+    "topic:content-authoring",
+    "for-agent:app-builder",
+    "priority:high",
+    "approved"
+  ],
+  "content": {
+    "overview": "How to write effective knowledge articles for RCRT. Knowledge is injected into agent context via LOD18 \u2014 poorly structured content wastes token budget and confuses agents. This guide covers structure, scoping, tagging, and optimization.",
+    "knowledge_breadcrumb_structure": {
+      "required_tags": [
+        "interpret:knowledge",
+        "llm-section:capabilities",
+        "approved"
+      ],
+      "type_tags": {
+        "knowledge-type:reference": "Static factual content: documentation, specs, architecture, philosophy. Agents read it as ground truth.",
+        "knowledge-type:procedural": "How-to content with steps: workflows, checklists, decision trees. Agents follow it as instructions."
+      },
+      "scoping_tags": {
+        "for-agent:{name}": "Limits this knowledge to a specific agent. Without this, all agents in the workspace see it.",
+        "topic:{name}": "Semantic topic tag. Helps LOD18 score relevance. Use 2-3 descriptive topics.",
+        "priority:critical": "Raises LOD18 composite score. Use sparingly \u2014 if everything is critical, nothing is.",
+        "priority:high": "Moderate boost. Good for core domain knowledge the agent needs frequently."
+      }
+    },
+    "writing_for_lod18": {
+      "description": "LOD18 renders knowledge at R1 (title + first sentence) or R2 (full content). Structure your content so both levels are useful.",
+      "rules": [
+        "Put the most important information FIRST. The first sentence becomes the R1 skeleton \u2014 it must stand alone as a useful summary.",
+        "Use clear section headings. LOD18 extracts content as text \u2014 headings help the agent navigate.",
+        "Keep articles focused on ONE topic. A 5000-word article about everything wastes tokens. Split into focused pieces.",
+        "Use structured JSON content (objects with named keys) rather than one giant string. The system renders keys as bold labels.",
+        "Include actionable specifics, not vague advice. 'Use auth_type api_key' beats 'choose the right auth type'."
+      ],
+      "bad_example": "An article titled 'Everything About RCRT' with 3000 words covering tools, agents, services, and deployment. LOD18 will either include it at R2 (wasting 750+ tokens on mostly irrelevant content) or drop it to R1 (losing all the detail).",
+      "good_example": "Five separate articles: 'Tool Development Patterns', 'Agent Design Guide', 'Service Integration', 'Knowledge Authoring', 'Deployment Guide'. Each focused, each with a clear first sentence, each tagged for the right agent."
+    },
+    "scope_inheritance": {
+      "description": "Knowledge follows Platform \u2192 Org \u2192 Tenant scope inheritance. Narrower scopes override broader ones by name.",
+      "platform_knowledge": "Visible to all tenants. Use for universal patterns (SAPL, tool development). Set parent_names: ['platform'].",
+      "tenant_knowledge": "Visible only within one workspace. Use for domain-specific content (company procedures, API details).",
+      "override": "A tenant-level article with the same name as a platform article replaces it for that tenant. This is how you customize platform knowledge per workspace."
+    },
+    "content_structure_patterns": {
+      "reference_pattern": {
+        "description": "For documentation/specs. Use nested objects with descriptive keys.",
+        "example_structure": {
+          "overview": "One paragraph summary (becomes R1)",
+          "key_concept_1": {
+            "description": "...",
+            "rules": [
+              "..."
+            ],
+            "example": "..."
+          },
+          "key_concept_2": {
+            "description": "...",
+            "when_to_use": "...",
+            "template": {}
+          },
+          "common_mistakes": [
+            "..."
+          ]
+        }
+      },
+      "procedural_pattern": {
+        "description": "For how-to guides. Use numbered steps with clear actions.",
+        "example_structure": {
+          "overview": "What this procedure accomplishes (becomes R1)",
+          "prerequisites": [
+            "..."
+          ],
+          "steps": {
+            "step_1": {
+              "action": "...",
+              "details": "...",
+              "example": "..."
+            },
+            "step_2": {
+              "action": "...",
+              "details": "..."
+            }
+          },
+          "verification": "How to confirm it worked",
+          "troubleshooting": {
+            "problem_1": "solution_1"
+          }
+        }
+      }
+    },
+    "token_budget_awareness": {
+      "description": "Knowledge articles compete with memory nodes for the agent's token budget (typically 8000-16000 tokens).",
+      "guidelines": [
+        "Keep articles under 500 tokens (~2000 chars) for R2 rendering",
+        "Platform-scope knowledge is capped at R1 unless highly relevant \u2014 keep platform articles concise",
+        "Use for-agent tags to prevent irrelevant knowledge from consuming budget",
+        "If an agent has 10+ knowledge articles, some will be demoted to R1. Prioritize the most critical ones with priority:high"
+      ]
+    }
+  }
+}

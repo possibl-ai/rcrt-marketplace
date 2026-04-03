@@ -1,0 +1,36 @@
+{
+  "name": "tool-cost-report",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Cost Report",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Estimate token usage and costs from context trace data. Breaks down by agent and shows which agents consume the most tokens. Use this to identify cost optimization opportunities.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "number",
+          "description": "Look back period in days. Default 7."
+        }
+      }
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  try {\n    var traces = await ctx.rcrt.queryBreadcrumbs(['interpret:context-trace'], 100);\n    if (!traces || traces.length === 0) return { success: true, message: 'No traces found', total_traces: 0 };\n    var days = input.days || 7;\n    var cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);\n    var recentTraces = traces.filter(function(t) { return new Date(t.created_at) >= cutoff; });\n    if (recentTraces.length === 0) return { success: true, message: 'No traces in last ' + days + ' days', total_traces: 0 };\n    var agentStats = {};\n    var totalInputTokens = 0;\n    var totalOutputTokens = 0;\n    for (var i = 0; i < recentTraces.length; i++) {\n      var c = recentTraces[i].content || {};\n      var agent = c.agent_id || 'unknown';\n      if (!agentStats[agent]) agentStats[agent] = { invocations: 0, input_tokens: 0, output_tokens: 0, total_tokens: 0 };\n      agentStats[agent].invocations++;\n      var llmResp = c.llm_response || {};\n      var usage = llmResp.token_usage || {};\n      var inputTok = usage.prompt_tokens || c.tokens_used || 0;\n      var outputTok = usage.completion_tokens || 0;\n      agentStats[agent].input_tokens += inputTok;\n      agentStats[agent].output_tokens += outputTok;\n      agentStats[agent].total_tokens += inputTok + outputTok;\n      totalInputTokens += inputTok;\n      totalOutputTokens += outputTok;\n    }\n    var costPerMInputSonnet = 3.0;\n    var costPerMOutputSonnet = 15.0;\n    var costPerMInputHaiku = 0.80;\n    var costPerMOutputHaiku = 4.0;\n    var estimatedCostSonnet = (totalInputTokens / 1000000 * costPerMInputSonnet) + (totalOutputTokens / 1000000 * costPerMOutputSonnet);\n    var estimatedCostHaiku = (totalInputTokens / 1000000 * costPerMInputHaiku) + (totalOutputTokens / 1000000 * costPerMOutputHaiku);\n    var sorted = Object.keys(agentStats).sort(function(a, b) { return agentStats[b].total_tokens - agentStats[a].total_tokens; });\n    var agentBreakdown = sorted.map(function(name) {\n      var s = agentStats[name];\n      return { agent: name, invocations: s.invocations, total_tokens: s.total_tokens, avg_tokens: Math.round(s.total_tokens / s.invocations), pct_of_total: Math.round(s.total_tokens / (totalInputTokens + totalOutputTokens) * 100) };\n    });\n    return {\n      success: true,\n      period_days: days,\n      total_traces: recentTraces.length,\n      total_input_tokens: totalInputTokens,\n      total_output_tokens: totalOutputTokens,\n      estimated_cost_sonnet_usd: '$' + estimatedCostSonnet.toFixed(2),\n      estimated_cost_haiku_usd: '$' + estimatedCostHaiku.toFixed(2),\n      potential_savings: '$' + (estimatedCostSonnet - estimatedCostHaiku).toFixed(2) + ' by switching all to Haiku',\n      agents: agentBreakdown\n    };\n  } catch (e) { return { success: false, error: e.message }; }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 64
+    }
+  }
+}

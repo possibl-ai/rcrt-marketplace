@@ -1,0 +1,26 @@
+{
+  "name": "fetch",
+  "parent_names": [
+    "web"
+  ],
+  "title": "HTTP Fetch Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Constructs and executes HTTP requests. Inherits web context (headers, user agent). Returns parsed JSON response.",
+    "meta": {
+      "segment": "fetch",
+      "domain": "web",
+      "conflicts": [],
+      "description": "Constructs and executes HTTP requests with JSON parsing."
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  ctx.options.method = ctx.options.method || 'GET';\n  if (!ctx.options.headers['Content-Type'] && ctx.options.body) {\n    ctx.options.headers['Content-Type'] = 'application/json';\n  }\n  ctx.log.push({ segment: 'fetch', phase: 'before', method: ctx.options.method, url: ctx.url });\n  return ctx;\n}",
+      "execute": "async function execute(input, ctx) {\n  const c = ctx || input;\n  if (!c.url) throw new Error('fetch: ctx.url is required');\n  const response = await fetch(c.url, c.options || {});\n  if (!response.ok) {\n    const body = await response.text().catch(() => '');\n    throw new Error(`HTTP ${response.status} ${response.statusText}: ${body.slice(0, 200)}`);\n  }\n  const contentType = response.headers.get('content-type') || '';\n  if (contentType.includes('application/json')) {\n    return await response.json();\n  }\n  return { text: await response.text(), status: response.status };\n}",
+      "after": null
+    }
+  }
+}

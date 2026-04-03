@@ -1,0 +1,65 @@
+{
+  "name": "OpenRouter",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "OpenRouter LLM Gateway",
+  "tags": [
+    "interpret:service-def",
+    "service:openrouter",
+    "auth-type:api_key",
+    "service-category:llm",
+    "bootstrap"
+  ],
+  "content": {
+    "service_id": "openrouter",
+    "description": "OpenRouter provides unified access to 200+ AI models from Anthropic, OpenAI, Google, Meta, and more through a single API. Supports model routing, fallbacks, and cost optimization.",
+    "auth_type": "api_key",
+    "base_url": "https://openrouter.ai/api/v1/chat/completions",
+    "auth_param": "Authorization",
+    "auth_location": "header",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "API Key",
+        "description": "OpenRouter API key from openrouter.ai/keys",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "models": [
+      {
+        "id": "anthropic/claude-sonnet-4.6",
+        "name": "Claude Sonnet 4",
+        "context": 200000
+      },
+      {
+        "id": "anthropic/claude-haiku-4-20250514",
+        "name": "Claude Haiku 4",
+        "context": 200000
+      },
+      {
+        "id": "openai/gpt-4o",
+        "name": "GPT-4o",
+        "context": 128000
+      },
+      {
+        "id": "openai/gpt-4o-mini",
+        "name": "GPT-4o Mini",
+        "context": 128000
+      },
+      {
+        "id": "google/gemini-2.0-flash-001",
+        "name": "Gemini 2.0 Flash",
+        "context": 1048576
+      },
+      {
+        "id": "meta-llama/llama-3.3-70b-instruct",
+        "name": "Llama 3.3 70B",
+        "context": 131072
+      }
+    ],
+    "default_model": "anthropic/claude-haiku-4.5",
+    "documentation": "https://openrouter.ai/docs"
+  }
+}

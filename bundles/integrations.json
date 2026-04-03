@@ -1,0 +1,27 @@
+{
+  "name": "integrations",
+  "version": "1.0.0",
+  "title": "Integrations",
+  "description": "Service connectors for GitHub, Slack, WhatsApp, Jira, Notion, OpenWeatherMap, and Resend",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "integrations"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "services/github-service",
+    "services/jira-service",
+    "services/notion-service",
+    "services/openweathermap-service",
+    "services/resend-service",
+    "services/slack-service",
+    "tools/weather-fetch",
+    "services/whatsapp-service"
+  ]
+}

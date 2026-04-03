@@ -1,0 +1,20 @@
+{
+  "name": "support-desk",
+  "version": "1.0.0",
+  "title": "Support Desk",
+  "description": "Customer support frontend template",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "support-desk"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "knowledge/support-desk-frontend"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "inspect",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Resource Inspector",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Deep-dive any RCRT resource by name. Returns a structured, decision-ready view of any agent, tool, service, or knowledge breadcrumb. With validate:true, checks RCRT compliance.\n\nUse before building to understand what exists. Use after creating to verify correctness.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the resource to inspect (e.g. 'contact-crud', 'chat', 'openweathermap-service')"
+        },
+        "validate": {
+          "type": "boolean",
+          "description": "If true, validate the resource for RCRT compliance and return issues"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.name) return { success: false, error: 'name is required' };\n\n  // Look up by name\n  const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs?name=${encodeURIComponent(input.name)}&limit=1`);\n  let bc = null;\n  if (resp.ok) {\n    const data = await resp.json();\n    const items = Array.isArray(data) ? data : (data.breadcrumbs || []);\n    bc = items[0] || null;\n  }\n\n  if (!bc) {\n    // Try tag-based lookup\n    const tagSearches = [\n      ['interpret:executable'],\n      ['interpret:promptable'],\n      ['interpret:service-def'],\n      ['interpret:knowledge']\n    ];\n    for (const tags of tagSearches) {\n      const results = await ctx.rcrt.queryBreadcrumbs(tags, 100);\n      const match = results.find(r => r.name === input.name);\n      if (match) { bc = match; break; }\n    }\n  }\n\n  if (!bc) return { success: false, error: `Resource not found: ${input.name}` };\n\n  const tags = bc.tags || [];\n  const content = bc.content || {};\n\n  // Detect type\n  let type = 'breadcrumb';\n  if (tags.includes('interpret:executable')) type = 'tool';\n  else if (tags.includes('interpret:promptable')) type = 'agent';\n  else if (tags.includes('interpret:service-def')) type = 'service';\n  else if (tags.includes('interpret:knowledge')) type = 'knowledge';\n  else if (tags.includes('interpret:segment')) type = 'segment';\n  else if (tags.includes('interpret:bee-config')) type = 'bee';\n\n  const result = {\n    success: true,\n    name: bc.name,\n    title: bc.title,\n    type,\n    tags,\n    parent_ids: bc.parent_ids,\n    created_by: bc.created_by,\n    version: bc.version,\n    created_at: bc.created_at\n  };\n\n  // Type-specific views\n  if (type === 'tool') {\n    result.description = content.description;\n    result.input_schema = content.input_schema;\n    result.permissions = content.permissions;\n    result.limits = content.limits;\n    result.services_used = tags.filter(t => t.startsWith('uses-service:')).map(t => t.replace('uses-service:', ''));\n    const hooks = content.hooks || {};\n    result.hooks_summary = {\n      has_before: !!hooks.before,\n      has_execute: !!hooks.execute,\n      has_after: !!hooks.after\n    };\n    if (hooks.execute) {\n      const lines = hooks.execute.split('\\n');\n      result.execute_preview = lines.slice(0, 5).join('\\n') + (lines.length > 5 ? '\\n  // ... ' + (lines.length - 5) + ' more lines' : '');\n    }\n  } else if (type === 'agent') {\n    result.description = content.description;\n    result.model = content.engine_config?.model || content.model || 'unknown';\n    result.provider = content.engine_config?.tool || content.provider || 'unknown';\n    result.tools = content.capabilities?.tools || [];\n    result.system_prompt_preview = content.system_prompt ? content.system_prompt.substring(0, 500) + (content.system_prompt.length > 500 ? '...' : '') : null;\n    result.context_config = content.context_config;\n    result.response_config = content.response_config;\n  } else if (type === 'service') {\n    result.service_id = content.service_id;\n    result.description = content.description;\n    result.auth_type = content.auth_type;\n    result.base_url = content.base_url;\n    result.credential_fields = content.credential_fields;\n    result.models = content.models;\n    // Check if credentials are configured\n    try {\n      const resolveResp = await ctx.rcrt.fetch(`/v1/services/${content.service_id || input.name}/resolve`);\n      result.credentials_configured = resolveResp.ok;\n    } catch {\n      result.credentials_configured = false;\n    }\n  } else if (type === 'knowledge') {\n    result.knowledge_type = tags.find(t => t.startsWith('knowledge-type:'))?.replace('knowledge-type:', '') || 'unknown';\n    result.topics = tags.filter(t => t.startsWith('topic:')).map(t => t.replace('topic:', ''));\n    result.for_agents = tags.filter(t => t.startsWith('for-agent:')).map(t => t.replace('for-agent:', ''));\n    const body = content.body || content.text || content.content || content.description;\n    result.summary = content.summary || content.overview;\n    result.body_preview = typeof body === 'string' ? body.substring(0, 500) + (body.length > 500 ? '...' : '') : null;\n  } else {\n    result.content_keys = Object.keys(content);\n    result.content_preview = JSON.stringify(content).substring(0, 500);\n  }\n\n  // Validation mode\n  if (input.validate) {\n    const issues = [];\n\n    // Common checks\n    if (!bc.name) issues.push('Missing name field');\n    if (!bc.parent_ids || bc.parent_ids.length === 0) issues.push('No parent_ids (every breadcrumb except platform root needs parents)');\n\n    if (type === 'tool') {\n      if (!tags.includes('interpret:executable')) issues.push('Missing tag: interpret:executable');\n      if (!tags.includes('llm-section:capabilities')) issues.push('Missing tag: llm-section:capabilities');\n      if (!tags.includes('approved')) issues.push('Missing tag: approved (context-builder won\\'t include this tool)');\n      if (!content.hooks) issues.push('Missing content.hooks');\n      else if (!content.hooks.execute && !content.hooks.before) issues.push('No execute or before hook (tool does nothing)');\n      if (!content.description) issues.push('Missing content.description');\n      if (content.permissions?.net === undefined && content.hooks?.execute?.includes('fetch(')) issues.push('Uses fetch() but permissions.net not set');\n      if (content.code) issues.push('Uses content.code instead of content.hooks (v2 pattern, should be v3)');\n      if (content.name) issues.push('Identity in content.name (Doctrine 13: identity is breadcrumb.name only)');\n    } else if (type === 'agent') {\n      if (!tags.includes('interpret:promptable')) issues.push('Missing tag: interpret:promptable');\n      if (!tags.includes('llm-section:capabilities')) issues.push('Missing tag: llm-section:capabilities');\n      if (!tags.includes('approved')) issues.push('Missing tag: approved');\n      if (!content.system_prompt) issues.push('Missing content.system_prompt');\n      if (!content.engine_config && !content.model) issues.push('Missing engine_config (no model specified)');\n      if (content.agent_id) issues.push('Uses content.agent_id (Doctrine 13: identity is breadcrumb.name only)');\n      if (content.name) issues.push('Identity in content.name (Doctrine 13)');\n    } else if (type === 'service') {\n      if (!tags.includes('interpret:service-def')) issues.push('Missing tag: interpret:service-def');\n      if (!tags.some(t => t.startsWith('service:'))) issues.push('Missing service:{id} tag');\n      if (!content.auth_type) issues.push('Missing content.auth_type');\n    }\n\n    result.validation = { valid: issues.length === 0, issues };\n    result.widget = { type: 'ResourceCard', config: { name: bc.name, type, valid: issues.length === 0, issue_count: issues.length } };\n  } else {\n    result.widget = { type: 'ResourceCard', config: { name: bc.name, type, title: bc.title, description: result.description } };\n  }\n\n  return result;\n}",
+      "after": null
+    }
+  }
+}

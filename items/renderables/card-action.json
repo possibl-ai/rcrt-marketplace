@@ -1,0 +1,22 @@
+{
+  "name": "card-action",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Action Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "CTA card with title, description, and action target.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var children = [];\n  var h = { type: 'heading', value: input.title, level: 3 };\n  if (input.icon) h.icon = input.icon;\n  children.push(h);\n  if (input.description) children.push({ type: 'text', value: input.description, variant: 'body' });\n  if (input.action && input.action.path) {\n    var btn = { type: 'button', variant: 'primary', href: input.action.path };\n    btn.label = input.action.label ? input.action.label : 'Continue';\n    if (input.action.icon) btn.icon = input.action.icon;\n    children.push(btn);\n  }\n  return { type: 'card', children: children };\n}",
+      "after": null
+    },
+    "widget_type": "ActionCard"
+  }
+}

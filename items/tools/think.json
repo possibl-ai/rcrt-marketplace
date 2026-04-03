@@ -1,0 +1,67 @@
+{
+  "name": "think",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Think Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Query existing knowledge before acting. Use this to find patterns, check if similar tools exist, or discover relevant context. This is the 'discovery-first' principle in action.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "What you're looking for - natural language description of the knowledge you need"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional specific tags to search (e.g., ['interpret:executable', 'uses-service:gmail'])"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "knowledge",
+            "tools",
+            "patterns",
+            "all"
+          ],
+          "description": "What type of content to search for (default: all)"
+        },
+        "limit": {
+          "type": "number",
+          "description": "Maximum results to return (default: 5)"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "meta": {
+      "segment": "think",
+      "conflicts": [],
+      "description": "Query existing knowledge before acting. Use this to find patterns, check if similar tools exist, or discover relevant context. This is the 'discovery-first' principle in action."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const searchType = input.type || 'all';\n  const limit = input.limit || 5;\n\n  let searchTags = input.tags || [];\n  if (searchType === 'knowledge') {\n    searchTags = ['interpret:knowledge', ...searchTags];\n  } else if (searchType === 'tools') {\n    searchTags = ['interpret:executable', ...searchTags];\n  } else if (searchType === 'patterns') {\n    searchTags = ['interpret:knowledge', 'knowledge-type:procedural', ...searchTags];\n  }\n\n  let results = [];\n\n  if (searchTags.length > 0) {\n    results = await ctx.rcrt.queryBreadcrumbs(searchTags, limit);\n  }\n\n  if (input.query) {\n    const semanticResults = await ctx.rcrt.fetch(`/v1/knowledge/search?q=${encodeURIComponent(input.query)}&limit=${limit}`);\n    if (semanticResults.ok) {\n      const semantic = await semanticResults.json();\n      const existingIds = new Set(results.map(r => r.id));\n      for (const r of (semantic.results || [])) {\n        if (!existingIds.has(r.id)) {\n          results.push(r);\n        }\n      }\n    }\n  }\n\n  const summaries = results.slice(0, limit).map(r => ({\n    id: r.id,\n    title: r.title,\n    type: r.tags?.find(t => t.startsWith('interpret:'))?.replace('interpret:', '') || 'unknown',\n    topics: r.tags?.filter(t => t.startsWith('topic:')).map(t => t.replace('topic:', '')),\n    summary: r.content?.summary || r.content?.description || r.content?.topic || null\n  }));\n\n  let recommendation = '';\n  if (summaries.length === 0) {\n    recommendation = 'No existing knowledge found. Consider creating new capability if needed.';\n  } else if (searchType === 'tools' && summaries.length > 0) {\n    recommendation = `Found ${summaries.length} existing tool(s). Review before creating new ones.`;\n  } else {\n    recommendation = `Found ${summaries.length} relevant item(s). Use this context to inform your next action.`;\n  }\n\n  return {\n    found: summaries.length > 0,\n    count: summaries.length,\n    results: summaries,\n    recommendation\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "name": "app-binding",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "App Binding Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Publish frontend apps to URL slugs or custom domains. Maps slugs/domains to frontend configs in the current workspace. The tool auto-discovers configs \u2014 just provide a slug and optionally a config name if multiple configs exist.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "list",
+            "delete"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "Binding breadcrumb name (for create/update/delete)"
+        },
+        "bindings": {
+          "type": "array",
+          "description": "Array of binding entries.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string",
+                "description": "Custom domain (e.g. app.acme.com)"
+              },
+              "slug": {
+                "type": "string",
+                "description": "URL slug for /a/{slug} access"
+              },
+              "config": {
+                "type": "string",
+                "description": "Frontend config name. Optional if only one config exists in the workspace \u2014 it will be auto-selected."
+              },
+              "access": {
+                "type": "string",
+                "enum": [
+                  "public-read",
+                  "authenticated",
+                  "token"
+                ],
+                "description": "Access mode. Defaults to public-read."
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  var SHELL_BASE_URL = 'https://rcrt-shell-1038267090431.us-central1.run.app';\n\n  function buildUrls(bindings) {\n    var urls = [];\n    for (var i = 0; i < bindings.length; i++) {\n      var entry = bindings[i];\n      if (entry.domain) urls.push('https://' + entry.domain);\n      if (entry.slug) urls.push(SHELL_BASE_URL + '/a/' + entry.slug);\n    }\n    return urls;\n  }\n\n  if (input.action === 'list') {\n    var results = await ctx.rcrt.queryBreadcrumbs(['interpret:app-binding'], 50);\n    return { success: true, bindings: results.map(function(r) {\n      var urls = r.content && r.content.bindings ? buildUrls(r.content.bindings) : [];\n      return { id: r.id, title: r.title, content: r.content, urls: urls };\n    }) };\n  }\n\n  if (input.action === 'get') {\n    var results = await ctx.rcrt.queryBreadcrumbs(['interpret:app-binding'], 50);\n    var match = results.find(function(r) { return r.title && r.title.indexOf(input.name) >= 0; });\n    if (!match) return { success: false, error: 'not found' };\n    var urls = match.content && match.content.bindings ? buildUrls(match.content.bindings) : [];\n    return { success: true, binding: match, urls: urls };\n  }\n\n  if (input.action === 'delete') {\n    if (!input.name) return { success: false, error: 'name required' };\n    var results = await ctx.rcrt.queryBreadcrumbs(['interpret:app-binding'], 50);\n    var match = results.find(function(r) { return r.title && r.title.indexOf(input.name) >= 0; });\n    if (!match) return { success: false, error: 'not found' };\n    var delResp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + match.id, { method: 'DELETE' });\n    return { success: delResp.ok, deleted: input.name };\n  }\n\n  if (input.action === 'create' || input.action === 'update') {\n    if (!input.bindings || !input.name) return { success: false, error: 'name and bindings required' };\n\n    // Auto-discover frontend configs in this workspace\n    var configs = await ctx.rcrt.queryBreadcrumbs(['interpret:frontend-config'], 50);\n\n    // Resolve each binding entry \u2014 validate and enrich config references\n    var resolvedBindings = [];\n    for (var i = 0; i < input.bindings.length; i++) {\n      var entry = input.bindings[i];\n      if (!entry.slug && !entry.domain) {\n        return { success: false, error: 'Each binding needs at least a slug or domain' };\n      }\n\n      var configMatch = null;\n      if (entry.config) {\n        // Agent specified a config \u2014 find it by exact name, then fuzzy match\n        configMatch = configs.find(function(c) { return c.name === entry.config; });\n        if (!configMatch) {\n          configMatch = configs.find(function(c) {\n            return c.name && (c.name.indexOf(entry.config) >= 0 || entry.config.indexOf(c.name) >= 0);\n          });\n        }\n        if (!configMatch) {\n          var available = configs.map(function(c) { return c.name; }).join(', ');\n          return { success: false, error: 'Frontend config \"' + entry.config + '\" not found. Available configs: ' + (available || 'none \u2014 create a frontend config first') };\n        }\n      } else if (configs.length === 1) {\n        // Only one config in workspace \u2014 auto-select\n        configMatch = configs[0];\n      } else if (configs.length === 0) {\n        return { success: false, error: 'No frontend configs found in this workspace. Create a frontend config first.' };\n      } else {\n        var available = configs.map(function(c) { return c.name; }).join(', ');\n        return { success: false, error: 'Multiple frontend configs found \u2014 specify which one: ' + available };\n      }\n\n      resolvedBindings.push({\n        slug: entry.slug || undefined,\n        domain: entry.domain || undefined,\n        config: configMatch.name,\n        config_id: configMatch.id,\n        access: entry.access || 'public-read'\n      });\n    }\n\n    var body = {\n      name: input.name,\n      title: input.name,\n      tags: ['interpret:app-binding', 'approved'],\n      content: { bindings: resolvedBindings },\n      upsert: true\n    };\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(body) });\n    var result = await resp.json();\n    var urls = buildUrls(resolvedBindings);\n    return {\n      success: resp.ok,\n      id: result.id || (result.breadcrumb && result.breadcrumb.id),\n      resolved_configs: resolvedBindings.map(function(b) { return { slug: b.slug, domain: b.domain, config: b.config, config_id: b.config_id, access: b.access }; }),\n      urls: urls,\n      message: urls.length > 0 ? 'App published! Access at: ' + urls.join(' or ') : 'Binding created (no URLs configured)'\n    };\n  }\n\n  return { success: false, error: 'unknown action' };\n}",
+      "after": null
+    }
+  }
+}

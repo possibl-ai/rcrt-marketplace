@@ -1,0 +1,79 @@
+{
+  "name": "widget-def",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Widget Definition Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Create SAPL renderable segments \u2014 the building blocks of RCRT UI. A renderable segment has hooks (before/execute/after) that produce render trees using primitives (card, row, col, grid, text, metric, badge, link, list, table, chart, slot). Renderables compose via the SAPL parent chain: a card-metric renderable inherits from card-base, which provides the container. An org can override card-base to change branding for all cards. Pages use slot primitives to compose renderables into grids.\n\nAvailable render tree primitives:\n- card: container with border/padding\n- row: horizontal flex\n- col: vertical flex (stack)\n- grid: CSS grid with columns\n- text: text with variant (hero/label/body/muted/heading/code)\n- metric: number display with trend/unit\n- badge: colored tag (default/success/warning/error/primary)\n- link: clickable URL\n- image: image display\n- list: ordered/unordered items\n- table: headers + rows\n- progress: progress bar\n- chart: simple bar chart from data points\n- slot: nested SAPL renderable resolution\n- divider: horizontal line\n- spacer: vertical spacing",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "delete",
+            "list-types",
+            "list-primitives"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "Renderable segment name (SAPL address component)"
+        },
+        "parent_name": {
+          "type": "string",
+          "description": "Parent segment name for SAPL inheritance (e.g. card-base)"
+        },
+        "description": {
+          "type": "string"
+        },
+        "input_schema": {
+          "type": "object",
+          "description": "JSON Schema for what config this renderable accepts"
+        },
+        "hooks": {
+          "type": "object",
+          "description": "SAPL hooks. execute(input, ctx) must return a render tree of primitives.",
+          "properties": {
+            "before": {
+              "type": "string",
+              "description": "function before(ctx) { ... return ctx; } \u2014 modify render context"
+            },
+            "execute": {
+              "type": "string",
+              "description": "function execute(input, ctx) { ... return { type: 'card', children: [...] }; } \u2014 produce render tree"
+            },
+            "after": {
+              "type": "string",
+              "description": "function after(ctx, result) { ... return result; } \u2014 transform render tree"
+            }
+          }
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (input.action === 'list-primitives') {\n    return {\n      success: true,\n      primitives: ['card', 'row', 'col', 'grid', 'text', 'metric', 'badge', 'link', 'image', 'list', 'table', 'divider', 'spacer', 'icon', 'progress', 'chart', 'slot']\n    };\n  }\n\n  if (input.action === 'list-types') {\n    var widgetDefs = await ctx.rcrt.queryBreadcrumbs(['interpret:widget-def'], 50);\n    var renderables = await ctx.rcrt.queryBreadcrumbs(['interpret:renderable', 'interpret:segment'], 50);\n    return {\n      success: true,\n      widget_types: widgetDefs.map(function(d) {\n        return {\n          name: d.content.widget_type || d.title,\n          description: d.content.description || '',\n          defaults: d.content.defaults || {},\n          config_schema: d.content.config_schema || null\n        };\n      }),\n      renderables: renderables.map(function(d) {\n        var toolTag = (d.tags || []).find(function(t) { return t.startsWith('tool:'); });\n        return {\n          name: d.title || d.content.description,\n          tool: toolTag ? toolTag.slice(5) : null,\n          widget_type: d.content.widget_type || null,\n          address: d.content.meta && d.content.meta.segment\n        };\n      })\n    };\n  }\n\n  if (input.action === 'delete') {\n    if (!input.name) return { success: false, error: 'name required' };\n    var all = await ctx.rcrt.queryBreadcrumbs(['interpret:renderable'], 200);\n    var match = all.find(function(r) { return r.title === input.name || r.title === input.name + ' Renderable'; });\n    if (!match) return { success: false, error: 'not found: ' + input.name };\n    var delResp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + match.id, { method: 'DELETE' });\n    return { success: delResp.ok, deleted: input.name };\n  }\n\n  if (input.action === 'create' || input.action === 'update') {\n    if (!input.name) return { success: false, error: 'name required' };\n    if (!input.hooks || !input.hooks.execute) return { success: false, error: 'hooks.execute required \u2014 must return a render tree' };\n\n    var tags = ['interpret:renderable', 'interpret:segment', 'approved'];\n    var content = {\n      description: input.description || '',\n      hooks: {\n        before: input.hooks.before || null,\n        execute: input.hooks.execute,\n        after: input.hooks.after || null\n      }\n    };\n    if (input.input_schema) content.input_schema = input.input_schema;\n\n    var body = {\n      name: input.name,\n      title: input.name + ' Renderable',\n      tags: tags,\n      content: content,\n      upsert: true\n    };\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(body) });\n    var result = await resp.json();\n    return { success: resp.ok, id: result.id || result.breadcrumb?.id, name: input.name };\n  }\n\n  return { success: false, error: 'unknown action: ' + input.action };\n}",
+      "after": null
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "name": "template-assessment-portal",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Assessment Portal Template",
+  "tags": [
+    "interpret:frontend-template",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "assessment-portal",
+    "description": "Token-authenticated assessment portal for external participants. Magic link access, minimal layout, form-based assessments with results charts.",
+    "frontend_config": {
+      "name": "Assessment Portal",
+      "shell": {
+        "mode": "standalone"
+      },
+      "theme": {
+        "primary": "#6366f1",
+        "primary_foreground": "#ffffff",
+        "surface": "#1a1a2e",
+        "background": "#0f0f1a",
+        "border": "#2a2a3e",
+        "accent": "#818cf8"
+      },
+      "auth": {
+        "provider": "token",
+        "token_param": "token"
+      },
+      "layout": {
+        "type": "minimal",
+        "header": {
+          "show_user": false,
+          "show_workspace": false
+        }
+      },
+      "pages": [
+        {
+          "id": "home",
+          "path": "/",
+          "label": "Dashboard",
+          "icon": "home",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "assessment-dashboard"
+          }
+        },
+        {
+          "id": "assess",
+          "path": "/assess/:id",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "assessment-form"
+          },
+          "hidden": true
+        },
+        {
+          "id": "results",
+          "path": "/results",
+          "label": "Results",
+          "icon": "bar-chart",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "assessment-results"
+          }
+        }
+      ],
+      "health": {
+        "required_agents": [],
+        "required_tools": [],
+        "required_knowledge": [],
+        "warn_only": true
+      }
+    }
+  }
+}

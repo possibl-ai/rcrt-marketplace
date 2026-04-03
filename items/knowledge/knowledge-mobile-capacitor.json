@@ -1,0 +1,25 @@
+{
+  "name": "knowledge-mobile-capacitor",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Building Mobile RCRT Apps with Capacitor",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:mobile",
+    "topic:capacitor",
+    "topic:frontend",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect",
+    "for-agent:figma-analyst"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-mobile-capacitor",
+    "type": "reference",
+    "summary": "How to build mobile RCRT apps using Capacitor. Same React/Vite/Tailwind stack wrapped in a native shell for App Store and Google Play distribution.",
+    "body": "## Mobile RCRT Apps with Capacitor\n\n### What is Capacitor?\nCapacitor wraps a web app (React/Vite) in a native iOS/Android shell. Same code, same preview, but runs as a real app on phones. The RCRT extension already uses Capacitor for its Android app.\n\n### When to Use Capacitor\n- The Figma designs show mobile screens (narrow frames, bottom tabs)\n- The app needs native APIs (camera, GPS, push notifications, biometrics)\n- The app needs to be on the App Store / Google Play\n- Even without native APIs, Capacitor gives a better mobile experience than a browser\n\n### When NOT to Use Capacitor\n- Desktop-only internal tool\n- Simple web form or portal\n- No need for app store distribution\n\n### Template: rcrt-template-mobile\n\nUse this template when building mobile apps. It includes:\n- Mobile-first responsive layout (bottom tab nav, no sidebar)\n- Capacitor config pre-configured\n- Safe area handling (notch, home indicator)\n- Native-feeling UI patterns\n- Same rcrt-api.ts shim and auth as other templates\n\n### Key Capacitor Plugins\n\n| Plugin | Purpose | Install |\n|--------|---------|---------|\n| @capacitor/camera | Take photos, pick from gallery | npx cap add camera |\n| @capacitor/geolocation | GPS location | npx cap add geolocation |\n| @capacitor/push-notifications | Push notifications | npx cap add push-notifications |\n| @capacitor/haptics | Vibration feedback | npx cap add haptics |\n| @capacitor/browser | Open external URLs | npx cap add browser |\n| @capacitor/keyboard | Keyboard events | npx cap add keyboard |\n| @capacitor/status-bar | Status bar styling | npx cap add status-bar |\n| @capacitor/splash-screen | Launch screen | npx cap add splash-screen |\n\n### Preview Behavior\n\nThe WebContainer preview shows the web version. Native features (camera, GPS, push) won't work in preview -- they only work on a real device or emulator. The UI layout and data flow work fine in preview.\n\n### Mobile UI Patterns\n\n- **Bottom tabs** (not sidebar): 4-5 tabs max, icons + labels\n- **Full-width cards**: No side margins on mobile, edge-to-edge\n- **Pull to refresh**: Common pattern for list pages\n- **Swipe actions**: Swipe left to delete/archive on list items\n- **Floating action button**: For primary create action (bottom right)\n- **Sheet modals**: Slide up from bottom for quick actions\n- **Safe areas**: padding-top for notch, padding-bottom for home indicator\n\n### Deploy\n\n**Web version**: Same as other templates (Cloud Run via Cloud Build)\n**Native version**:\n1. npx cap sync (copies web build to native projects)\n2. npx cap open android (opens in Android Studio)\n3. npx cap open ios (opens in Xcode)\n4. Build and submit to stores from the IDE\n\n### Capacitor Config\n\n```typescript\n// capacitor.config.ts\nimport { CapacitorConfig } from '@capacitor/cli';\n\nconst config: CapacitorConfig = {\n  appId: 'com.example.myapp',\n  appName: 'My RCRT App',\n  webDir: 'dist',\n  server: {\n    androidScheme: 'https'\n  }\n};\n\nexport default config;\n```"
+  }
+}

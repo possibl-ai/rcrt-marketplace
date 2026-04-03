@@ -1,0 +1,33 @@
+{
+  "name": "widget-def-markdown-block",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "MarkdownBlock Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:MarkdownBlock",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "MarkdownBlock",
+    "description": "Renders static or dynamic markdown content. For help text, instructions, and informational blocks.",
+    "defaults": {},
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string",
+          "description": "Markdown text to render"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "content"
+      ]
+    }
+  }
+}

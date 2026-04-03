@@ -1,0 +1,103 @@
+{
+  "name": "page-grid",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Grid Page Layout Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Renders a page as a grid of SAPL renderable slots. Each widget in the rows array becomes a slot that resolves and renders a named renderable with its config. Optional sections group rows into section primitives.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "number",
+          "default": 12
+        },
+        "gap": {
+          "type": "string",
+          "default": "md"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "widgets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "widget": {
+                            "type": "string",
+                            "description": "SAPL renderable name"
+                          },
+                          "span": {
+                            "type": "number"
+                          },
+                          "config": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "widgets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "widget": {
+                      "type": "string",
+                      "description": "SAPL renderable name"
+                    },
+                    "span": {
+                      "type": "number"
+                    },
+                    "config": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var columns = input.columns || 12;\n  var gap = input.gap || '4';\n  function slotsFromRows(rows) {\n    var ch = [];\n    for (var r = 0; r < rows.length; r++) {\n      var widgets = rows[r].widgets || [];\n      for (var w = 0; w < widgets.length; w++) {\n        var widget = widgets[w];\n        ch.push({\n          type: 'slot',\n          name: widget.widget,\n          config: widget.config || {},\n          span: widget.span || columns\n        });\n      }\n    }\n    return ch;\n  }\n  if (input.sections && input.sections.length) {\n    var outer = [];\n    for (var s = 0; s < input.sections.length; s++) {\n      var sec = input.sections[s];\n      var gridCh = slotsFromRows(sec.rows || []);\n      var secNode = {\n        type: 'section',\n        children: [{ type: 'grid', columns: columns, gap: gap, children: gridCh }]\n      };\n      if (sec.title) secNode.title = sec.title;\n      if (sec.subtitle) secNode.subtitle = sec.subtitle;\n      if (sec.icon) secNode.icon = sec.icon;\n      outer.push(secNode);\n    }\n    return { type: 'col', gap: '6', children: outer };\n  }\n  var children = slotsFromRows(input.rows || []);\n  return { type: 'grid', columns: columns, gap: gap, children: children };\n}",
+      "after": null
+    }
+  }
+}

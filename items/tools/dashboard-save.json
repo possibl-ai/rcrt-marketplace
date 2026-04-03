@@ -1,0 +1,57 @@
+{
+  "name": "dashboard-save",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Dashboard Save",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "for-agent:dashboard-coder"
+  ],
+  "content": {
+    "description": "Save a completed dashboard as an interpret:dashboard breadcrumb. The HTML must be complete and self-contained. It will be rendered by the RCRT extension's DashboardCard widget \u2014 the extension injects the data breadcrumb as window.__RCRT_DATA__ before rendering, so the HTML should read from that global rather than making API calls. Returns the breadcrumb name for the user to open.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Dashboard title (used as breadcrumb display name)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Breadcrumb slug (e.g. 'rcrt-cost-dashboard'). Auto-derived from title if omitted."
+        },
+        "html": {
+          "type": "string",
+          "description": "Complete self-contained HTML dashboard. Must read data from window.__RCRT_DATA__ \u2014 do not hardcode numbers. Use evaluate() from the template's formula.js lib, or define formulas inline that operate on window.__RCRT_DATA__.params and datasets."
+        },
+        "data_source": {
+          "type": "string",
+          "description": "Name of the interpret:dashboard-data breadcrumb that provides data for this dashboard"
+        },
+        "description": {
+          "type": "string",
+          "description": "Brief description of what this dashboard shows"
+        }
+      },
+      "required": [
+        "title",
+        "html"
+      ]
+    },
+    "permissions": {
+      "net": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 256
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.title) return { success: false, error: 'title required' };\n  if (!input.html) return { success: false, error: 'html required' };\n\n  // Derive name from title if not provided\n  const name = input.name || input.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-dashboard';\n  const titleSlug = name.replace(/-dashboard$/, '');\n\n  const content = {\n    title: input.title,\n    description: input.description || '',\n    data_source: input.data_source || null,\n    html: input.html,\n    created: new Date().toISOString(),\n    last_rendered: new Date().toISOString()\n  };\n\n  // Upsert\n  const existing = await ctx.rcrt.queryBreadcrumbs(['interpret:dashboard', 'topic:' + titleSlug], 1);\n  if (existing.length > 0) {\n    const r = await ctx.rcrt.fetch('/v1/breadcrumbs/' + existing[0].id, {\n      method: 'PATCH',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ content })\n    });\n    const updated = await r.json();\n    return {\n      success: true,\n      action: 'updated',\n      dashboard_name: name,\n      breadcrumb_id: existing[0].id,\n      data_source: input.data_source,\n      message: 'Dashboard updated. Open \"' + input.title + '\" in your feed to view it.'\n    };\n  } else {\n    const bc = await ctx.rcrt.createBreadcrumb({\n      name,\n      title: input.title,\n      tags: ['interpret:dashboard', 'topic:' + titleSlug, 'approved'],\n      content\n    });\n    return {\n      success: true,\n      action: 'created',\n      dashboard_name: name,\n      breadcrumb_id: bc.id,\n      data_source: input.data_source,\n      message: 'Dashboard created. Open \"' + input.title + '\" in your feed to view it.',\n      widget: { type: 'ProjectCard', config: { name, status: 'dashboard-created', url: null } }\n    };\n  }\n}",
+      "after": null
+    }
+  }
+}

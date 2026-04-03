@@ -1,0 +1,37 @@
+{
+  "name": "proactive-check",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Schedule: Proactive Check",
+  "tags": [
+    "interpret:schedule",
+    "schedule:proactive-check",
+    "target-agent:pa-monitor",
+    "approved"
+  ],
+  "content": {
+    "description": "Periodic check to review goals, upcoming events, and take proactive action. Runs every 30 minutes during working hours.",
+    "trigger": {
+      "type": "interval",
+      "minutes": 30,
+      "timezone": "Pacific/Auckland"
+    },
+    "target_agent": "pa-monitor",
+    "payload": {
+      "type": "proactive-check",
+      "message": "Perform a proactive check: review active goals, check for upcoming calendar events in the next 30 minutes, look for any pending tasks or reminders. Take appropriate action.",
+      "check": [
+        "goals",
+        "calendar",
+        "tasks",
+        "reminders"
+      ]
+    },
+    "enabled": true,
+    "fire_count": 0,
+    "last_fired": null,
+    "created_at": "2026-03-01T00:00:00Z",
+    "created_by": "bootstrap"
+  }
+}

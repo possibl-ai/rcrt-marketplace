@@ -1,0 +1,29 @@
+{
+  "name": "apikey",
+  "parent_names": [
+    "fetch"
+  ],
+  "title": "API Key Auth Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Injects API key authentication. Reads key from ctx.services or ctx.config. Supports header and query parameter injection.",
+    "meta": {
+      "segment": "apikey",
+      "domain": "web",
+      "conflicts": [
+        "oauth",
+        "bearer"
+      ],
+      "description": "API key injection via header or query parameter."
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const serviceName = ctx.config.service_name;\n  let apiKey = ctx.config.api_key;\n  let location = ctx.config.auth_location || 'header';\n  let param = ctx.config.auth_param || 'X-API-Key';\n  if (!apiKey && ctx.services && serviceName && ctx.services[serviceName]) {\n    const svc = ctx.services[serviceName];\n    apiKey = svc.api_key;\n    location = svc.auth_location || location;\n    param = svc.auth_param || param;\n  }\n  if (apiKey) {\n    ctx.config.api_key = apiKey;\n    ctx.config.auth_param = param;\n    ctx.config.auth_location = location;\n    if (location === 'query' && ctx.url) {\n      const sep = ctx.url.includes('?') ? '&' : '?';\n      ctx.url = ctx.url + sep + encodeURIComponent(param) + '=' + encodeURIComponent(apiKey);\n      ctx.log.push({ segment: 'apikey', phase: 'before', location, param, injected: true, target: 'url' });\n    } else if (location !== 'query') {\n      ctx.options.headers[param] = apiKey;\n      ctx.log.push({ segment: 'apikey', phase: 'before', location, param, injected: true, target: 'header' });\n    } else {\n      ctx.log.push({ segment: 'apikey', phase: 'before', location, param, injected: true, target: 'deferred' });\n    }\n  } else {\n    ctx.log.push({ segment: 'apikey', phase: 'before', injected: false, reason: 'no api key found' });\n  }\n  return ctx;\n}",
+      "execute": null,
+      "after": null
+    }
+  }
+}

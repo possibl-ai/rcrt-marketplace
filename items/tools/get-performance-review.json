@@ -1,0 +1,42 @@
+{
+  "name": "get-performance-review",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Get Performance Review Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Get a single performance review by ID including member profile.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "review_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "review_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const params = new URLSearchParams();\n  params.set('id', `eq.${input.review_id}`);\n  params.set('select', '*,member:member_id!inner(id,name,role,avatar_url),reviewer:reviewer_id(id,name)');\n  const res = await fetch(`${base}/performance_reviews?${params}`, { headers: h });\n  if (!res.ok) return { success: false, error: `Supabase error: ${res.status} - ${await res.text( }}`);\n  const data = await res.json();\n  if (!data || data.length === 0) return { success: false, error: `Performance review not found: ${input.review_id}` };\n  return data[0];\n}",
+      "after": null
+    }
+  }
+}

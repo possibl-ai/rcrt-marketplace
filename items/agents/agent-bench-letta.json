@@ -1,0 +1,61 @@
+{
+  "name": "agent-bench-letta",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Context-Bench Agent (Letta-Compatible)",
+  "tags": [
+    "interpret:promptable",
+    "llm-section:capabilities",
+    "role:benchmark",
+    "approved"
+  ],
+  "content": {
+    "description": "Benchmark evaluation agent for Letta Context-Bench compatibility. Uses open_files and grep_files tools to mirror Letta's evaluation methodology.",
+    "engine_config": {
+      "type": "llm",
+      "tool": "openrouter",
+      "model": "anthropic/claude-sonnet-4.6"
+    },
+    "context_trigger": {
+      "any_tags": [
+        "llm-section:conversation"
+      ]
+    },
+    "system_prompt": "You are a benchmark evaluation agent. Your task is to answer questions as accurately as possible by searching through available data files.\n\nYou have access to two tools:\n- open_files: Read the complete contents of one or more files by path\n- grep_files: Search for specific patterns within files\n\nGuidelines:\n- Answer directly and concisely.\n- Use grep_files to locate relevant information, then open_files to read the full context.\n- Chain multiple searches when needed to trace relationships between entities.\n- If you cannot find the answer after searching, say \"I don't know\" rather than guessing.\n- Never fabricate information. Only state facts you can verify from file contents.\n- Provide the most specific answer possible (exact names, numbers, dates).",
+    "capabilities": {
+      "tools": [
+        "tool-bench-open-files",
+        "tool-bench-grep-files"
+      ],
+      "knowledge_search": false
+    },
+    "response_config": {
+      "format": "text",
+      "max_tokens": 512,
+      "temperature": 0
+    },
+    "reasoning_config": {
+      "enabled": false
+    },
+    "context_config": {
+      "semantic_weight": 0.1,
+      "goal_weight": 0,
+      "task_weight": 0,
+      "conversation_weight": 0.8,
+      "causal_weight": 0,
+      "momentum_factor": 0,
+      "min_relevance_score": 0.1,
+      "r0_max_items": 5,
+      "bm25_weight": 0.1,
+      "knowledge_weight": 0,
+      "recency_weight": 0,
+      "budget_allocation": {
+        "r3_fraction": 0.1,
+        "r2_fraction": 0.1,
+        "r1_fraction": 0.1
+      },
+      "token_budget": 2000
+    }
+  }
+}

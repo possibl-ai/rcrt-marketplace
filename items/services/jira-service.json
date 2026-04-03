@@ -1,0 +1,60 @@
+{
+  "name": "jira-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Jira OAuth Service",
+  "tags": [
+    "interpret:service-def",
+    "service:jira",
+    "auth-type:oauth",
+    "approved"
+  ],
+  "content": {
+    "service_id": "jira",
+    "description": "Atlassian Jira OAuth integration for issues, projects, and boards",
+    "auth_type": "oauth",
+    "oauth": {
+      "provider": "atlassian",
+      "auth_url": "https://auth.atlassian.com/authorize",
+      "token_url": "https://auth.atlassian.com/oauth/token",
+      "available_scopes": [
+        {
+          "id": "read-jira-work",
+          "name": "Jira Work (Read)",
+          "scope": "read:jira-work",
+          "description": "View Jira issues and projects"
+        },
+        {
+          "id": "write-jira-work",
+          "name": "Jira Work (Write)",
+          "scope": "write:jira-work",
+          "description": "Create and update Jira issues"
+        },
+        {
+          "id": "read-jira-user",
+          "name": "Jira Users (Read)",
+          "scope": "read:jira-user",
+          "description": "View Jira user information"
+        },
+        {
+          "id": "manage-jira-project",
+          "name": "Project Management",
+          "scope": "manage:jira-project",
+          "description": "Manage Jira projects"
+        },
+        {
+          "id": "manage-jira-webhook",
+          "name": "Webhooks",
+          "scope": "manage:jira-webhook",
+          "description": "Manage Jira webhooks"
+        }
+      ],
+      "client_id_secret_ref": "projects/modelhub-dev/secrets/jira-oauth-client-id/versions/latest",
+      "client_secret_secret_ref": "projects/modelhub-dev/secrets/jira-oauth-client-secret/versions/latest"
+    },
+    "supports_service_account": true,
+    "supports_per_user": true,
+    "documentation": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/"
+  }
+}

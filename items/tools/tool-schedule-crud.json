@@ -1,0 +1,73 @@
+{
+  "name": "tool-schedule-crud",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Schedule Management",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Create, update, get, delete, or list schedule breadcrumbs. Schedules trigger agents on cron expressions via the scheduler service.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "delete",
+            "list"
+          ],
+          "description": "Operation to perform"
+        },
+        "name": {
+          "type": "string",
+          "description": "Schedule name (e.g., 'schedule-daily-report'). Required for create/update/get/delete."
+        },
+        "cron": {
+          "type": "string",
+          "description": "Cron expression (e.g., '0 7 * * *' for daily at 7am). Required for create."
+        },
+        "agent_target": {
+          "type": "string",
+          "description": "Agent name to trigger (e.g., 'pa-monitor'). Required for create."
+        },
+        "trigger_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tags to set on the trigger breadcrumb (e.g., ['interpret:coordinator-briefing'])"
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the schedule is active. Defaults to true."
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable description of what this schedule does"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  async function findSchedule(name) {\n    var resp = await ctx.rcrt.fetch('/v1/breadcrumbs?name=' + encodeURIComponent(name));\n    if (!resp.ok) return null;\n    var list = await resp.json();\n    return list.length > 0 ? list[0] : null;\n  }\n\n  try {\n    switch (input.action) {\n      case 'list': {\n        var items = await ctx.rcrt.queryBreadcrumbs(['interpret:schedule'], 50);\n        return {\n          success: true,\n          schedules: items.map(function(s) {\n            return { name: s.name, title: s.title, cron: s.content.cron, agent: s.content.agent_target, enabled: s.content.enabled !== false };\n          })\n        };\n      }\n      case 'get': {\n        if (!input.name) return { success: false, error: 'name is required' };\n        var sched = await findSchedule(input.name);\n        if (!sched) return { success: false, error: 'Schedule not found: ' + input.name };\n        return { success: true, schedule: sched };\n      }\n      case 'create': {\n        if (!input.name) return { success: false, error: 'name is required' };\n        if (!input.cron) return { success: false, error: 'cron expression is required' };\n        if (!input.agent_target) return { success: false, error: 'agent_target is required' };\n        var existing = await findSchedule(input.name);\n        if (existing) return { success: false, error: 'Schedule already exists: ' + input.name + '. Use update.' };\n        var tags = ['interpret:schedule', 'approved'];\n        if (input.trigger_tags) {\n          for (var i = 0; i < input.trigger_tags.length; i++) tags.push(input.trigger_tags[i]);\n        }\n        var content = {\n          cron: input.cron,\n          agent_target: input.agent_target,\n          trigger_tags: input.trigger_tags || [],\n          enabled: input.enabled !== false,\n          description: input.description || ''\n        };\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs', {\n          method: 'POST',\n          body: JSON.stringify({ name: input.name, title: input.description || 'Schedule: ' + input.name, tags: tags, content: content, upsert: true })\n        });\n        if (!resp.ok) return { success: false, error: 'Create failed: ' + (await resp.text()) };\n        var result = await resp.json();\n        return { success: true, action: 'create', schedule_id: result.id || (result.breadcrumb && result.breadcrumb.id), name: input.name };\n      }\n      case 'update': {\n        if (!input.name) return { success: false, error: 'name is required' };\n        var sched = await findSchedule(input.name);\n        if (!sched) return { success: false, error: 'Schedule not found: ' + input.name };\n        var updated = JSON.parse(JSON.stringify(sched.content));\n        if (input.cron) updated.cron = input.cron;\n        if (input.agent_target) updated.agent_target = input.agent_target;\n        if (input.trigger_tags) updated.trigger_tags = input.trigger_tags;\n        if (input.enabled !== undefined) updated.enabled = input.enabled;\n        if (input.description) updated.description = input.description;\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + sched.id, {\n          method: 'PATCH',\n          body: JSON.stringify({ content: updated, version: sched.version })\n        });\n        if (!resp.ok) return { success: false, error: 'Update failed: ' + (await resp.text()) };\n        return { success: true, action: 'update', name: input.name };\n      }\n      case 'delete': {\n        if (!input.name) return { success: false, error: 'name is required' };\n        var sched = await findSchedule(input.name);\n        if (!sched) return { success: false, error: 'Schedule not found: ' + input.name };\n        var tags = (sched.tags || []).filter(function(t) { return t !== 'approved'; }).concat(['deprecated']);\n        var resp = await ctx.rcrt.fetch('/v1/breadcrumbs/' + sched.id, {\n          method: 'PATCH',\n          body: JSON.stringify({ tags: tags, content: Object.assign({}, sched.content, { enabled: false }), version: sched.version })\n        });\n        if (!resp.ok) return { success: false, error: 'Delete failed: ' + (await resp.text()) };\n        return { success: true, action: 'delete', name: input.name };\n      }\n      default: return { success: false, error: 'Unknown action: ' + input.action };\n    }\n  } catch (e) { return { success: false, error: e.message }; }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "widget-def-conditional-slot",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "ConditionalSlot Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:ConditionalSlot",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "ConditionalSlot",
+    "description": "Shows or hides child content based on user role or a data condition. Use for admin-only sections or feature gating.",
+    "defaults": {},
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "min_role": {
+          "type": "string",
+          "description": "Minimum role required: viewer, member, org_admin, platform_admin"
+        },
+        "condition": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "eq",
+                "neq",
+                "gt",
+                "lt",
+                "exists"
+              ]
+            },
+            "value": {}
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-template-support",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "rcrt-template-support \u2014 Agent Guide",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:templates",
+    "topic:support",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-template-support",
+    "type": "reference",
+    "summary": "rcrt-template-support is a helpdesk/ticketing template with ticket list, knowledge base, agent-assisted chat, and status tracking. Use for: customer support, helpdesks, ticketing systems, IT service portals. Ticket and knowledge base components are pre-built.",
+    "body": "## What This Template Does\n\nA support portal with ticket submission, ticket tracking, knowledge base search, and AI-assisted chat powered by an RCRT support agent. Tickets are RCRT breadcrumbs. Use for: customer support centres, IT helpdesks, internal service requests, ticketing systems.\n\n## Rules\n- Ticket management is pre-built \u2014 use TicketList and TicketDetail components\n- Knowledge base search is pre-built \u2014 use KnowledgeSearch component\n- The support agent is pre-defined \u2014 connect to it via agentId in ChatInterface\n\n## Pre-Built \u2014 Do Not Reimplement\n\n| What | Import | Usage |\n|---|---|---|\n| TicketList | src/components/support/TicketList.tsx | `<TicketList status=\"open\" onSelect={setTicket} />` |\n| TicketDetail | src/components/support/TicketDetail.tsx | `<TicketDetail ticketId={id} />` |\n| TicketForm | src/components/support/TicketForm.tsx | `<TicketForm onSubmit={createTicket} />` |\n| KnowledgeSearch | src/components/support/KnowledgeSearch.tsx | `<KnowledgeSearch tags={['type:kb-article']} />` |\n| ChatInterface | src/components/chat/ChatInterface.tsx | `<ChatInterface agentId=\"support-agent\" />` |\n| SupportLayout | src/components/layout/SupportLayout.tsx | Wraps all support pages |\n\n## File Structure\n\n```\nsrc/\n  App.tsx\n  pages/\n    TicketsPage.tsx     \u2190 TOUCH: ticket list view\n    TicketPage.tsx      \u2190 TOUCH: single ticket + chat\n    KnowledgePage.tsx   \u2190 TOUCH: knowledge base browser\n    NewTicketPage.tsx   \u2190 TOUCH: ticket creation form\n  components/\n    support/            \u2190 LEAVE: TicketList, TicketDetail, etc.\n    chat/               \u2190 LEAVE: ChatInterface, hooks\n    layout/\n      SupportLayout.tsx \u2190 LEAVE: nav, sidebar\n  lib/\n    auth.tsx            \u2190 LEAVE: DO NOT MODIFY\n```\n\n## Ticket Data Pattern\n\nTickets are RCRT breadcrumbs with tag `type:support-ticket`:\n```typescript\n// Creating a ticket\nconst ticket = await client.createBreadcrumb({\n  name: 'ticket-' + Date.now(),\n  tags: ['type:support-ticket', 'status:open'],\n  content: { subject, description, priority, submittedBy }\n});\n\n// Querying tickets\nconst openTickets = await client.queryBreadcrumbs(['type:support-ticket', 'status:open'], 50);\n```\n\n## Knowledge Base\n\nKB articles are breadcrumbs with tag `type:kb-article`. KnowledgeSearch queries them with semantic search.\n\n## Support Agent\n\nCreate an RCRT agent breadcrumb named `support-agent` with access to:\n- `sample-data` (to query ticket history)\n- `knowledge` CRUD (to create KB articles from resolved tickets)\n- The ticket CRUD tool you define for the project"
+  }
+}

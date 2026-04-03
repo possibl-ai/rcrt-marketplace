@@ -1,0 +1,96 @@
+{
+  "name": "google-tasks",
+  "title": "Google Tasks Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:google-workspace",
+    "approved",
+    "validated",
+    "topic:tasks",
+    "topic:productivity"
+  ],
+  "content": {
+    "description": "Manage Google Tasks \u2014 create, complete, update, and organize tasks and task lists. Syncs with the user's native Google Tasks for seamless task management across devices.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "description": "Which account to use when multiple are connected (e.g., 'work', 'personal'). Omit to use the primary account."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "tasklists-list",
+            "tasks-list",
+            "tasks-get",
+            "tasks-create",
+            "tasks-update",
+            "tasks-complete",
+            "tasks-delete",
+            "tasks-move"
+          ],
+          "description": "The action to perform"
+        },
+        "tasklist_id": {
+          "type": "string",
+          "description": "Task list ID (default: '@default' for primary list)"
+        },
+        "task_id": {
+          "type": "string",
+          "description": "Task ID (for get, update, complete, delete, move)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Task title (for create, update)"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Task notes/description (for create, update)"
+        },
+        "due": {
+          "type": "string",
+          "description": "Due date in ISO 8601 format (for create, update)"
+        },
+        "parent_id": {
+          "type": "string",
+          "description": "Parent task ID for subtasks (for create, move)"
+        },
+        "previous_id": {
+          "type": "string",
+          "description": "Previous sibling task ID for ordering (for move)"
+        },
+        "show_completed": {
+          "type": "boolean",
+          "description": "Include completed tasks in list (default: false)"
+        },
+        "max_results": {
+          "type": "integer",
+          "description": "Max tasks to return (default: 20)",
+          "default": 20
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 32
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const accountKey = input.account ? 'google-workspace:' + input.account : 'google-workspace';\n  const workspace = ctx.services[accountKey];\n  if (!workspace || !workspace.api_key) {\n    const available = Object.keys(ctx.services).filter(k => k.startsWith('google-workspace'));\n    if (input.account) {\n      return { error: `Google Workspace account '${input.account}' not found. Available: ${available.join(', ') || 'none \u2014 connect in Settings'}` };\n    }\n    return { error: `Google Workspace not connected. Please connect Google Workspace in Settings.${available.length > 0 ? ' Available accounts: ' + available.join(', ') : ''}` };\n  }\n\n  const accessToken = workspace.api_key;\n  const headers = { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' };\n  const baseUrl = 'https://tasks.googleapis.com/tasks/v1';\n  const listId = input.tasklist_id || '@default';\n\n  try {\n    switch (input.action) {\n      case 'tasklists-list': {\n        const resp = await fetch(`${baseUrl}/users/@me/lists`, { headers });\n        if (!resp.ok) throw new Error(`Tasks API error: ${resp.status}`);\n        const data = await resp.json();\n        return {\n          tasklists: (data.items || []).map(l => ({\n            id: l.id,\n            title: l.title,\n            updated: l.updated\n          }))\n        };\n      }\n\n      case 'tasks-list': {\n        const maxResults = input.max_results || 20;\n        let url = `${baseUrl}/lists/${listId}/tasks?maxResults=${maxResults}`;\n        if (!input.show_completed) url += '&showCompleted=false';\n\n        const resp = await fetch(url, { headers });\n        if (!resp.ok) throw new Error(`Tasks API error: ${resp.status}`);\n        const data = await resp.json();\n\n        return {\n          tasks: (data.items || []).filter(t => t.title).map(t => ({\n            id: t.id,\n            title: t.title,\n            notes: t.notes || null,\n            due: t.due || null,\n            status: t.status,\n            completed: t.completed || null,\n            parent: t.parent || null,\n            position: t.position,\n            updated: t.updated\n          }))\n        };\n      }\n\n      case 'tasks-get': {\n        if (!input.task_id) return { error: 'tasks-get requires task_id' };\n        const resp = await fetch(`${baseUrl}/lists/${listId}/tasks/${input.task_id}`, { headers });\n        if (!resp.ok) throw new Error(`Tasks API error: ${resp.status}`);\n        const t = await resp.json();\n\n        return {\n          id: t.id,\n          title: t.title,\n          notes: t.notes || null,\n          due: t.due || null,\n          status: t.status,\n          completed: t.completed || null,\n          parent: t.parent || null,\n          links: t.links || [],\n          updated: t.updated\n        };\n      }\n\n      case 'tasks-create': {\n        if (!input.title) return { error: 'tasks-create requires title' };\n        const task = { title: input.title };\n        if (input.notes) task.notes = input.notes;\n        if (input.due) task.due = new Date(input.due).toISOString();\n\n        let url = `${baseUrl}/lists/${listId}/tasks`;\n        if (input.parent_id) url += `?parent=${input.parent_id}`;\n\n        const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(task) });\n        if (!resp.ok) throw new Error(`Tasks create error: ${resp.status}`);\n        const created = await resp.json();\n\n        return { success: true, task_id: created.id, title: created.title, due: created.due || null };\n      }\n\n      case 'tasks-update': {\n        if (!input.task_id) return { error: 'tasks-update requires task_id' };\n        const updates = {};\n        if (input.title) updates.title = input.title;\n        if (input.notes !== undefined) updates.notes = input.notes;\n        if (input.due) updates.due = new Date(input.due).toISOString();\n\n        const resp = await fetch(`${baseUrl}/lists/${listId}/tasks/${input.task_id}`, {\n          method: 'PATCH', headers, body: JSON.stringify(updates)\n        });\n        if (!resp.ok) throw new Error(`Tasks update error: ${resp.status}`);\n        const updated = await resp.json();\n\n        return { success: true, task_id: updated.id, title: updated.title };\n      }\n\n      case 'tasks-complete': {\n        if (!input.task_id) return { error: 'tasks-complete requires task_id' };\n        const resp = await fetch(`${baseUrl}/lists/${listId}/tasks/${input.task_id}`, {\n          method: 'PATCH', headers,\n          body: JSON.stringify({ status: 'completed', completed: new Date().toISOString() })\n        });\n        if (!resp.ok) throw new Error(`Tasks complete error: ${resp.status}`);\n        const completed = await resp.json();\n\n        return { success: true, task_id: completed.id, title: completed.title, status: 'completed' };\n      }\n\n      case 'tasks-delete': {\n        if (!input.task_id) return { error: 'tasks-delete requires task_id' };\n        const resp = await fetch(`${baseUrl}/lists/${listId}/tasks/${input.task_id}`, {\n          method: 'DELETE', headers\n        });\n        if (!resp.ok && resp.status !== 204) throw new Error(`Tasks delete error: ${resp.status}`);\n\n        return { success: true, deleted: input.task_id };\n      }\n\n      case 'tasks-move': {\n        if (!input.task_id) return { error: 'tasks-move requires task_id' };\n        let url = `${baseUrl}/lists/${listId}/tasks/${input.task_id}/move?`;\n        if (input.parent_id) url += `parent=${input.parent_id}&`;\n        if (input.previous_id) url += `previous=${input.previous_id}&`;\n\n        const resp = await fetch(url, { method: 'POST', headers });\n        if (!resp.ok) throw new Error(`Tasks move error: ${resp.status}`);\n        const moved = await resp.json();\n\n        return { success: true, task_id: moved.id, title: moved.title, parent: moved.parent || null };\n      }\n\n      default:\n        return { error: `Unknown action: ${input.action}. Valid: tasklists-list, tasks-list, tasks-get, tasks-create, tasks-update, tasks-complete, tasks-delete, tasks-move` };\n    }\n  } catch (err) {\n    return { error: err.message };\n  }\n}",
+      "after": null
+    }
+  },
+  "parent_names": [
+    "platform"
+  ]
+}

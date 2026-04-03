@@ -1,0 +1,66 @@
+{
+  "name": "fireflies-fetch",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Fireflies Meeting Data Fetcher",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "uses-service:fireflies",
+    "approved",
+    "for-agent:dashboard-architect"
+  ],
+  "content": {
+    "description": "Fetch meeting transcripts, summaries, and action items from Fireflies.ai. Useful for building meeting intelligence dashboards, team activity summaries, and action-item trackers. Actions: list-transcripts, get-transcript, get-summary, get-action-items, search-transcripts.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list-transcripts",
+            "get-transcript",
+            "get-summary",
+            "get-action-items",
+            "search-transcripts"
+          ],
+          "description": "Action to perform",
+          "default": "list-transcripts"
+        },
+        "transcript_id": {
+          "type": "string",
+          "description": "Transcript ID (required for get-transcript, get-summary, get-action-items)"
+        },
+        "limit": {
+          "type": "number",
+          "description": "Max transcripts to return for list-transcripts",
+          "default": 20
+        },
+        "query": {
+          "type": "string",
+          "description": "Search query for search-transcripts"
+        },
+        "date_from": {
+          "type": "string",
+          "description": "ISO date to filter from (e.g. '2026-03-01')"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 20000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services?.['fireflies'];\n  if (!svc) return { success: false, error: 'Fireflies service not connected. Add your Fireflies API key in Settings > Connected Apps.' };\n  const token = svc.api_key || svc.token;\n  if (!token) return { success: false, error: 'No Fireflies API key found.' };\n\n  const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };\n  const gql = async (query, variables = {}) => {\n    const r = await fetch('https://api.fireflies.ai/graphql', {\n      method: 'POST', headers,\n      body: JSON.stringify({ query, variables })\n    });\n    if (!r.ok) throw new Error('Fireflies API error ' + r.status);\n    const d = await r.json();\n    if (d.errors) throw new Error(d.errors[0].message);\n    return d.data;\n  };\n\n  try {\n    switch (input.action) {\n\n      case 'list-transcripts': {\n        const limit = input.limit || 20;\n        const data = await gql(`query ListTranscripts($limit: Int) {\n          transcripts(limit: $limit) {\n            id title date duration\n            organizer_email\n            summary { overview }\n          }\n        }`, { limit });\n        const meetings = (data.transcripts || []).filter(t => {\n          if (!input.date_from) return true;\n          return t.date >= input.date_from;\n        });\n        return { success: true, transcripts: meetings.map(t => ({\n          id: t.id, title: t.title, date: t.date,\n          duration_mins: Math.round((t.duration || 0) / 60),\n          organizer: t.organizer_email,\n          summary: t.summary?.overview\n        })), count: meetings.length };\n      }\n\n      case 'get-transcript': {\n        if (!input.transcript_id) return { success: false, error: 'transcript_id required' };\n        const data = await gql(`query GetTranscript($id: String!) {\n          transcript(id: $id) {\n            id title date duration organizer_email\n            sentences { text speaker_name start_time }\n          }\n        }`, { id: input.transcript_id });\n        const t = data.transcript;\n        return { success: true, transcript: {\n          id: t.id, title: t.title, date: t.date,\n          duration_mins: Math.round((t.duration || 0) / 60),\n          segments: (t.sentences || []).map(s => ({ speaker: s.speaker_name, text: s.text, time: s.start_time }))\n        }};\n      }\n\n      case 'get-summary': {\n        if (!input.transcript_id) return { success: false, error: 'transcript_id required' };\n        const data = await gql(`query GetSummary($id: String!) {\n          transcript(id: $id) {\n            id title date\n            summary { overview bullet_gist short_hand_bullet keywords }\n          }\n        }`, { id: input.transcript_id });\n        const t = data.transcript;\n        return { success: true, id: t.id, title: t.title, date: t.date, summary: t.summary };\n      }\n\n      case 'get-action-items': {\n        if (!input.transcript_id) return { success: false, error: 'transcript_id required' };\n        const data = await gql(`query GetActions($id: String!) {\n          transcript(id: $id) {\n            id title date\n            action_items { text assignee due_date }\n          }\n        }`, { id: input.transcript_id });\n        const t = data.transcript;\n        return { success: true, id: t.id, title: t.title, date: t.date,\n          action_items: t.action_items || [] };\n      }\n\n      case 'search-transcripts': {\n        if (!input.query) return { success: false, error: 'query required for search-transcripts' };\n        const data = await gql(`query SearchTranscripts($query: String!, $limit: Int) {\n          transcripts(title: $query, limit: $limit) {\n            id title date duration\n            summary { overview }\n          }\n        }`, { query: input.query, limit: input.limit || 10 });\n        return { success: true, transcripts: data.transcripts || [], query: input.query };\n      }\n\n      default:\n        return { success: false, error: 'Unknown action: ' + input.action };\n    }\n  } catch (err) {\n    return { success: false, error: err.message };\n  }\n}",
+      "after": null
+    }
+  }
+}

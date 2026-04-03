@@ -1,0 +1,56 @@
+{
+  "name": "openweathermap",
+  "parent_names": [
+    "apikey"
+  ],
+  "title": "OpenWeatherMap API",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Fetch current weather data from OpenWeatherMap for any city worldwide",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "location": {
+          "type": "string",
+          "description": "City name (e.g. 'Auckland', 'London,UK') or coordinates"
+        },
+        "units": {
+          "type": "string",
+          "description": "Temperature units: metric (Celsius), imperial (Fahrenheit), or standard (Kelvin)",
+          "default": "metric"
+        }
+      },
+      "required": [
+        "location"
+      ]
+    },
+    "meta": {
+      "segment": "openweathermap",
+      "domain": "weather",
+      "conflicts": [],
+      "description": "OpenWeatherMap weather API",
+      "service_config": {
+        "base_url": "https://api.openweathermap.org/data/2.5",
+        "auth_type": "api_key",
+        "auth_param": "appid",
+        "auth_location": "query"
+      }
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const location = ctx.input?.location || 'Auckland';\n  const units = ctx.input?.units || 'metric';\n  ctx.url = 'https://api.openweathermap.org/data/2.5/weather?q=' + encodeURIComponent(location) + '&units=' + units;\n  if (ctx.config.api_key && ctx.config.auth_location === 'query') {\n    const param = ctx.config.auth_param || 'appid';\n    const sep = ctx.url.includes('?') ? '&' : '?';\n    ctx.url = ctx.url + sep + encodeURIComponent(param) + '=' + encodeURIComponent(ctx.config.api_key);\n  }\n  ctx.log.push({ segment: 'openweathermap', phase: 'before', location, units });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (!data || !data.main) return data;\n  return {\n    location: data.name,\n    country: data.sys?.country,\n    temp: data.main.temp,\n    feels_like: data.main.feels_like,\n    humidity: data.main.humidity,\n    condition: data.weather?.[0]?.main,\n    description: data.weather?.[0]?.description,\n    wind_speed: data.wind?.speed,\n    clouds: data.clouds?.all,\n    source: 'openweathermap'\n  };\n}"
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    }
+  }
+}

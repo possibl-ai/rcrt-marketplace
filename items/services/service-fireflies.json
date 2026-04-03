@@ -1,0 +1,29 @@
+{
+  "name": "service-fireflies",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Fireflies Meeting Intelligence Service",
+  "tags": [
+    "interpret:service-def",
+    "service:fireflies",
+    "auth-type:api_key",
+    "approved"
+  ],
+  "content": {
+    "service_id": "fireflies",
+    "description": "Fireflies.ai meeting transcription and intelligence platform. Provides access to meeting transcripts, AI summaries, action items, and speaker analytics via GraphQL API.",
+    "auth_type": "api_key",
+    "auth_location": "header",
+    "auth_header": "Authorization",
+    "auth_format": "Bearer {api_key}",
+    "base_url": "https://api.fireflies.ai/graphql",
+    "api_style": "graphql",
+    "common_queries": {
+      "list_transcripts": "query { transcripts(limit: 20) { id title date duration summary } }",
+      "get_transcript": "query { transcript(id: \"TRANSCRIPT_ID\") { id title date summary sentences { text speaker_name start_time } } }",
+      "get_action_items": "query { transcript(id: \"TRANSCRIPT_ID\") { action_items { text assignee due_date } } }"
+    },
+    "documentation": "https://docs.fireflies.ai/graphql-api/intro"
+  }
+}

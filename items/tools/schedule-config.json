@@ -1,0 +1,170 @@
+{
+  "name": "schedule-config",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Schedule Config Tool",
+  "tags": [
+    "interpret:executable",
+    "approved",
+    "validated",
+    "interpret:segment"
+  ],
+  "content": {
+    "description": "Read or update the user's scheduling preferences. Use this when the user wants to change when they receive briefings, how often you check in, or enable/disable specific features.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "get",
+            "update"
+          ],
+          "description": "Whether to get current settings or update them"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "User's timezone in IANA format"
+        },
+        "daily_briefing": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "time": {
+              "type": "string",
+              "description": "HH:MM format (24-hour)"
+            },
+            "days": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri",
+                  "sat",
+                  "sun"
+                ]
+              }
+            }
+          }
+        },
+        "email_digest": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "frequency": {
+              "type": "string",
+              "enum": [
+                "once_daily",
+                "twice_daily",
+                "thrice_daily"
+              ]
+            },
+            "times": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "proactive_checks": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "frequency_minutes": {
+              "type": "number"
+            },
+            "quiet_hours": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string"
+                },
+                "end": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "calendar_reminders": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "advance_minutes": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "goal_reminders": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "check_frequency": {
+              "type": "string",
+              "enum": [
+                "hourly",
+                "twice_daily",
+                "daily"
+              ]
+            }
+          }
+        },
+        "notification_preferences": {
+          "type": "object",
+          "properties": {
+            "urgency_threshold": {
+              "type": "string",
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "max_per_hour": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 32
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const userTag = ctx.user_id ? `user:${ctx.user_id}` : null;\n  if (!userTag) throw new Error('User context required for schedule configuration');\n\n  if (input.action === 'get') {\n    const response = await ctx.rcrt.fetch(`/v1/breadcrumbs?tags=interpret:schedule-config,${userTag}&limit=1`);\n    if (!response.ok) throw new Error('Failed to fetch schedule configuration');\n    const configs = await response.json();\n    if (configs.length === 0) {\n      return { exists: false, message: 'No schedule preferences configured yet. Would you like me to set up defaults?', defaults: { timezone: 'UTC', daily_briefing: { enabled: true, time: '07:00', days: ['mon','tue','wed','thu','fri'] }, email_digest: { enabled: true, frequency: 'twice_daily', times: ['08:00', '17:00'] }, proactive_checks: { enabled: true, frequency_minutes: 30 }, calendar_reminders: { enabled: true, advance_minutes: [30, 15, 5] }, goal_reminders: { enabled: true, check_frequency: 'hourly' } } };\n    }\n    const config = configs[0];\n    return { exists: true, config_id: config.id, timezone: config.content.timezone, features: config.content.features, notification_preferences: config.content.notification_preferences, last_updated: config.created_at };\n  }\n\n  if (input.action === 'update') {\n    const getResponse = await ctx.rcrt.fetch(`/v1/breadcrumbs?tags=interpret:schedule-config,${userTag}&limit=1`);\n    let existingConfig = null;\n    let existingId = null;\n    if (getResponse.ok) { const configs = await getResponse.json(); if (configs.length > 0) { existingConfig = configs[0].content; existingId = configs[0].id; } }\n    const baseConfig = existingConfig || { timezone: 'UTC', features: { daily_briefing: { enabled: true, time: '07:00', days: ['mon','tue','wed','thu','fri'], include: ['calendar','email','goals','weather'] }, email_digest: { enabled: true, frequency: 'twice_daily', times: ['08:00','17:00'], min_importance: 'medium' }, proactive_checks: { enabled: true, frequency_minutes: 30, quiet_hours: { start: '22:00', end: '07:00' } }, calendar_reminders: { enabled: true, advance_minutes: [30,15,5], only_with_attendees: false }, goal_reminders: { enabled: true, check_frequency: 'hourly' } }, notification_preferences: { urgency_threshold: 'medium', bundle_low_priority: true, max_per_hour: 10 } };\n    if (input.timezone) baseConfig.timezone = input.timezone;\n    if (input.daily_briefing) Object.assign(baseConfig.features.daily_briefing, input.daily_briefing);\n    if (input.email_digest) Object.assign(baseConfig.features.email_digest, input.email_digest);\n    if (input.proactive_checks) Object.assign(baseConfig.features.proactive_checks, input.proactive_checks);\n    if (input.calendar_reminders) Object.assign(baseConfig.features.calendar_reminders, input.calendar_reminders);\n    if (input.goal_reminders) Object.assign(baseConfig.features.goal_reminders, input.goal_reminders);\n    if (input.notification_preferences) Object.assign(baseConfig.notification_preferences, input.notification_preferences);\n    const breadcrumb = { title: 'Schedule Preferences', content: baseConfig, tags: ['interpret:schedule-config', userTag], created_by: { type: 'agent', id: ctx.agent_id || 'chat' } };\n    if (existingId) await ctx.rcrt.fetch(`/v1/breadcrumbs/${existingId}`, { method: 'DELETE' });\n    const createResponse = await ctx.rcrt.fetch('/v1/breadcrumbs', { method: 'POST', body: JSON.stringify(breadcrumb) });\n    if (!createResponse.ok) { const error = await createResponse.text(); throw new Error(`Failed to save: ${error}`); }\n    const result = await createResponse.json();\n    const changes = [];\n    if (input.timezone) changes.push(`Timezone set to ${input.timezone}`);\n    if (input.daily_briefing?.time) changes.push(`Daily briefing time set to ${input.daily_briefing.time}`);\n    if (input.daily_briefing?.enabled === false) changes.push('Daily briefing disabled');\n    if (input.proactive_checks?.frequency_minutes) changes.push(`Proactive checks set to every ${input.proactive_checks.frequency_minutes} minutes`);\n    return { success: true, config_id: result.breadcrumb?.id || result.id, changes: changes.length > 0 ? changes : ['Schedule preferences updated'], current_config: baseConfig };\n  }\n\n  throw new Error(`Unknown action: ${input.action}`);\n}",
+      "after": null
+    },
+    "meta": {
+      "segment": "schedule-config",
+      "conflicts": [],
+      "description": "Read or update the user's scheduling preferences."
+    }
+  }
+}

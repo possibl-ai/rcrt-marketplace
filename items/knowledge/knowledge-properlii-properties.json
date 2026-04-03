@@ -1,0 +1,165 @@
+{
+  "name": "knowledge-properlii-properties",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Demo Property Shortlist Data",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "topic:properties",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "knowledge_id": "properlii-properties",
+    "summary": "Current property shortlist for Nino Gozzo \u2014 5 properties across Sydney at various stages of the buyer journey with full cost breakdowns, notes, and progress tracking.",
+    "content": {
+      "properties": [
+        {
+          "id": "lane-cove-willandra",
+          "nickname": "The one we loved!!",
+          "address": "13 Willandra Street, Lane Cove North NSW 2066",
+          "coordinates": {
+            "lat": -33.8088,
+            "lng": 151.1644
+          },
+          "type": "Apartment",
+          "bedrooms": 2,
+          "bathrooms": 1,
+          "parking": 1,
+          "size": "95m\u00b2",
+          "stage": "Due Diligence",
+          "price_guide": 1400000,
+          "true_acquisition_cost": {
+            "stamp_duty": 38000,
+            "legal_fees": 3500,
+            "building_inspection": 600,
+            "strata_report": 350,
+            "lmi": 15000,
+            "moving": 2550,
+            "total_additional": 60000
+          },
+          "agent": "Sarah Chen, Ray White Lane Cove",
+          "listed_days_ago": 20,
+          "notes": "Good price point, great suburb. Street location not the best but renovated nicely. Partner loves the kitchen.",
+          "next_steps": "Review sales contract, awaiting conveyancer response"
+        },
+        {
+          "id": "surry-hills-crown",
+          "nickname": "Surry Hills gem",
+          "address": "42 Crown Street, Surry Hills NSW 2010",
+          "coordinates": {
+            "lat": -33.8862,
+            "lng": 151.2105
+          },
+          "type": "Terrace",
+          "bedrooms": 3,
+          "bathrooms": 2,
+          "parking": 0,
+          "size": "135m\u00b2",
+          "stage": "Inspecting",
+          "price_guide": 1850000,
+          "true_acquisition_cost": {
+            "stamp_duty": 78500,
+            "legal_fees": 3500,
+            "building_inspection": 800,
+            "strata_report": 0,
+            "lmi": 0,
+            "moving": 3200,
+            "total_additional": 85000,
+            "renovation_budget": 45000
+          },
+          "agent": "James Morton, McGrath Surry Hills",
+          "listed_days_ago": 8,
+          "notes": "Beautiful character terrace. Kitchen needs updating. Surprisingly large backyard for Surry Hills.",
+          "next_steps": "Attend second open, request contract"
+        },
+        {
+          "id": "marrickville-illawarra",
+          "address": "8/15 Illawarra Road, Marrickville NSW 2204",
+          "coordinates": {
+            "lat": -33.9103,
+            "lng": 151.1553
+          },
+          "type": "Apartment",
+          "bedrooms": 2,
+          "bathrooms": 1,
+          "parking": 1,
+          "size": "78m\u00b2",
+          "stage": "Shortlisted",
+          "price_guide": 920000,
+          "true_acquisition_cost": {
+            "stamp_duty": 36000,
+            "legal_fees": 3500,
+            "building_inspection": 550,
+            "strata_report": 350,
+            "lmi": 0,
+            "moving": 2000,
+            "total_additional": 35000
+          },
+          "agent": "Lisa Park, Belle Property Marrickville",
+          "listed_days_ago": 3,
+          "notes": "Just added to shortlist. Good entry-level price. Need to research Marrickville suburb."
+        },
+        {
+          "id": "mosman-raglan",
+          "nickname": "Dream house (stretch budget?)",
+          "address": "5 Raglan Street, Mosman NSW 2088",
+          "coordinates": {
+            "lat": -33.8292,
+            "lng": 151.2441
+          },
+          "type": "House",
+          "bedrooms": 4,
+          "bathrooms": 2,
+          "parking": 2,
+          "size": "220m\u00b2, 450m\u00b2 land",
+          "stage": "Negotiation",
+          "price_guide": 3200000,
+          "true_acquisition_cost": {
+            "stamp_duty": 150000,
+            "legal_fees": 4000,
+            "building_inspection": 1200,
+            "strata_report": 0,
+            "lmi": 0,
+            "moving": 5000,
+            "total_additional": 165000,
+            "renovation_budget": 80000
+          },
+          "agent": "Michael Torres, LJ Hooker Mosman",
+          "listed_days_ago": 35,
+          "notes": "Way over budget but harbour view from top floor is incredible. Partner's mum may help with deposit gap. Submitted initial offer at $3.05M, countered at $3.15M.",
+          "next_steps": "Decide on revised offer, confirm finance ceiling"
+        },
+        {
+          "id": "bondi-junction-bronte",
+          "address": "17/22 Bronte Road, Bondi Junction NSW 2022",
+          "coordinates": {
+            "lat": -33.8932,
+            "lng": 151.2494
+          },
+          "type": "Apartment",
+          "bedrooms": 1,
+          "bathrooms": 1,
+          "parking": 1,
+          "size": "55m\u00b2",
+          "stage": "Inspecting",
+          "price_guide": 780000,
+          "true_acquisition_cost": {
+            "stamp_duty": 25000,
+            "legal_fees": 3000,
+            "building_inspection": 500,
+            "strata_report": 350,
+            "lmi": 0,
+            "moving": 1500,
+            "total_additional": 28000
+          },
+          "agent": "David Walsh, PPD Real Estate",
+          "listed_days_ago": 12,
+          "notes": "Good investment option. Small but well laid out. Walking distance to Westfield and station."
+        }
+      ]
+    }
+  }
+}

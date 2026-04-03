@@ -1,0 +1,72 @@
+{
+  "name": "app-validate",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "App Validate Tool",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Validate an RCRT application configuration before deployment. Checks JSON structure, required tags, hook syntax, and v3 compliance (name-based identity, no eliminated patterns).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "resources": {
+          "type": "array",
+          "description": "Array of resources to validate. Each should have: name, type, tags, content.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Breadcrumb name (identity)"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "service",
+                  "knowledge",
+                  "tool",
+                  "agent"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "content": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          }
+        }
+      },
+      "required": [
+        "resources"
+      ]
+    },
+    "permissions": {
+      "net": false
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (typeof input.resources === 'string') { try { input.resources = JSON.parse(input.resources); } catch (e) { return { valid: false, errors: ['resources must be a JSON array'], summary: { total_resources: 0, error_count: 1, message: 'Validation failed' } }; } }\n  if (!Array.isArray(input.resources)) return { valid: false, errors: ['resources must be an array'], summary: { total_resources: 0, error_count: 1, message: 'Validation failed' } };\n\n  var report = { valid: true, resources: [], errors: [], warnings: [] };\n  var definedServices = new Set();\n\n  for (var idx = 0; idx < input.resources.length; idx++) {\n    var resource = input.resources[idx];\n    var r = { title: resource.title || resource.name, type: resource.type, valid: true, errors: [], warnings: [] };\n    if (!resource.type) { r.errors.push('Missing type'); r.valid = false; }\n    var tags = resource.tags || [];\n    var content = resource.content || {};\n\n    if (!resource.name) { r.warnings.push('Missing name field. v3 identity requires a name on every breadcrumb.'); }\n\n    switch (resource.type) {\n      case 'service':\n        if (tags.indexOf('interpret:service-def') === -1) { r.errors.push('Missing tag: interpret:service-def'); r.valid = false; }\n        var svcTag = tags.find(function(t) { return t.startsWith('service:'); }); if (svcTag) definedServices.add(svcTag.replace('service:', ''));\n        break;\n      case 'tool':\n        if (tags.indexOf('interpret:executable') === -1) { r.errors.push('Missing tag: interpret:executable'); r.valid = false; }\n        if (tags.indexOf('llm-section:capabilities') === -1) { r.warnings.push('Missing tag: llm-section:capabilities. Tool will not be visible to agents.'); }\n        if (!content.description) { r.errors.push('Missing content.description'); r.valid = false; }\n        if (!content.hooks) { r.errors.push('Missing content.hooks (SAPL tools require hooks, not code)'); r.valid = false; }\n        if (content.name) { r.warnings.push('content.name is a v2 pattern. Identity should be the breadcrumb name field, not content.name.'); }\n        var badTags = tags.filter(function(t) { return t.startsWith('tool:'); });\n        if (badTags.length > 0) { r.warnings.push('tool:* tags are eliminated in v3. Identity is the breadcrumb name field.'); }\n        break;\n      case 'agent':\n        if (tags.indexOf('interpret:promptable') === -1) { r.errors.push('Missing tag: interpret:promptable'); r.valid = false; }\n        if (tags.indexOf('llm-section:capabilities') === -1) { r.warnings.push('Missing tag: llm-section:capabilities. Agent will not be discoverable.'); }\n        if (!content.system_prompt) { r.errors.push('Missing content.system_prompt'); r.valid = false; }\n        if (content.agent_id) { r.warnings.push('content.agent_id is eliminated in v3. Identity is the breadcrumb name field.'); }\n        var badTags = tags.filter(function(t) { return t.startsWith('agent:'); });\n        if (badTags.length > 0) { r.warnings.push('agent:* tags are eliminated in v3. Identity is the breadcrumb name field.'); }\n        break;\n      case 'knowledge':\n        if (tags.indexOf('interpret:knowledge') === -1) { r.errors.push('Missing tag: interpret:knowledge'); r.valid = false; }\n        break;\n    }\n    if (!r.valid) report.valid = false;\n    report.errors = report.errors.concat(r.errors.map(function(e) { return (resource.title || resource.name || resource.type) + ': ' + e; }));\n    report.warnings = report.warnings.concat(r.warnings.map(function(w) { return (resource.title || resource.name || resource.type) + ': ' + w; }));\n    report.resources.push(r);\n  }\n\n  report.summary = { total_resources: input.resources.length, valid_resources: report.resources.filter(function(r) { return r.valid; }).length, error_count: report.errors.length, warning_count: report.warnings.length, message: report.valid ? 'Validation passed: ' + input.resources.length + ' resources ready' : 'Validation failed: ' + report.errors.length + ' errors' };\n  return report;\n}",
+      "after": null
+    }
+  }
+}

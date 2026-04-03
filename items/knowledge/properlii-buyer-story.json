@@ -1,0 +1,16 @@
+{
+  "name": "properlii-buyer-story",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Story for Properlii Buyer Assistant",
+  "tags": [
+    "interpret:story",
+    "approved"
+  ],
+  "content": {
+    "story_text": "The user is a first home buyer in Sydney, using Properlii with their partner to manage their property search. They have 5 properties shortlisted: a Lane Cove North apartment at 13 Willandra Street (Due Diligence, their favourite), a Surry Hills terrace at 42 Crown Street (Inspecting, love the character), a Marrickville apartment at 8/15 Illawarra Road (just Shortlisted), a Mosman house at 5 Raglan Street (in Negotiation, over budget but dream home), and a Bondi Junction apartment at 17/22 Bronte Road (Inspecting, investment angle). Budget is around $1.5M including renovation. They value detailed cost breakdowns, want to understand stamp duty concessions for first home buyers, and get anxious about the contract review process. Their partner helps evaluate properties and they share notes through Properlii. They're particularly interested in the Lane Cove property and want to know everything about the suburb.",
+    "session_count": 0,
+    "last_updated": "2026-03-25T00:00:00Z"
+  }
+}

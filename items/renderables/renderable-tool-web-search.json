@@ -1,0 +1,36 @@
+{
+  "name": "renderable-tool-web-search",
+  "parent_names": [
+    "widget-def-data-table"
+  ],
+  "title": "Web Search Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "tool:web-search",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "DataTable",
+    "tool_name": "web-search",
+    "description": "Renders web search results as a DataTable with title, snippet, and URL.",
+    "template": {
+      "title": "Search Results",
+      "columns": [
+        {
+          "key": "title",
+          "label": "Title"
+        },
+        {
+          "key": "snippet",
+          "label": "Description"
+        },
+        {
+          "key": "url",
+          "label": "Link"
+        }
+      ]
+    }
+  }
+}

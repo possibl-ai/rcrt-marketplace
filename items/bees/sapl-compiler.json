@@ -1,0 +1,38 @@
+{
+  "name": "sapl-compiler",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "SAPL Compiler Bee",
+  "tags": [
+    "interpret:bee-config",
+    "bee:sapl-compiler",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "bee_id": "sapl-compiler",
+    "description": "Background Busy Bee that watches for frequently-used SAPL compositions and pre-compiles them into pre-composed tool breadcrumbs. Optimizes the segment tree based on actual usage patterns.",
+    "enabled": true,
+    "model": {
+      "provider": "openrouter",
+      "name": "qwen/qwen3-3b"
+    },
+    "rate_limit": {
+      "requests_per_minute": 10,
+      "per_tenant": true
+    },
+    "trigger": {
+      "event_type": "breadcrumb.created",
+      "filter_tags": [
+        "interpret:observation"
+      ]
+    },
+    "compiler_config": {
+      "min_occurrences": 3,
+      "analysis_window_hours": 24,
+      "max_compositions_per_run": 5,
+      "prompt": "You are analyzing tool execution patterns to identify frequently-used SAPL segment compositions that should be pre-compiled into named tools.\n\nGiven the recent tool observations below, identify any recurring patterns where the same sequence of segments is composed repeatedly. For each pattern found, suggest a pre-composed tool with:\n- name: a semantic name for the composed tool\n- segments: the ordered list of segment names\n- description: what the composed pipeline does\n- input_schema: the combined input schema\n\nOnly suggest compositions that appear at least {{min_occurrences}} times in the analysis window.\n\nRecent observations:\n{{observations}}\n\nAvailable segments:\n{{segments}}\n\nSuggest pre-compiled tools (JSON array):"
+    }
+  }
+}

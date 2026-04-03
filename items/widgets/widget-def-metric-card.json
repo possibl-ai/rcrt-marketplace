@@ -1,0 +1,66 @@
+{
+  "name": "widget-def-metric-card",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "MetricCard Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:MetricCard",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "MetricCard",
+    "description": "Single KPI display with icon, value, label, trend indicator, and optional data source binding.",
+    "defaults": {
+      "format": "number",
+      "size": "md",
+      "trend_enabled": true
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "KPI label"
+        },
+        "value": {
+          "description": "Display value (string or number)"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Lucide icon name"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "number",
+            "percentage",
+            "currency",
+            "duration"
+          ]
+        },
+        "trend": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down",
+            "neutral"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        }
+      },
+      "required": [
+        "label"
+      ]
+    }
+  }
+}

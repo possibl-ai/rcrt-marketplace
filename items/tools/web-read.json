@@ -1,0 +1,14 @@
+{
+  "name": "web-read",
+  "parent_names": [
+    "jina-reader"
+  ],
+  "title": "Web Read",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {}
+}

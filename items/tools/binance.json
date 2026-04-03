@@ -1,0 +1,26 @@
+{
+  "name": "binance",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Binance Exchange Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Resolves Binance API URLs and normalizes response shape for market data queries.",
+    "meta": {
+      "segment": "binance",
+      "domain": "exchange",
+      "conflicts": [],
+      "description": "Binance API URL resolution and response normalization."
+    },
+    "hooks": {
+      "before": "function before(ctx) {\n  const symbol = ctx.input?.symbol || ctx.config.symbol || 'BTCUSDT';\n  ctx.url = `https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(symbol)}`;\n  ctx.log.push({ segment: 'binance', phase: 'before', symbol, url: ctx.url });\n  return ctx;\n}",
+      "execute": null,
+      "after": "function after(ctx, data) {\n  if (data && data.symbol && data.price) {\n    return {\n      symbol: data.symbol,\n      price: parseFloat(data.price),\n      source: 'binance',\n      timestamp: new Date().toISOString()\n    };\n  }\n  return data;\n}"
+    }
+  }
+}

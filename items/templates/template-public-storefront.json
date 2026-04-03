@@ -1,0 +1,67 @@
+{
+  "name": "template-public-storefront",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Public Storefront Template",
+  "tags": [
+    "interpret:frontend-template",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "public-storefront",
+    "description": "Public-facing storefront or job board with no authentication. Top navigation, anonymous read-only access to workspace breadcrumbs. Visitors can browse and sign up.",
+    "frontend_config": {
+      "name": "Storefront",
+      "shell": {
+        "mode": "standalone"
+      },
+      "theme": {
+        "primary": "#059669",
+        "primary_foreground": "#ffffff",
+        "surface": "#ffffff",
+        "background": "#f8fafc",
+        "border": "#e2e8f0",
+        "accent": "#10b981"
+      },
+      "auth": {
+        "provider": "public"
+      },
+      "layout": {
+        "type": "topnav",
+        "header": {
+          "show_user": false,
+          "show_workspace": false
+        }
+      },
+      "pages": [
+        {
+          "id": "home",
+          "path": "/",
+          "label": "Browse",
+          "icon": "search",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "storefront-home"
+          }
+        },
+        {
+          "id": "detail",
+          "path": "/item/:id",
+          "component": "SAPLPage",
+          "config": {
+            "renderable": "storefront-detail"
+          },
+          "hidden": true
+        }
+      ],
+      "health": {
+        "required_agents": [],
+        "required_tools": [],
+        "required_knowledge": [],
+        "warn_only": true
+      }
+    }
+  }
+}

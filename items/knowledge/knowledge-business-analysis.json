@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-business-analysis",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Business Logic Analysis: Question Framework & Common Gaps",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:procedural",
+    "llm-section:capabilities",
+    "topic:business-logic",
+    "topic:requirements",
+    "approved",
+    "for-agent:business-analyst",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-business-analysis",
+    "type": "procedural",
+    "summary": "Framework for business logic review of app designs. Common gaps in app specs, question templates for clarifying requirements, and a checklist for sense-checking before development.",
+    "body": "## Business Logic Review Framework\n\n### Per-Screen Checklist\n\nFor each screen in the design, verify:\n\n**Data**\n- What data does this screen display? What are the fields?\n- Where does the data come from? (User input? API? Breadcrumb query?)\n- How is the data sorted/filtered? Can the user change the sort?\n- What happens if there's no data? (Empty state)\n- What's the maximum amount of data? (Pagination needed?)\n\n**Forms**\n- Which fields are required vs optional?\n- What validation rules? (Email format, min/max length, numeric ranges)\n- What happens on submit? (Create breadcrumb, call agent, navigate)\n- Can the user edit after submitting? (Update flow)\n- Is there auto-save or explicit save?\n\n**State Transitions**\n- What status values exist? (draft, active, pending, completed, cancelled)\n- Who can change status? (User, agent, system)\n- Are transitions one-way or reversible?\n- What triggers notifications? (Status change, new assignment)\n\n**Permissions**\n- Is this screen behind auth?\n- Are there different user roles? (Admin, member, viewer)\n- Can users see each other's data? (Multi-user considerations)\n\n### Cross-App Checklist\n\n**Navigation**\n- Is the navigation hierarchy clear? (Tab bar, sidebar, stack)\n- Can the user go back from every screen?\n- What's the home/default screen?\n- Deep links needed? (Share a URL to a specific item)\n\n**Onboarding**\n- What does a first-time user see? (Welcome screen? Tutorial? Empty state?)\n- What data needs to be collected upfront? (Profile, preferences)\n- Can the user skip onboarding?\n\n**Notifications**\n- Which events trigger notifications?\n- What channels? (Push, email, in-app, SMS)\n- Can the user configure notification preferences?\n\n**Integrations**\n- External services needed? List each with: purpose, auth type, criticality\n- Can the app work without the integration? (Graceful degradation)\n\n### Common Gaps in App Designs\n\n1. **No error handling**: Designs show the happy path only\n2. **No loading states**: Users see blank screens during API calls\n3. **No empty states**: First-time users see broken-looking empty lists\n4. **No offline behavior**: What happens with no internet?\n5. **No delete/archive flow**: How to remove things?\n6. **No search**: Lists grow but no way to find items\n7. **No settings**: No way to change preferences or account info\n8. **No help/support**: No way to get help when stuck\n9. **No data export**: Users can't get their data out\n10. **No multi-device**: What if they log in on another device?\n\n### Question Templates\n\nUse these with the ask tool:\n\n**For ambiguous screens:**\n'The {screen} shows {element} but doesn't specify {missing detail}. Should it be: (A) {option A}, (B) {option B}, or (C) something else?'\n\n**For missing flows:**\n'I see a {action} button on {screen}, but there's no design for what happens after. Should we: (A) create a simple confirmation, (B) navigate to a new screen, or (C) skip this for now?'\n\n**For integration decisions:**\n'The {screen} displays {data type}. Where should this data come from? (A) Manual user entry, (B) External API ({service name}), (C) Agent-generated from other data'\n\n**For priority decisions:**\n'{Feature} is marked as {status} in the design. For the first version, should we: (A) Build it fully, (B) Build a basic version, (C) Skip it and add later?'"
+  }
+}

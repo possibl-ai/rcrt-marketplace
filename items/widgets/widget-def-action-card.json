@@ -1,0 +1,67 @@
+{
+  "name": "widget-def-action-card",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "ActionCard Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:ActionCard",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "ActionCard",
+    "description": "Call-to-action card with title, description, icon, and a navigation or action target.",
+    "defaults": {
+      "variant": "default"
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "action": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "navigate",
+                "open-chat",
+                "custom"
+              ]
+            },
+            "path": {
+              "type": "string"
+            },
+            "agent": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "default",
+            "highlight",
+            "outlined"
+          ]
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  }
+}

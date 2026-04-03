@@ -1,0 +1,108 @@
+{
+  "name": "plan",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Project Plan",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Manage the project plan \u2014 a living document of what to build, the current task, and what's done. ALWAYS check the plan at the start of a session. ALWAYS update it after completing a task.\n\nActions:\n- get: Read the current plan\n- create: Create a new plan for a project\n- update-task: Mark a task as in_progress, completed, or blocked\n- add-task: Add a new task to the plan\n- summary: Get a quick status summary",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "get",
+            "create",
+            "update-task",
+            "add-task",
+            "summary"
+          ],
+          "description": "Action to perform"
+        },
+        "project": {
+          "type": "string",
+          "description": "Project name (links to project config)"
+        },
+        "overview": {
+          "type": "string",
+          "description": "Plan overview / description (for create)"
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "in_progress",
+                  "completed",
+                  "blocked"
+                ]
+              },
+              "phase": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Task list (for create)"
+        },
+        "task_id": {
+          "type": "string",
+          "description": "Task ID to update (for update-task)"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "completed",
+            "blocked"
+          ],
+          "description": "New status (for update-task)"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note when updating a task (what was done, why blocked)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Task description (for add-task)"
+        },
+        "phase": {
+          "type": "string",
+          "description": "Task phase (for add-task)"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const PLAN_TAG = 'interpret:project-plan';\n  const project = input.project || 'default';\n  const planName = `plan:${project}`;\n\n  async function getPlan() {\n    const plans = await ctx.rcrt.queryBreadcrumbs([PLAN_TAG, `project:${project}`], 1);\n    return plans[0] || null;\n  }\n\n  switch (input.action) {\n\n    case 'get': {\n      const plan = await getPlan();\n      if (!plan) return { success: false, error: `No plan found for project '${project}'. Create one with action: create.` };\n      return {\n        success: true,\n        project,\n        overview: plan.content.overview,\n        tasks: plan.content.tasks || [],\n        created_at: plan.created_at,\n        last_updated: plan.content.last_updated,\n        widget: { type: 'PlanReviewCard', config: { project, overview: plan.content.overview, tasks: plan.content.tasks || [] } }\n      };\n    }\n\n    case 'create': {\n      if (!input.overview) return { success: false, error: 'create requires an overview' };\n      const tasks = (input.tasks || []).map((t, i) => ({\n        id: t.id || `task-${i + 1}`,\n        description: t.description,\n        status: t.status || 'pending',\n        phase: t.phase || '',\n        notes: [],\n        created_at: new Date().toISOString()\n      }));\n\n      const resp = await ctx.rcrt.fetch('/v1/breadcrumbs', {\n        method: 'POST',\n        body: JSON.stringify({\n          name: planName,\n          title: `Plan: ${project}`,\n          tags: [PLAN_TAG, `project:${project}`, 'approved'],\n          content: {\n            project,\n            overview: input.overview,\n            tasks,\n            last_updated: new Date().toISOString()\n          },\n          upsert: true\n        })\n      });\n      if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Failed to create plan: ${e}` }; }\n      return {\n        success: true,\n        action: 'plan-created',\n        project,\n        task_count: tasks.length,\n        widget: { type: 'PlanReviewCard', config: { project, overview: input.overview, tasks } }\n      };\n    }\n\n    case 'update-task': {\n      if (!input.task_id || !input.status) return { success: false, error: 'update-task requires task_id and status' };\n      const plan = await getPlan();\n      if (!plan) return { success: false, error: `No plan found for project '${project}'` };\n\n      const tasks = plan.content.tasks || [];\n      const task = tasks.find(t => t.id === input.task_id);\n      if (!task) return { success: false, error: `Task not found: ${input.task_id}` };\n\n      task.status = input.status;\n      task.updated_at = new Date().toISOString();\n      if (input.note) {\n        task.notes = task.notes || [];\n        task.notes.push({ text: input.note, at: new Date().toISOString() });\n      }\n\n      const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs/${plan.id}`, {\n        method: 'PATCH',\n        body: JSON.stringify({\n          content: { ...plan.content, tasks, last_updated: new Date().toISOString() },\n          version: plan.version\n        })\n      });\n      if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Failed to update: ${e}` }; }\n      return {\n        success: true,\n        task_id: input.task_id,\n        status: input.status,\n        note: input.note || null,\n        widget: { type: 'ProgressCard', config: { task: task.description, status: input.status, total: tasks.length, completed: tasks.filter(t => t.status === 'completed').length } }\n      };\n    }\n\n    case 'add-task': {\n      if (!input.description) return { success: false, error: 'add-task requires a description' };\n      const plan = await getPlan();\n      if (!plan) return { success: false, error: `No plan found for project '${project}'` };\n\n      const tasks = plan.content.tasks || [];\n      const newTask = {\n        id: `task-${tasks.length + 1}`,\n        description: input.description,\n        status: 'pending',\n        phase: input.phase || '',\n        notes: [],\n        created_at: new Date().toISOString()\n      };\n      tasks.push(newTask);\n\n      const resp = await ctx.rcrt.fetch(`/v1/breadcrumbs/${plan.id}`, {\n        method: 'PATCH',\n        body: JSON.stringify({\n          content: { ...plan.content, tasks, last_updated: new Date().toISOString() },\n          version: plan.version\n        })\n      });\n      if (!resp.ok) { const e = await resp.text(); return { success: false, error: `Failed to update: ${e}` }; }\n      return { success: true, task: newTask, total_tasks: tasks.length };\n    }\n\n    case 'summary': {\n      const plan = await getPlan();\n      if (!plan) return { success: false, error: `No plan found for project '${project}'` };\n\n      const tasks = plan.content.tasks || [];\n      const completed = tasks.filter(t => t.status === 'completed').length;\n      const inProgress = tasks.filter(t => t.status === 'in_progress');\n      const pending = tasks.filter(t => t.status === 'pending').length;\n      const blocked = tasks.filter(t => t.status === 'blocked').length;\n\n      return {\n        success: true,\n        project,\n        overview: plan.content.overview,\n        progress: `${completed}/${tasks.length} completed`,\n        current: inProgress.map(t => t.description),\n        remaining: pending,\n        blocked: blocked,\n        last_updated: plan.content.last_updated,\n        widget: { type: 'ProgressCard', config: { project, total: tasks.length, completed, in_progress: inProgress.length, pending, blocked } }\n      };\n    }\n\n    default:\n      return { success: false, error: `Unknown action: ${input.action}. Valid: get, create, update-task, add-task, summary` };\n  }\n}",
+      "after": null
+    }
+  }
+}

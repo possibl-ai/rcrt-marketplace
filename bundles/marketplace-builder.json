@@ -1,0 +1,24 @@
+{
+  "name": "marketplace-builder",
+  "version": "1.0.0",
+  "title": "Marketplace Builder",
+  "description": "Package your RCRT agents, tools, knowledge, and services into installable marketplace bundles. Validate, export, and diff bundle configurations.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "marketplace-builder"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "agents/bundle-creator",
+    "knowledge/knowledge-bundle-authoring",
+    "tools/tool-bundle-diff",
+    "tools/tool-bundle-export",
+    "tools/tool-bundle-validate"
+  ]
+}

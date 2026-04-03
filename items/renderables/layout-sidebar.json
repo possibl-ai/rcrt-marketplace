@@ -1,0 +1,21 @@
+{
+  "name": "layout-sidebar",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Sidebar Layout Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "App shell with sidebar navigation, header, and content area. The content slot resolves the active page renderable.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var items = input.nav_items || [];\n  var nav = [];\n  for (var i = 0; i < items.length; i++) {\n    var item = items[i];\n    var ln = { type: 'link', value: item.label, href: item.path, variant: 'subtle' };\n    if (item.icon) ln.icon = item.icon;\n    nav.push({\n      type: 'row',\n      gap: '2',\n      align: 'center',\n      className: 'w-full rounded-lg px-3 py-2 hover:bg-muted/50 transition-colors',\n      children: [ln]\n    });\n  }\n  return {\n    type: 'row',\n    gap: '0',\n    children: [\n      {\n        type: 'col',\n        gap: '1',\n        style: { bg: 'muted', border: 'subtle', padding: 'md' },\n        className: 'w-60 shrink-0 h-screen border-r border-border',\n        children: nav\n      },\n      {\n        type: 'col',\n        gap: '0',\n        style: { bg: 'default' },\n        className: 'flex-1 min-w-0 h-screen overflow-y-auto',\n        children: [\n          { type: 'slot', name: input.active_page || 'home', config: input.page_config || {} }\n        ]\n      }\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

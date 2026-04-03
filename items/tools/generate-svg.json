@@ -1,0 +1,76 @@
+{
+  "name": "generate-svg",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "SVG Generator",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "uses-service:openrouter",
+    "approved"
+  ],
+  "content": {
+    "description": "Generate SVG icons, logos, and illustrations from text descriptions. Uses an LLM to produce clean, optimized SVG code. Can optionally write the SVG to the project repo.\n\nBest for: app icons, UI icons, logos, simple illustrations, favicons, badges, decorative elements. For photos or complex realistic images, use generate-image instead.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "What to generate (e.g. 'a minimalist house icon', 'a blue gradient shield logo', 'a loading spinner animation')"
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "outline",
+            "solid",
+            "duotone",
+            "gradient",
+            "detailed",
+            "minimal"
+          ],
+          "description": "Visual style (default: outline). outline = lucide-like line icons, solid = filled shapes, duotone = two-tone, gradient = color gradients, detailed = complex illustrations, minimal = ultra-simple."
+        },
+        "size": {
+          "type": "number",
+          "description": "ViewBox size in pixels (default: 24 for icons, 64 for logos, 256 for illustrations)"
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Colors to use (e.g. ['#3b82f6', '#1d4ed8']). Use 'currentColor' for theme-compatible icons."
+        },
+        "save_to": {
+          "type": "string",
+          "description": "File path in the project repo to save the SVG (e.g. 'public/icons/logo.svg'). Omit to just return the SVG code."
+        },
+        "owner": {
+          "type": "string",
+          "description": "GitHub repo owner (for save_to). Omit to use active project."
+        },
+        "repo": {
+          "type": "string",
+          "description": "GitHub repo name (for save_to). Omit to use active project."
+        }
+      },
+      "required": [
+        "description"
+      ]
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const style = input.style || 'outline';\n  const colors = input.colors || (style === 'outline' ? ['currentColor'] : ['#3b82f6']);\n  const defaultSize = style === 'detailed' ? 256 : (input.description?.toLowerCase().includes('logo') ? 64 : 24);\n  const size = input.size || defaultSize;\n\n  const styleGuide = {\n    outline: 'Single-weight stroked paths (stroke-width 2), no fills. Like lucide icons. Clean, geometric.',\n    solid: 'Filled shapes, no strokes. Bold, clear silhouettes.',\n    duotone: 'Two layers: a lighter background shape and a darker foreground detail.',\n    gradient: 'Use linearGradient or radialGradient with the provided colors.',\n    detailed: 'Rich illustration with multiple shapes, layers, subtle details.',\n    minimal: 'Absolute minimum shapes. Ultra-simple, abstract.'\n  };\n\n  const prompt = `Generate a single SVG icon/graphic. Output ONLY the raw SVG code, nothing else.\n\nDescription: ${input.description}\nStyle: ${style} \u2014 ${styleGuide[style] || styleGuide.outline}\nViewBox: 0 0 ${size} ${size}\nColors: ${colors.join(', ')}\n\nRules:\n- Output ONLY the <svg> element with its contents. No markdown, no explanation.\n- Use viewBox=\"0 0 ${size} ${size}\"\n- For outline style: use stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\n- Keep paths clean and optimized\n- No embedded raster images\n- No JavaScript\n- No external references\n- Use the specified colors`;\n\n  const orService = ctx.services?.['openrouter'];\n  if (!orService) return { success: false, error: 'OpenRouter service not configured' };\n  const apiKey = orService.api_key;\n  if (!apiKey) return { success: false, error: 'OpenRouter API key not available' };\n\n  const llmResp = await fetch('https://openrouter.ai/api/v1/chat/completions', {\n    method: 'POST',\n    headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },\n    body: JSON.stringify({\n      model: 'anthropic/claude-haiku-4.5',\n      messages: [{ role: 'user', content: prompt }],\n      max_tokens: 2000,\n      temperature: 0.3\n    })\n  });\n\n  if (!llmResp.ok) { const e = await llmResp.text(); return { success: false, error: `LLM error ${llmResp.status}: ${e}` }; }\n  const llmData = await llmResp.json();\n  let svgCode = llmData.choices?.[0]?.message?.content || '';\n\n  // Extract SVG from potential markdown wrapping\n  const svgMatch = svgCode.match(/<svg[\\s\\S]*<\\/svg>/);\n  if (svgMatch) svgCode = svgMatch[0];\n  if (!svgCode.includes('<svg')) return { success: false, error: 'LLM did not produce valid SVG', raw: svgCode.substring(0, 500) };\n\n  // Save to repo if requested\n  if (input.save_to) {\n    let owner = input.owner;\n    let repo = input.repo;\n    if (!owner || !repo) {\n      try {\n        const projects = await ctx.rcrt.queryBreadcrumbs(['interpret:project-config'], 1);\n        if (projects.length > 0) { owner = owner || projects[0].content?.repo_owner; repo = repo || projects[0].content?.repo_name; }\n      } catch {}\n    }\n    if (owner && repo) {\n      const ghService = ctx.services?.['github'];\n      const ghToken = ghService?.access_token || ghService?.token;\n      if (ghToken) {\n        const encoded = btoa(unescape(encodeURIComponent(svgCode)));\n        const ghHeaders = { 'Authorization': `Bearer ${ghToken}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json', 'User-Agent': 'RCRT-Code-Studio' };\n\n        let sha;\n        try {\n          const existing = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${input.save_to}?ref=main`, { headers: ghHeaders });\n          if (existing.ok) sha = (await existing.json()).sha;\n        } catch {}\n\n        const body = { message: `Add SVG: ${input.description.substring(0, 50)}`, content: encoded, branch: 'main' };\n        if (sha) body.sha = sha;\n\n        const writeResp = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${input.save_to}`, {\n          method: 'PUT', headers: ghHeaders, body: JSON.stringify(body)\n        });\n        if (writeResp.ok) {\n          const result = await writeResp.json();\n          return {\n            success: true, saved: true, path: input.save_to,\n            commit: result.commit?.sha?.substring(0, 7),\n            svg_preview: svgCode.substring(0, 300),\n            size_bytes: svgCode.length,\n            widget: { type: 'FileChangeCard', config: { path: input.save_to, action: sha ? 'modified' : 'created', commit: result.commit?.sha?.substring(0, 7), message: `SVG: ${input.description.substring(0, 50)}` } }\n          };\n        }\n      }\n    }\n  }\n\n  return {\n    success: true, saved: false,\n    svg: svgCode,\n    size_bytes: svgCode.length,\n    description: input.description,\n    style\n  };\n}",
+      "after": null
+    }
+  }
+}

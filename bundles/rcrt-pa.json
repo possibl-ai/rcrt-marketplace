@@ -1,0 +1,32 @@
+{
+  "name": "rcrt-pa",
+  "version": "1.0.0",
+  "title": "Rcrt Pa",
+  "description": "Chat agent with proactive PA monitor, scheduling, weather, and device control",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "rcrt-pa"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "tools/activity",
+    "agents/chat",
+    "knowledge/chat-story",
+    "tools/device-control",
+    "services/openweathermap-service",
+    "agents/pa-monitor",
+    "knowledge/pa-monitor-story",
+    "schedules/proactive-check",
+    "tools/schedule",
+    "tools/schedule-config",
+    "knowledge/scheduling-system",
+    "knowledge/user-scheduling",
+    "tools/weather-fetch"
+  ]
+}

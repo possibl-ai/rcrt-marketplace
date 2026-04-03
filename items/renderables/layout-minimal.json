@@ -1,0 +1,21 @@
+{
+  "name": "layout-minimal",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Minimal Layout Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Minimal layout with just a header (logo + title) and content area. For single-purpose apps like assessment portals.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var headerChildren = [];\n  if (input.logo_url) headerChildren.push({ type: 'image', src: input.logo_url, className: 'h-8 w-8 rounded' });\n  if (input.title) {\n    var hd = { type: 'heading', value: input.title, level: 2 };\n    if (input.icon) hd.icon = input.icon;\n    headerChildren.push(hd);\n  }\n  return {\n    type: 'col',\n    gap: '0',\n    children: [\n      {\n        type: 'row',\n        gap: '3',\n        align: 'center',\n        style: { bg: 'default' },\n        className: 'h-14 border-b border-border px-6',\n        children: headerChildren\n      },\n      { type: 'slot', name: input.active_page || 'home', config: input.page_config || {} }\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

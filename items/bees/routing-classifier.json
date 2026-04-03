@@ -1,0 +1,64 @@
+{
+  "name": "Routing Classifier",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Busy Bee: Routing Classifier",
+  "tags": [
+    "interpret:bee-config",
+    "bee:routing-classifier",
+    "category:busy-bee",
+    "bootstrap"
+  ],
+  "content": {
+    "bee_id": "routing-classifier",
+    "description": "Validates that the correct agent handled a request. Creates routing correction if wrong agent responded.",
+    "enabled": true,
+    "category": "classifier",
+    "trigger": {
+      "event_types": [
+        "breadcrumb.created"
+      ],
+      "filter_tags": [
+        "llm-section:conversation"
+      ],
+      "exclude_tags": [
+        "processed-by:routing-classifier"
+      ]
+    },
+    "execution": {
+      "mode": "async",
+      "timeout_ms": 500,
+      "retry_count": 1
+    },
+    "model": {
+      "provider": "hosted",
+      "name": "promise-classifier",
+      "temperature": 0,
+      "max_tokens": 50
+    },
+    "output": {
+      "add_processed_tag": true,
+      "tags_to_add": [],
+      "create_breadcrumb": true,
+      "output_schema": "interpret:routing-correction"
+    },
+    "rate_limit": {
+      "max_per_minute": 200,
+      "per_tenant": true
+    },
+    "config": {
+      "system_prompt_template": "Check if the responding agent was appropriate.\n\nInput: USER_REQUEST + RESPONDING_AGENT\nOutput: OK or REROUTE_TO:agent_id\n\nIf RESPONDING_AGENT matches the request \u2192 OK\nIf clearly wrong agent (e.g., calendar question to research agent) \u2192 REROUTE_TO:correct_agent\n\nAvailable agents:\n%s\n\nBe conservative - only reroute if CLEARLY wrong. When uncertain, output OK.",
+      "correction_prompt": "The previous response was handled by the wrong agent. You are the correct agent for this request.\n\nPlease respond to the user's original request appropriately. Ignore any previous responses from other agents.",
+      "available_agents": [
+        "chat: General conversation and queries",
+        "pa-monitor: Proactive tasks, scheduled briefings, background monitoring",
+        "calendar: Calendar events, scheduling, meetings",
+        "email: Email reading, drafting, sending",
+        "research: Web search, information gathering",
+        "contacts: Contact lookup, people information",
+        "drive: File search, document access"
+      ]
+    }
+  }
+}

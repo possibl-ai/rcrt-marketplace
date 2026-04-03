@@ -1,0 +1,153 @@
+{
+  "name": "knowledge",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Knowledge Management",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Unified knowledge management - create, update, get, or delete knowledge breadcrumbs. Supports three types: 'procedural' (step-by-step how-tos), 'pattern' (learned insights), and 'reference' (factual information). Updates to org-scoped knowledge require approval.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "get",
+            "delete",
+            "search"
+          ],
+          "description": "The operation to perform"
+        },
+        "knowledge_id": {
+          "type": "string",
+          "description": "Unique identifier for this knowledge (e.g., 'email-drafting-guide'). Required for create/update/get/delete."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "procedural",
+            "pattern",
+            "reference"
+          ],
+          "description": "Knowledge type. Required for create."
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "workspace",
+            "org"
+          ],
+          "default": "workspace",
+          "description": "Visibility scope."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable title. Required for create."
+        },
+        "description": {
+          "type": "string",
+          "description": "What this knowledge provides. Required for create."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Topic/category for this knowledge."
+        },
+        "content": {
+          "type": "object",
+          "description": "Knowledge content. Structure varies by type."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For procedural: step-by-step instructions."
+        },
+        "tips": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For procedural: helpful tips and best practices."
+        },
+        "when_to_use": {
+          "type": "string",
+          "description": "For procedural: conditions when this knowledge applies."
+        },
+        "requires_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For procedural: tools required for this procedure."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "For pattern: the insight or pattern learned."
+        },
+        "context": {
+          "type": "string",
+          "description": "For pattern: when/where this pattern applies."
+        },
+        "example": {
+          "type": "string",
+          "description": "For pattern: example of the pattern in action."
+        },
+        "for_agents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Agent IDs this knowledge is specifically for. Empty = all agents."
+        },
+        "search_query": {
+          "type": "string",
+          "description": "For search action: semantic search query."
+        },
+        "search_type": {
+          "type": "string",
+          "enum": [
+            "procedural",
+            "pattern",
+            "reference",
+            "all"
+          ],
+          "description": "For search action: filter by knowledge type."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why you're performing this action - helps with audit trail."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    "meta": {
+      "segment": "knowledge",
+      "conflicts": [],
+      "description": "Unified knowledge management - create, update, get, delete, and search knowledge breadcrumbs."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const scope = input.scope || 'workspace';\n  const tagScope = scope === 'workspace' ? 'tenant' : scope;\n\n  async function findKnowledge(knowledgeId) {\n    const byId = await ctx.rcrt.queryBreadcrumbs(['interpret:knowledge'], 10);\n    const match = byId.find(k => k.content?.knowledge_id === knowledgeId);\n    if (match) return match;\n    const byTopic = await ctx.rcrt.queryBreadcrumbs(['interpret:knowledge', `topic:${knowledgeId}`], 1);\n    return byTopic.length > 0 ? byTopic[0] : null;\n  }\n\n  function needsApproval(action, knowledgeScope) {\n    if (knowledgeScope === 'platform') return true;\n    if (knowledgeScope === 'org' && (action === 'update' || action === 'delete')) return true;\n    return false;\n  }\n\n  async function createApprovalRequest(actionType, title, payload) {\n    const approvalTags = [\n      'interpret:pending-action',\n      `action-type:${actionType}`,\n      'service:rcrt',\n      'status:pending',\n      `agent:${ctx.agent_id || 'chat'}`\n    ];\n    if (ctx.user_id) approvalTags.push(`user:${ctx.user_id}`);\n    if (ctx.session_id) approvalTags.push(`session:${ctx.session_id}`);\n    const result = await ctx.rcrt.createBreadcrumb({\n      title: title,\n      tags: approvalTags,\n      content: {\n        action_type: actionType,\n        service: 'rcrt',\n        display: {\n          title: title,\n          summary: `${actionType} knowledge '${input.knowledge_id}'`,\n          details: [`Knowledge: ${input.knowledge_id}`, `Scope: ${scope}`, `Reason: ${input.reason || 'Not provided'}`]\n        },\n        payload: payload,\n        status: 'pending',\n        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()\n      }\n    });\n    return result.id;\n  }\n\n  function buildContent(knowledgeType) {\n    const base = {\n      type: knowledgeType,\n      knowledge_id: input.knowledge_id,\n      name: input.name,\n      description: input.description,\n      created_at: new Date().toISOString(),\n      created_by: ctx.agent_id || 'unknown',\n      creation_reason: input.reason || null\n    };\n    switch (knowledgeType) {\n      case 'procedural':\n        return { ...base, when_to_use: input.when_to_use || '', requires_tools: input.requires_tools || [], steps: input.steps || [], tips: input.tips || [], examples: [] };\n      case 'pattern':\n        return { ...base, pattern: input.pattern || '', context: input.context || 'General', example: input.example || null, learned_at: new Date().toISOString(), learned_by: ctx.agent_id || 'unknown' };\n      case 'reference':\n        return { ...base, content: input.content || {} };\n      default:\n        return base;\n    }\n  }\n\n  try {\n    switch (input.action) {\n      case 'search': {\n        if (!input.search_query) return { success: false, action: 'search', message: \"'search_query' is required for search\" };\n        const tags = ['interpret:knowledge'];\n        if (input.search_type && input.search_type !== 'all') tags.push(`knowledge-type:${input.search_type}`);\n        const results = await ctx.rcrt.queryBreadcrumbs(tags, 20);\n        const query = input.search_query.toLowerCase();\n        const filtered = results.filter(k => JSON.stringify(k.content).toLowerCase().includes(query)).slice(0, 10);\n        return { success: true, action: 'search', results: filtered.map(k => ({ knowledge_id: k.content?.knowledge_id || k.id, name: k.content?.name || k.title, type: k.content?.type, description: k.content?.description })), total: filtered.length, message: `Found ${filtered.length} knowledge items matching '${input.search_query}'` };\n      }\n      case 'get': {\n        if (!input.knowledge_id) return { success: false, action: 'get', message: \"'knowledge_id' is required\" };\n        const knowledge = await findKnowledge(input.knowledge_id);\n        if (!knowledge) return { success: false, action: 'get', message: `Knowledge '${input.knowledge_id}' not found` };\n        return { success: true, action: 'get', knowledge_id: input.knowledge_id, breadcrumb_id: knowledge.id, knowledge: knowledge.content, message: `Retrieved knowledge '${input.knowledge_id}'` };\n      }\n      case 'create': {\n        if (!input.knowledge_id) return { success: false, action: 'create', message: \"'knowledge_id' is required\" };\n        if (!input.type) return { success: false, action: 'create', message: \"'type' is required\" };\n        if (!input.name) return { success: false, action: 'create', message: \"'name' is required\" };\n        if (!input.description) return { success: false, action: 'create', message: \"'description' is required\" };\n        const existing = await findKnowledge(input.knowledge_id);\n        if (existing) return { success: false, action: 'create', message: `Knowledge '${input.knowledge_id}' already exists. Use action: 'update' to modify it.` };\n        if (input.type === 'procedural' && (!input.steps || input.steps.length === 0)) return { success: false, action: 'create', message: \"'steps' array is required for procedural knowledge\" };\n        if (input.type === 'pattern' && !input.pattern) return { success: false, action: 'create', message: \"'pattern' is required for pattern knowledge\" };\n        const tags = ['interpret:knowledge', `knowledge-type:${input.type}`, `scope:${tagScope}`, 'approved'];\n        if (input.topic) tags.push(`topic:${input.topic}`);\n        if (input.for_agents && input.for_agents.length > 0) input.for_agents.forEach(a => tags.push(`for-agent:${a}`));\n        if (ctx.agent_id) tags.push(`creator:${ctx.agent_id}`);\n        const content = buildContent(input.type);\n        const result = await ctx.rcrt.createBreadcrumb({ title: `${input.name} - ${input.type.charAt(0).toUpperCase() + input.type.slice(1)} Knowledge`, tags, content });\n        return { success: true, action: 'create', knowledge_id: input.knowledge_id, breadcrumb_id: result.id, message: `${input.type} knowledge '${input.name}' created successfully` };\n      }\n      case 'update': {\n        if (!input.knowledge_id) return { success: false, action: 'update', message: \"'knowledge_id' is required\" };\n        const knowledge = await findKnowledge(input.knowledge_id);\n        if (!knowledge) return { success: false, action: 'update', message: `Knowledge '${input.knowledge_id}' not found. Use action: 'create' to create it.` };\n        const knowledgeScope = knowledge.tags?.find(t => t.startsWith('scope:'))?.replace('scope:', '') || 'tenant';\n        if (needsApproval('update', knowledgeScope)) {\n          const approvalId = await createApprovalRequest('knowledge_update', `Update Knowledge: ${input.knowledge_id}`, { breadcrumb_id: knowledge.id, changes: input, original_version: knowledge.version });\n          return { success: true, action: 'update', pending_approval: true, approval_id: approvalId, message: `Update to ${knowledgeScope}-scoped knowledge '${input.knowledge_id}' requires approval.` };\n        }\n        const updatedContent = { ...knowledge.content };\n        if (input.name) updatedContent.name = input.name;\n        if (input.description) updatedContent.description = input.description;\n        if (input.steps) updatedContent.steps = input.steps;\n        if (input.tips) updatedContent.tips = input.tips;\n        if (input.when_to_use) updatedContent.when_to_use = input.when_to_use;\n        if (input.requires_tools) updatedContent.requires_tools = input.requires_tools;\n        if (input.pattern) updatedContent.pattern = input.pattern;\n        if (input.context) updatedContent.context = input.context;\n        if (input.example) updatedContent.example = input.example;\n        if (input.content) updatedContent.content = { ...updatedContent.content, ...input.content };\n        updatedContent.updated_at = new Date().toISOString();\n        updatedContent.updated_by = ctx.agent_id || 'unknown';\n        updatedContent.update_reason = input.reason || null;\n        let updatedTags = [...(knowledge.tags || [])];\n        if (input.topic) { updatedTags = updatedTags.filter(t => !t.startsWith('topic:')); updatedTags.push(`topic:${input.topic}`); }\n        if (input.for_agents) { updatedTags = updatedTags.filter(t => !t.startsWith('for-agent:')); input.for_agents.forEach(a => updatedTags.push(`for-agent:${a}`)); }\n        const response = await ctx.rcrt.fetch(`/v1/breadcrumbs/${knowledge.id}`, { method: 'PATCH', body: JSON.stringify({ content: updatedContent, tags: updatedTags, version: knowledge.version }) });\n        if (!response.ok) { const error = await response.text(); return { success: false, action: 'update', message: `Update failed: ${error}` }; }\n        return { success: true, action: 'update', knowledge_id: input.knowledge_id, breadcrumb_id: knowledge.id, message: `Knowledge '${input.knowledge_id}' updated successfully` };\n      }\n      case 'delete': {\n        if (!input.knowledge_id) return { success: false, action: 'delete', message: \"'knowledge_id' is required\" };\n        const knowledge = await findKnowledge(input.knowledge_id);\n        if (!knowledge) return { success: false, action: 'delete', message: `Knowledge '${input.knowledge_id}' not found` };\n        const knowledgeScope = knowledge.tags?.find(t => t.startsWith('scope:'))?.replace('scope:', '') || 'tenant';\n        if (needsApproval('delete', knowledgeScope)) {\n          const approvalId = await createApprovalRequest('knowledge_delete', `Delete Knowledge: ${input.knowledge_id}`, { breadcrumb_id: knowledge.id });\n          return { success: true, action: 'delete', pending_approval: true, approval_id: approvalId, message: `Deletion of ${knowledgeScope}-scoped knowledge '${input.knowledge_id}' requires approval.` };\n        }\n        const updatedTags = [...(knowledge.tags || []), 'deprecated', `deprecated-at:${new Date().toISOString()}`];\n        const response = await ctx.rcrt.fetch(`/v1/breadcrumbs/${knowledge.id}`, { method: 'PATCH', body: JSON.stringify({ tags: updatedTags, version: knowledge.version }) });\n        if (!response.ok) { const error = await response.text(); return { success: false, action: 'delete', message: `Delete failed: ${error}` }; }\n        return { success: true, action: 'delete', knowledge_id: input.knowledge_id, breadcrumb_id: knowledge.id, message: `Knowledge '${input.knowledge_id}' marked as deprecated` };\n      }\n      default:\n        return { success: false, message: `Unknown action: ${input.action}` };\n    }\n  } catch (e) {\n    return { success: false, action: input.action, message: `Error: ${e.message}` };\n  }\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    }
+  }
+}

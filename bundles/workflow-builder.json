@@ -1,0 +1,24 @@
+{
+  "name": "workflow-builder",
+  "version": "1.0.0",
+  "title": "Workflow Builder",
+  "description": "Design automated workflows on RCRT: scheduled triggers, proactive agents, approval flows, and event-driven pipelines.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "workflow-builder"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "knowledge/knowledge-event-flow",
+    "knowledge/knowledge-proactive-patterns",
+    "tools/tool-schedule-crud",
+    "tools/tool-workflow-test",
+    "agents/workflow-designer"
+  ]
+}

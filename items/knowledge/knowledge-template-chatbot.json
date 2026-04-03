@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-template-chatbot",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "rcrt-template-chatbot \u2014 Agent Guide",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:templates",
+    "topic:chatbot",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-template-chatbot",
+    "type": "reference",
+    "summary": "rcrt-template-chatbot is a minimal chat UI with SSE streaming, session history, and Firebase auth. Use for: conversational tools, Q&A assistants, AI-powered interfaces. The chat infrastructure is pre-built \u2014 do not rewrite it.",
+    "body": "## What This Template Does\n\nA full-screen chat interface connected to an RCRT agent via SSE streaming. Includes session list, message history, and agent switching. Use for chat-first applications: AI assistants, customer support, Q&A tools, conversational agents.\n\n## Rules\n- NEVER rewrite the chat component \u2014 it is pre-built in src/components/chat/\n- NEVER modify auth.tsx \u2014 the template has correct auth out of the box\n- NEVER add custom SSE logic \u2014 use the pre-built useChat hook\n\n## Pre-Built \u2014 Do Not Reimplement\n\n| What | Import | Usage |\n|---|---|---|\n| ChatInterface | src/components/chat/ChatInterface.tsx | `<ChatInterface agentId=\"my-agent\" />` |\n| useChat | src/hooks/useChat.ts | const { messages, sendMessage, isStreaming } = useChat(agentId) |\n| SessionList | src/components/chat/SessionList.tsx | `<SessionList onSelect={setSession} />` |\n| MessageBubble | src/components/chat/MessageBubble.tsx | Used inside ChatInterface \u2014 rarely need directly |\n| RcrtClient | src/lib/api-client.ts | const client = getRcrtClient() |\n\n## File Structure\n\n```\nsrc/\n  App.tsx                    \u2190 CONFIG: add routes here\n  pages/\n    ChatPage.tsx             \u2190 TOUCH: your main chat page\n    SettingsPage.tsx         \u2190 TOUCH: optional settings\n  components/\n    chat/                    \u2190 LEAVE: ChatInterface, SessionList, MessageBubble\n    layout/                  \u2190 LEAVE: AppLayout, nav\n  hooks/\n    useChat.ts               \u2190 LEAVE: SSE + session management\n  lib/\n    api-client.ts            \u2190 LEAVE: RcrtClient singleton\n    auth.tsx                 \u2190 LEAVE: DO NOT MODIFY\n```\n\n## Adding a New Page\n\n1. Create `src/pages/MyPage.tsx`\n2. Add `<Route path=\"/my-page\" element={<MyPage />} />` in App.tsx\n3. Add nav item in `src/components/layout/AppLayout.tsx`\n\n## Connecting to an Agent\n\n```tsx\nimport { ChatInterface } from '../components/chat/ChatInterface';\n\nexport function MyChat() {\n  return <ChatInterface agentId=\"my-rcrt-agent\" sessionId={sessionId} />;\n}\n```\n\n## Common Patterns\n\n### Pattern 1: Multiple agents on different pages\nCreate separate pages, each with a different `agentId` prop on ChatInterface.\n\n### Pattern 2: Sidebar with context\nAdd a right panel next to ChatInterface with breadcrumb data relevant to the conversation:\n```tsx\n<div style={{display:'flex'}}>\n  <ChatInterface agentId=\"chat\" />\n  <ContextPanel breadcrumbTags={['type:contact', 'session:active']} />\n</div>\n```\n\n### Pattern 3: Pre-loaded knowledge\nPass initial system context to the agent via a breadcrumb created before starting the session."
+  }
+}

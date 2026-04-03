@@ -1,0 +1,58 @@
+{
+  "name": "Loop Detector",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Busy Bee: Loop Detector",
+  "tags": [
+    "interpret:bee-config",
+    "bee:loop-detector",
+    "category:busy-bee",
+    "bootstrap"
+  ],
+  "content": {
+    "bee_id": "loop-detector",
+    "description": "Tracks message velocity to detect runaway loops. Triggers circuit breaker when threshold exceeded. Rule-based, no LLM.",
+    "enabled": true,
+    "category": "validator",
+    "trigger": {
+      "event_types": [
+        "breadcrumb.created"
+      ],
+      "filter_tags": [],
+      "exclude_tags": [
+        "system:bootstrap"
+      ]
+    },
+    "execution": {
+      "mode": "sync",
+      "timeout_ms": 50,
+      "retry_count": 0
+    },
+    "model": {
+      "provider": "rule-based",
+      "name": "none",
+      "temperature": 0,
+      "max_tokens": 0
+    },
+    "output": {
+      "add_processed_tag": false,
+      "tags_to_add": [],
+      "create_breadcrumb": false
+    },
+    "rate_limit": {
+      "max_per_minute": 10000,
+      "per_tenant": false
+    },
+    "config": {
+      "threshold": 200,
+      "window_seconds": 60,
+      "description": "Max 200 logical events per session per minute. Increased for multi-agent pipelines where batches generate 100+ legitimate events.",
+      "actions": {
+        "on_threshold_exceeded": "circuit_breaker",
+        "circuit_breaker_duration_seconds": 300,
+        "alert_channel": "system-alerts"
+      }
+    }
+  }
+}

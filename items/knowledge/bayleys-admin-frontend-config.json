@@ -1,0 +1,150 @@
+{
+  "name": "bayleys-admin-frontend-config",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Bayleys Admin Frontend Config",
+  "tags": [
+    "interpret:frontend-config",
+    "app:bayleys-admin",
+    "approved"
+  ],
+  "content": {
+    "app_id": "bayleys-admin",
+    "name": "Bayleys Assessment Platform",
+    "version": "2.0.0",
+    "shell": {
+      "mode": "standalone"
+    },
+    "theme": {
+      "primary": "#1e40af",
+      "primary_foreground": "#ffffff",
+      "surface": "#1a1a2e",
+      "background": "#0f0f1a",
+      "border": "#2a2a3e",
+      "accent": "#3b82f6",
+      "logo_url": "/assets/bayleys-logo.svg"
+    },
+    "auth": {
+      "provider": "firebase",
+      "require_org_selection": false
+    },
+    "layout": {
+      "type": "sidebar",
+      "sidebar_position": "left",
+      "header": {
+        "show_workspace": true,
+        "show_user": true
+      }
+    },
+    "pages": [
+      {
+        "id": "dashboard",
+        "path": "/",
+        "label": "Dashboard",
+        "icon": "home",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "bayleys-dashboard"
+        }
+      },
+      {
+        "id": "surveys",
+        "path": "/surveys",
+        "label": "Surveys",
+        "icon": "clipboard",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "bayleys-surveys"
+        },
+        "min_role": "org_admin"
+      },
+      {
+        "id": "survey-detail",
+        "path": "/surveys/:id",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "bayleys-survey-detail"
+        },
+        "hidden": true
+      },
+      {
+        "id": "team",
+        "path": "/team",
+        "label": "Team Progress",
+        "icon": "users",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "bayleys-team-progress"
+        }
+      },
+      {
+        "id": "reports",
+        "path": "/reports",
+        "label": "Reports",
+        "icon": "bar-chart",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "bayleys-reports"
+        }
+      },
+      {
+        "id": "chat",
+        "path": "/session/new",
+        "label": "Chat",
+        "icon": "message-square",
+        "component": "ChatEmbed",
+        "config": {
+          "agent": "chat",
+          "create_session": true
+        }
+      },
+      {
+        "id": "session",
+        "path": "/session/:id",
+        "component": "ChatEmbed",
+        "config": {
+          "agent": "chat"
+        },
+        "hidden": true
+      },
+      {
+        "id": "invite",
+        "path": "/invite",
+        "label": "Invite",
+        "icon": "user-plus",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "invite"
+        },
+        "sidebar_section": "admin",
+        "min_role": "org_admin"
+      },
+      {
+        "id": "settings",
+        "path": "/settings",
+        "label": "Settings",
+        "icon": "settings",
+        "component": "SAPLPage",
+        "config": {
+          "renderable": "settings"
+        },
+        "sidebar_section": "admin"
+      }
+    ],
+    "chat": {
+      "default_agent": "chat",
+      "allow_agent_switch": true,
+      "show_tool_calls": true,
+      "show_artifacts": true
+    },
+    "health": {
+      "required_agents": [
+        "chat"
+      ],
+      "required_tools": [],
+      "required_knowledge": [],
+      "warn_only": true
+    }
+  }
+}

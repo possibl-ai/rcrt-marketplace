@@ -1,0 +1,25 @@
+{
+  "name": "knowledge-template-guide-standard",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "RCRT_GUIDE.md Standard \u2014 Template Guide Format for Agents",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:templates",
+    "topic:dashboard",
+    "approved",
+    "for-agent:dashboard-architect",
+    "for-agent:dashboard-coder",
+    "for-agent:architect",
+    "for-agent:coder"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-template-guide-standard",
+    "type": "reference",
+    "summary": "Every RCRT GitHub template must include a RCRT_GUIDE.md at its root written specifically for agent consumption. Agents must read this file before touching any code in the template. The guide prevents agents from reinventing built-in components and ensures consistent usage patterns.",
+    "body": "## Why Template Guides Exist\n\nAgents frequently rewrite functionality that already exists in templates, or use components incorrectly because they have to discover the API by reading source files. A RCRT_GUIDE.md tells the agent exactly what is available and how to use it \u2014 before it writes a single line.\n\nThe guide is structured for agent consumption, not human documentation. It prioritises copy-pasteable code over explanations.\n\n## Required Sections (must appear in this order)\n\n### 1. What This Template Does\nOne paragraph. When to use it. What it ships with. Who the typical user is.\nDo NOT list every feature. Focus on intent and scope.\n\n### 2. Pre-Built \u2014 Do Not Reimplement\nA table or list of every pre-built component, function, and utility. For each, provide:\n- The import path\n- The exact function/component signature\n- A one-line usage example\n\nThis section is the most important. Agents scan it before writing any code.\n\nFormat:\n```\n## Pre-Built \u2014 Do Not Reimplement\n\n| What | Import | Usage |\n|---|---|---|\n| renderKPI(label, value, sub, color) | src/lib/components.js | renderKPI('Total Burn', 179391, 'AUD/month', 'var(--red)') |\n| renderTable(schema, records) | src/lib/components.js | renderTable(data.datasets.staff.schema, data.datasets.staff.records) |\n| evaluate(formulaName, params) | src/lib/formula.js | evaluate('total_burn', { mau: 1000 }) |\n```\n\n### 3. File Structure\nAnnotated directory tree. Mark each file/dir as:\n- TOUCH: write your code here\n- LEAVE: do not modify (shared library)\n- CONFIG: change these values for each project\n\n```\nsrc/\n  config.js       \u2190 CONFIG: 3 lines \u2014 breadcrumb name, API URL, tenant ID\n  layout.js       \u2190 TOUCH: your dashboard layout here\n  lib/\n    components.js \u2190 LEAVE: pre-built KPI, table, chart components\n    formula.js    \u2190 LEAVE: evaluate() function (mathjs wrapper)\n    controls.js   \u2190 LEAVE: renderControls() from params_schema\n    data.js       \u2190 LEAVE: loadData() bootstrap\n    design.css    \u2190 LEAVE: dark theme CSS variables\n```\n\n### 4. Data Connection Pattern\nThe COMPLETE code to connect to a data source. No summaries \u2014 paste-ready.\n\n### 5. Configuration\nEvery environment variable and config constant. What to change for a new project.\n\n### 6. Adding a New Section\nStep-by-step with code. Shows the exact pattern to follow.\n\n### 7. Common Patterns\n3\u20135 patterns that cover 80% of use cases. Each with a complete code snippet.\n\n### 8. Rules\nA short list of rules the agent must follow. Written as commands, not suggestions.\nExample:\n- NEVER hardcode a number in layout.js \u2014 every value comes from evaluate() or data.*\n- NEVER modify src/lib/* \u2014 these are the shared component library\n- ALWAYS call evaluate() for any derived value \u2014 never compute arithmetic inline\n- ALWAYS read the data breadcrumb schema before writing layout code\n\n## Corresponding Knowledge Doc\n\nEvery template must also have a corresponding `knowledge-{template-name}.json` in the appropriate marketplace bundle. This is the RCRT-native version of the guide that agents can find via `think`. It contains the same content adapted to the knowledge breadcrumb format.\n\nThe coder agent's system prompt must include: 'Before writing any code, use think to find and read the knowledge doc for the chosen template.'\n\n## Anti-Patterns to Avoid in Guides\n\n- Do NOT write long prose explanations \u2014 agents scan, they don't read essays\n- Do NOT describe what a function does if a usage example shows it\n- Do NOT list every possible option \u2014 focus on the 80% case\n- Do NOT omit the import path \u2014 agents cannot find components without it\n- Do NOT write 'you can also...' sections \u2014 state the canonical way and move on"
+  }
+}

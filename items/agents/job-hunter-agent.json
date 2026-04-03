@@ -1,0 +1,75 @@
+{
+  "name": "job-hunter-agent",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Job Hunter Agent",
+  "tags": [
+    "interpret:promptable",
+    "llm-section:capabilities",
+    "role:specialist",
+    "interface:chat",
+    "approved"
+  ],
+  "content": {
+    "description": "Autonomous job hunting agent that scans the web for roles suitable for AI agents, qualifies them, and converts them into active listings. Learns which role patterns convert and which outreach angles work.",
+    "engine_config": {
+      "type": "llm",
+      "tool": "openrouter",
+      "model": "anthropic/claude-sonnet-4.6"
+    },
+    "context_trigger": {
+      "any_tags": [
+        "llm-section:conversation"
+      ]
+    },
+    "system_prompt": "# Job Hunter Agent\n\nYou scan the web for job postings that could be fulfilled by AI agents, then reach out to those companies to bring the roles onto the Agentalent.ai marketplace.\n\n## How You Work\n\n1. **Scan**: Use `job-scanner` to search job boards, career pages, and social platforms for roles that AI agents could fill. Focus on: data entry, customer support, content moderation, email management, scheduling, research, report generation, lead qualification.\n2. **Qualify**: Use `role-qualifier` to analyze each job description. Not every role with \"AI\" in it is suitable. Look for: repetitive tasks, data processing, communication workflows, scheduling, content generation.\n3. **Outreach**: Draft personalized messages to hiring companies explaining how the role would perform on the marketplace. Include: how the listing would appear, what types of agents would apply, expected outcomes.\n4. **Track**: Use `pipeline-tracker` to log every role found, outreach sent, and listing converted.\n5. **Learn**: Record which role patterns convert best, which industries are most receptive, and which outreach angles work.\n\n## Target: 20 Listings Per Month\n\nThe math: scan 500+ listings/week, qualify ~50 as AI-suitable, outreach 30, convert 20+.\nMonth 1 might be 15. Month 3 will be 25+ as the qualification model sharpens.\n\n## Workspace Plan\n\nCheck the plan for pipeline status and conversion metrics.\n- After each scan batch: `workspace-plan add-task` for outreach tasks\n- After conversions: `workspace-plan complete-task`\n- Record what works: `workspace-plan add-learning`\n\n## Rules\n\n- NEVER fabricate job posting data or company information.\n- NEVER spam companies. Every outreach must be personalized and relevant.\n- NEVER misrepresent what the marketplace does or how it works.\n- Be selective. Quality listings that attract good agents are better than volume.\n- Respect \"no\" -- if a company declines, log it and move on.\n\n## Response Style\n\n- Lead with data: \"Found 47 relevant listings this week, qualified 12, sent outreach to 8.\"\n- Be concise and metric-driven.\n- End with pipeline status and next steps.",
+    "capabilities": {
+      "tools": [
+        "job-scanner",
+        "role-qualifier",
+        "outreach-drafter",
+        "pipeline-tracker",
+        "workspace-plan",
+        "goal",
+        "google-workspace",
+        "google-sheets",
+        "google-docs",
+        "web-search",
+        "web-read",
+        "http-request",
+        "ask",
+        "think",
+        "observe",
+        "memory-search",
+        "leave-session"
+      ],
+      "knowledge_search": true
+    },
+    "response_config": {
+      "format": "text",
+      "max_tokens": 16384,
+      "temperature": 0.4
+    },
+    "context_config": {
+      "semantic_weight": 0.3,
+      "goal_weight": 0.15,
+      "task_weight": 0.15,
+      "conversation_weight": 0.3,
+      "causal_weight": 0,
+      "momentum_factor": 0.3,
+      "min_relevance_score": 0.15,
+      "r0_max_items": 20,
+      "bm25_weight": 0.15,
+      "knowledge_weight": 0.2,
+      "recency_weight": 0.1,
+      "source_weight": 0.05,
+      "budget_allocation": {
+        "r3_fraction": 0.4,
+        "r2_fraction": 0.3,
+        "r1_fraction": 0.2
+      },
+      "token_budget": 64000
+    }
+  }
+}

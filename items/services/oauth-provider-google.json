@@ -1,0 +1,29 @@
+{
+  "name": "oauth-provider-google",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Google OAuth Provider",
+  "tags": [
+    "interpret:oauth-provider",
+    "provider:google",
+    "bootstrap"
+  ],
+  "content": {
+    "provider": "google",
+    "display_name": "Google",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "userinfo_url": "https://www.googleapis.com/oauth2/v2/userinfo",
+    "revoke_url": "https://oauth2.googleapis.com/revoke",
+    "client_id_secret_ref": "projects/rcrt-v3-dev/secrets/google-oauth-client-id/versions/latest",
+    "client_secret_secret_ref": "projects/rcrt-v3-dev/secrets/google-oauth-client-secret/versions/latest",
+    "login_scopes": [
+      "openid",
+      "email",
+      "profile"
+    ],
+    "supports_refresh": true,
+    "supports_pkce": true
+  }
+}

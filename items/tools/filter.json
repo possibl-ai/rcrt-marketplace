@@ -1,0 +1,26 @@
+{
+  "name": "filter",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Data Filter Segment",
+  "tags": [
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Filters arrays using a predicate expression. Supports field-based filtering with operators: eq, neq, gt, lt, gte, lte, contains.",
+    "meta": {
+      "segment": "filter",
+      "domain": "data",
+      "conflicts": [],
+      "description": "Filter arrays by field conditions."
+    },
+    "hooks": {
+      "before": null,
+      "execute": null,
+      "after": "function after(ctx, data) {\n  const filterField = ctx.config.filter_field || ctx.input?.filter_field;\n  const filterOp = ctx.config.filter_op || ctx.input?.filter_op || 'eq';\n  const filterValue = ctx.config.filter_value ?? ctx.input?.filter_value;\n  if (!filterField || filterValue === undefined) return data;\n  const items = Array.isArray(data) ? data : (data?.items || data?.results || data?.data);\n  if (!Array.isArray(items)) return data;\n  const ops = {\n    eq: (a, b) => a == b,\n    neq: (a, b) => a != b,\n    gt: (a, b) => a > b,\n    lt: (a, b) => a < b,\n    gte: (a, b) => a >= b,\n    lte: (a, b) => a <= b,\n    contains: (a, b) => String(a).includes(String(b))\n  };\n  const op = ops[filterOp] || ops.eq;\n  const filtered = items.filter(item => op(item[filterField], filterValue));\n  if (Array.isArray(data)) return filtered;\n  return { ...data, items: filtered, filtered_count: filtered.length, original_count: items.length };\n}"
+    }
+  }
+}

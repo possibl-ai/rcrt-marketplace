@@ -1,0 +1,115 @@
+{
+  "name": "pending-action",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Pending Action Tool",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Create a pending action that requires user approval. Use this when you need user confirmation before proceeding (e.g., sending emails, making purchases, scheduling meetings). The action appears in the user's Actions panel where they can approve, reject, or request changes.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short title for the action"
+        },
+        "action_type": {
+          "type": "string",
+          "enum": [
+            "email_draft",
+            "calendar_event",
+            "task_creation",
+            "purchase",
+            "api_call",
+            "custom"
+          ],
+          "description": "Type of action being requested"
+        },
+        "service": {
+          "type": "string",
+          "description": "The service/integration this action relates to"
+        },
+        "summary": {
+          "type": "string",
+          "description": "Brief summary of what this action will do"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of specific details about the action"
+        },
+        "payload": {
+          "type": "object",
+          "description": "The full data payload used when the action is approved"
+        },
+        "expires_in_hours": {
+          "type": "number",
+          "description": "Hours until this action expires. Default 24."
+        },
+        "card": {
+          "type": "object",
+          "description": "Rich card layout for the action UI."
+        },
+        "transitions": {
+          "type": "array",
+          "description": "Custom action buttons. Overrides default Approve/Reject.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "Transition type: tag, chat, dismiss"
+              },
+              "to": {
+                "type": "string",
+                "description": "Target state"
+              },
+              "label": {
+                "type": "string",
+                "description": "Button label"
+              },
+              "style": {
+                "type": "string",
+                "description": "Button style: primary, secondary, ghost"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "title",
+        "action_type",
+        "service",
+        "summary",
+        "details",
+        "payload"
+      ]
+    },
+    "meta": {
+      "segment": "pending-action",
+      "conflicts": [],
+      "description": "Create a pending action requiring user approval."
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.title || !input.action_type || !input.service || !input.summary || !input.details || !input.payload) {\n    throw new Error('Missing required fields: title, action_type, service, summary, details, payload');\n  }\n\n  const expiresInHours = input.expires_in_hours || 24;\n  const expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString();\n\n  const tags = [\n    'interpret:pending-action',\n    `action-type:${input.action_type}`,\n    `service:${input.service}`,\n    'status:pending',\n    `agent:${ctx.agent_id || 'chat'}`\n  ];\n  if (ctx.user_id) tags.push(`user:${ctx.user_id}`);\n  if (ctx.session_tag) {\n    tags.push(ctx.session_tag.startsWith('session:') ? ctx.session_tag : `session:${ctx.session_tag}`);\n  } else if (ctx.session_id) {\n    tags.push(`session:${ctx.session_id}`);\n  }\n\n  const actionBreadcrumb = {\n    title: input.title,\n    content: {\n      action_type: input.action_type,\n      service: input.service,\n      display: { title: input.title, summary: input.summary, details: input.details },\n      payload: input.payload,\n      card: input.card || null,\n      transitions: input.transitions || null,\n      status: 'pending',\n      expires_at: expiresAt,\n      created_at: new Date().toISOString()\n    },\n    tags: tags,\n    created_by: { type: 'agent', id: ctx.agent_id || 'chat' }\n  };\n\n  const response = await ctx.rcrt.fetch('/v1/breadcrumbs', {\n    method: 'POST',\n    body: JSON.stringify(actionBreadcrumb)\n  });\n  if (!response.ok) {\n    const error = await response.text();\n    throw new Error(`Failed to create pending action: ${error}`);\n  }\n  const result = await response.json();\n\n  return {\n    success: true,\n    action_id: result.breadcrumb?.id || result.id,\n    title: input.title,\n    action_type: input.action_type,\n    service: input.service,\n    status: 'pending',\n    expires_at: expiresAt,\n    message: `Pending action '${input.title}' created. User can approve, reject, or request changes in the Actions panel.`\n  };\n}",
+      "after": null
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 32
+    }
+  }
+}

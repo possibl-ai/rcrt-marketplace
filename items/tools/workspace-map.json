@@ -1,0 +1,48 @@
+{
+  "name": "workspace-map",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Workspace Map",
+  "tags": [
+    "interpret:executable",
+    "interpret:segment",
+    "llm-section:capabilities",
+    "approved"
+  ],
+  "content": {
+    "description": "Get an organized inventory of everything in the workspace: agents, tools, services, knowledge, and their relationships. Run this first when starting a new project to understand what already exists.\n\nLike get-tree for a Git repo, but for the RCRT workspace.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "filter": {
+          "type": "string",
+          "enum": [
+            "all",
+            "agents",
+            "tools",
+            "services",
+            "knowledge"
+          ],
+          "description": "Filter to a specific resource type (default: all)"
+        },
+        "include_relationships": {
+          "type": "boolean",
+          "description": "Include which agents use which tools, which tools use which services (default: false)"
+        }
+      }
+    },
+    "permissions": {
+      "net": true
+    },
+    "limits": {
+      "timeout_ms": 30000,
+      "memory_mb": 128
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const filter = input.filter || 'all';\n  const includeRels = input.include_relationships === true;\n  const result = { success: true };\n\n  // Fetch resources in parallel\n  const fetches = {};\n  if (filter === 'all' || filter === 'agents') {\n    fetches.agents = ctx.rcrt.queryBreadcrumbs(['interpret:promptable'], 100);\n  }\n  if (filter === 'all' || filter === 'tools') {\n    fetches.tools = ctx.rcrt.queryBreadcrumbs(['interpret:executable'], 100);\n  }\n  if (filter === 'all' || filter === 'services') {\n    fetches.services = ctx.rcrt.queryBreadcrumbs(['interpret:service-def'], 100);\n  }\n  if (filter === 'all' || filter === 'knowledge') {\n    fetches.knowledge = ctx.rcrt.queryBreadcrumbs(['interpret:knowledge'], 100);\n  }\n\n  const keys = Object.keys(fetches);\n  const values = await Promise.all(Object.values(fetches));\n  const data = {};\n  keys.forEach((k, i) => { data[k] = values[i] || []; });\n\n  // Process agents\n  if (data.agents) {\n    const chatAgents = [];\n    const specialists = [];\n    const proactive = [];\n    const other = [];\n\n    data.agents.forEach(a => {\n      const tags = a.tags || [];\n      const entry = {\n        name: a.name,\n        title: a.title,\n        model: a.content?.engine_config?.model || a.content?.model || '?',\n        tools: a.content?.capabilities?.tools || [],\n        description: a.content?.description || ''\n      };\n      if (tags.includes('interface:chat') || tags.includes('role:chat')) chatAgents.push(entry);\n      else if (tags.includes('role:specialist')) specialists.push(entry);\n      else if (tags.includes('role:proactive') || tags.includes('interface:proactive')) proactive.push(entry);\n      else other.push(entry);\n    });\n\n    result.agents = { chat: chatAgents, specialists, proactive, other, total: data.agents.length };\n  }\n\n  // Process tools\n  if (data.tools) {\n    const crud = [];\n    const api = [];\n    const utility = [];\n\n    data.tools.forEach(t => {\n      const tags = t.tags || [];\n      const entry = {\n        name: t.name,\n        title: t.title,\n        description: (t.content?.description || '').substring(0, 120),\n        services: tags.filter(tg => tg.startsWith('uses-service:')).map(tg => tg.replace('uses-service:', ''))\n      };\n      if (tags.some(tg => tg.startsWith('uses-service:'))) api.push(entry);\n      else if (t.content?.input_schema?.properties?.action) crud.push(entry);\n      else utility.push(entry);\n    });\n\n    result.tools = { crud, api_connected: api, utility, total: data.tools.length };\n  }\n\n  // Process services\n  if (data.services) {\n    const connected = [];\n    const available = [];\n\n    for (const s of data.services) {\n      const entry = {\n        name: s.name,\n        title: s.title,\n        service_id: s.content?.service_id,\n        auth_type: s.content?.auth_type,\n        description: (s.content?.description || '').substring(0, 100)\n      };\n      // Check connection status\n      try {\n        const resolveResp = await ctx.rcrt.fetch(`/v1/services/${s.content?.service_id || s.name}/resolve`);\n        entry.connected = resolveResp.ok;\n      } catch {\n        entry.connected = false;\n      }\n      if (entry.connected) connected.push(entry);\n      else available.push(entry);\n    }\n\n    result.services = { connected, available, total: data.services.length };\n  }\n\n  // Process knowledge\n  if (data.knowledge) {\n    const reference = [];\n    const procedural = [];\n    const pattern = [];\n\n    data.knowledge.forEach(k => {\n      const tags = k.tags || [];\n      const entry = {\n        name: k.name,\n        title: k.title,\n        topics: tags.filter(t => t.startsWith('topic:')).map(t => t.replace('topic:', '')),\n        for_agents: tags.filter(t => t.startsWith('for-agent:')).map(t => t.replace('for-agent:', ''))\n      };\n      if (tags.includes('knowledge-type:procedural')) procedural.push(entry);\n      else if (tags.includes('knowledge-type:pattern')) pattern.push(entry);\n      else reference.push(entry);\n    });\n\n    result.knowledge = { reference, procedural, patterns: pattern, total: data.knowledge.length };\n  }\n\n  // Relationships\n  if (includeRels && data.agents && data.tools) {\n    const rels = [];\n    (data.agents || []).forEach(a => {\n      const tools = a.content?.capabilities?.tools || [];\n      tools.forEach(toolName => {\n        rels.push({ agent: a.name, uses_tool: toolName });\n      });\n    });\n    (data.tools || []).forEach(t => {\n      (t.tags || []).filter(tg => tg.startsWith('uses-service:')).forEach(tg => {\n        rels.push({ tool: t.name, uses_service: tg.replace('uses-service:', '') });\n      });\n    });\n    result.relationships = rels;\n  }\n\n  // Installed bundles\n  try {\n    const bundleResp = await ctx.rcrt.fetch('/v1/marketplace/installed');\n    if (bundleResp.ok) {\n      const bundleData = await bundleResp.json();\n      result.installed_bundles = (bundleData.bundles || bundleData || []).map(b => b.name || b.id || b);\n    }\n  } catch {\n    result.installed_bundles = [];\n  }\n\n  // Summary counts\n  result.summary = {\n    agents: data.agents?.length || 0,\n    tools: data.tools?.length || 0,\n    services: data.services?.length || 0,\n    knowledge: data.knowledge?.length || 0\n  };\n\n  result.widget = { type: 'WorkspaceMapCard', config: result.summary };\n  return result;\n}",
+      "after": null
+    }
+  }
+}

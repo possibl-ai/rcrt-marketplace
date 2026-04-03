@@ -1,0 +1,72 @@
+{
+  "name": "slack-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Slack OAuth Service",
+  "tags": [
+    "interpret:service-def",
+    "service:slack",
+    "auth-type:oauth",
+    "approved"
+  ],
+  "content": {
+    "service_id": "slack",
+    "description": "Slack OAuth integration for channels, messages, and users",
+    "auth_type": "oauth",
+    "oauth": {
+      "provider": "slack",
+      "auth_url": "https://slack.com/oauth/v2/authorize",
+      "token_url": "https://slack.com/api/oauth.v2.access",
+      "available_scopes": [
+        {
+          "id": "channels-read",
+          "name": "Channels (Read)",
+          "scope": "channels:read",
+          "description": "View basic information about public channels"
+        },
+        {
+          "id": "channels-history",
+          "name": "Channel History",
+          "scope": "channels:history",
+          "description": "View messages in public channels"
+        },
+        {
+          "id": "chat-write",
+          "name": "Send Messages",
+          "scope": "chat:write",
+          "description": "Send messages on behalf of the user"
+        },
+        {
+          "id": "users-read",
+          "name": "Users (Read)",
+          "scope": "users:read",
+          "description": "View people in a workspace"
+        },
+        {
+          "id": "users-read-email",
+          "name": "User Emails",
+          "scope": "users:read.email",
+          "description": "View email addresses"
+        },
+        {
+          "id": "im-history",
+          "name": "DM History",
+          "scope": "im:history",
+          "description": "View messages in direct messages"
+        },
+        {
+          "id": "im-write",
+          "name": "DMs (Write)",
+          "scope": "im:write",
+          "description": "Start direct messages"
+        }
+      ],
+      "client_id_secret_ref": "projects/modelhub-dev/secrets/slack-oauth-client-id/versions/latest",
+      "client_secret_secret_ref": "projects/modelhub-dev/secrets/slack-oauth-client-secret/versions/latest"
+    },
+    "supports_service_account": true,
+    "supports_per_user": true,
+    "documentation": "https://api.slack.com/authentication/oauth-v2"
+  }
+}

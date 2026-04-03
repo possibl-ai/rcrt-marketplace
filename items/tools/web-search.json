@@ -1,0 +1,14 @@
+{
+  "name": "web-search",
+  "parent_names": [
+    "google-search"
+  ],
+  "title": "Web Search",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {}
+}

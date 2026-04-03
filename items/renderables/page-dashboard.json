@@ -1,0 +1,22 @@
+{
+  "name": "page-dashboard",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Dashboard Page Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap",
+    "page:true"
+  ],
+  "content": {
+    "description": "Stats slot on top and a grid of content slots below.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var gc = input.grid_columns != null ? Number(input.grid_columns) : 2;\n  return {\n    type: 'col',\n    gap: '6',\n    className: 'p-6',\n    children: [\n      { type: 'slot', name: input.stats_slot || 'dashboard-stats', config: input.stats_config || {} },\n      { type: 'grid', columns: gc, gap: '4', children: [\n        { type: 'slot', name: input.slot_a || 'panel-a', config: input.config_a || {} },\n        { type: 'slot', name: input.slot_b || 'panel-b', config: input.config_b || {} },\n        { type: 'slot', name: input.slot_c || 'panel-c', config: input.config_c || {} },\n        { type: 'slot', name: input.slot_d || 'panel-d', config: input.config_d || {} }\n      ]}\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

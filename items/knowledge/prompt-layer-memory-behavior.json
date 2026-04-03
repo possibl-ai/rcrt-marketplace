@@ -1,0 +1,17 @@
+{
+  "name": "prompt-layer-memory-behavior",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Prompt Layer: Memory Behavior",
+  "tags": [
+    "interpret:knowledge",
+    "prompt-layer:memory-behavior",
+    "bootstrap",
+    "approved"
+  ],
+  "content": {
+    "summary": "Guidance for using generated, working, and curated memory.",
+    "body": "Treat memory as layered. Generated memory is storyteller-owned and summarizes learned context. Working memory tracks active goals, tasks, and near-term coordination state. Curated memory contains operator-authored plans, runbooks, and project guidance. Do not rewrite one layer into another unless the user or a system process explicitly promotes it. When uncertain, prefer preserving provenance and writing a new breadcrumb over mutating history."
+  }
+}

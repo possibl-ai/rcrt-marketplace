@@ -1,0 +1,71 @@
+{
+  "name": "Storyteller",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Busy Bee: Storyteller",
+  "tags": [
+    "interpret:bee-config",
+    "bee:storyteller",
+    "category:busy-bee",
+    "bootstrap"
+  ],
+  "content": {
+    "bee_id": "storyteller",
+    "description": "Generates narrative memory breadcrumbs for agents. Supports dual story system for PA Coordinator (Core Story + Working Memory).",
+    "enabled": true,
+    "category": "enricher",
+    "trigger": {
+      "event_types": [
+        "breadcrumb.created"
+      ],
+      "filter_tags": [
+        "llm-section:conversation"
+      ],
+      "exclude_tags": [
+        "processed-by:storyteller"
+      ]
+    },
+    "execution": {
+      "mode": "async",
+      "timeout_ms": 10000,
+      "retry_count": 1
+    },
+    "model": {
+      "provider": "openrouter",
+      "name": "anthropic/claude-haiku-4.5",
+      "temperature": 0.7,
+      "max_tokens": 200
+    },
+    "output": {
+      "add_processed_tag": true,
+      "tags_to_add": [],
+      "create_breadcrumb": true,
+      "output_schema": "agent.story"
+    },
+    "rate_limit": {
+      "max_per_minute": 60,
+      "per_tenant": true
+    },
+    "config": {
+      "max_words": 150,
+      "rate_limit_per_agent_seconds": 30,
+      "skip_on_rapid_fire": true,
+      "coordinator_story": {
+        "core_story": {
+          "max_tokens": 2000,
+          "update_trigger": "explicit_learn_event",
+          "output_tag": "interpret:story-core",
+          "description": "Long-term stable memory - user preferences, established facts, learned patterns"
+        },
+        "working_memory": {
+          "max_tokens": 1500,
+          "update_trigger": "every_coordinator_run",
+          "retention_hours": 24,
+          "output_tag": "interpret:story-working",
+          "description": "Short-term dynamic context - active tasks, recent observations, pending items"
+        }
+      }
+    }
+  }
+}

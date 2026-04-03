@@ -1,0 +1,25 @@
+{
+  "name": "knowledge-rcrt-api",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "RCRT API Client Reference (@rcrt/api)",
+  "tags": [
+    "interpret:knowledge",
+    "knowledge-type:reference",
+    "llm-section:capabilities",
+    "topic:api",
+    "topic:frontend",
+    "topic:rcrt",
+    "priority:high",
+    "approved",
+    "for-agent:coder",
+    "for-agent:architect"
+  ],
+  "content": {
+    "knowledge_id": "knowledge-rcrt-api",
+    "type": "reference",
+    "summary": "How frontend apps talk to RCRT. The @rcrt/api package provides RcrtClient with breadcrumb CRUD, chat, SSE events, sessions, services, and auth.",
+    "body": "## @rcrt/api Client Reference\n\n### Setup\n```typescript\nimport { createClient, RcrtClient } from '@rcrt/api';\nimport type { PlatformAdapter } from '@rcrt/api';\n\nconst adapter: PlatformAdapter = {\n  getToken: async () => {\n    // Priority: API key (never expires) > Firebase > preview token\n    const apiKey = import.meta.env.VITE_RCRT_API_KEY;\n    if (apiKey) return apiKey;\n    // Fall back to Firebase or preview token\n    return localStorage.getItem('token');\n  },\n  getTenantId: () => import.meta.env.VITE_TENANT_ID || localStorage.getItem('tenant_id'),\n  onUnauthorized: async () => 'abort',\n};\n\nconst client = createClient({ apiUrl: import.meta.env.VITE_API_URL, adapter });\n```\n\n### Breadcrumb CRUD\n```typescript\n// Create\nconst { breadcrumb } = await client.createBreadcrumb({\n  name: 'contact:john',\n  title: 'John Smith',\n  tags: ['type:contact', 'status:active'],\n  content: { email: 'john@example.com', phone: '+64 21 123 4567' },\n});\n\n// Query by tags (AND logic)\nconst contacts = await client.queryBreadcrumbs(['type:contact', 'status:active'], 50);\n\n// Get by ID\nconst bc = await client.getBreadcrumb(id);\n\n// Update (requires version for optimistic locking)\nawait client.updateBreadcrumb(id, { content: { ...updated }, version: bc.version });\n\n// Delete\nawait client.deleteBreadcrumb(id);\n```\n\n### Chat\n```typescript\n// Send message (fire-and-forget \u2014 response arrives via SSE)\nconst { id, session_id } = await client.sendChat('What contacts do I have?', sessionId);\n```\n\n### SSE Events (Real-time)\n```typescript\nconst es = new EventSource(`${apiUrl}/v1/events?token=${token}&tenant_id=${tenantId}`);\nes.addEventListener('breadcrumb', (e) => {\n  const event = JSON.parse(e.data);\n  // event.breadcrumb_id, event.name, event.tags, event.tenant_id\n});\nes.addEventListener('heartbeat', () => { /* connection alive */ });\n```\n\n### Sessions\n```typescript\nconst sessions = await client.getSessions();\nconst messages = await client.getSessionMessages(sessionId);\nconst participants = await client.getSessionParticipants(sessionId);\n```\n\n### Services\n```typescript\nconst resolved = await client.resolveService('gmail');\n// resolved.credentials.access_token\n\nconst services = await client.listServices();\nconst bundles = await client.getAvailableBundles();\n```\n\n### Auth\n```typescript\nconst me = await client.authMe();\n// me.user, me.organizations, me.tenants, me.active_tenant, me.permissions, me.grants\n\nawait client.selectTenant(tenantId);\n```\n\n### Feed\n```typescript\nconst feed = await client.getFeedItems();\n// Array of breadcrumbs with feed-relevant tags\n```\n\n### Search\n```typescript\n// Tag-based\nconst results = await client.queryBreadcrumbs(['type:contact'], 100);\n\n// Semantic search\nconst resp = await client.request('/v1/breadcrumbs/search?q=urgent+emails&limit=10');\n```\n\n### Common Frontend Patterns\n- **State as breadcrumbs**: Create breadcrumbs for app data (contacts, tickets, etc.), query by tags to display, update via PATCH with version.\n- **Real-time UI**: Connect SSE, filter events by tags, update local state when matching events arrive.\n- **Chat integration**: sendChat() to send, EventSource to receive. Render messages with markdown.\n- **Auth flow**: Firebase getIdToken() \u2192 set as adapter token \u2192 client auto-includes in requests."
+  }
+}

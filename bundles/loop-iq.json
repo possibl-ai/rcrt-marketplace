@@ -1,0 +1,32 @@
+{
+  "name": "loop-iq",
+  "version": "1.0.0",
+  "title": "Loop Iq",
+  "description": "Dialectic reasoning with HITL governance \u2014 structured debate, fact verification, and proof bundling",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "loop-iq"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "tools/ask",
+    "tools/challenge",
+    "tools/compute-metrics",
+    "knowledge/dialectic-flow",
+    "knowledge/dialectic-hierarchy",
+    "tools/fact-verify",
+    "tools/hitl-request",
+    "agents/loop-challenger",
+    "agents/loop-chat",
+    "knowledge/loop-iq-frontend",
+    "tools/proof-bundle",
+    "tools/record-reasoning",
+    "tools/set-context-frame"
+  ]
+}

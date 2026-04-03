@@ -1,0 +1,22 @@
+{
+  "name": "page-detail",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Detail Page Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap",
+    "page:true"
+  ],
+  "content": {
+    "description": "Page heading plus 8+4 grid with main and sidebar slots.",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var h = input.title != null ? String(input.title) : 'Detail';\n  return {\n    type: 'col',\n    gap: '6',\n    className: 'p-6',\n    children: [\n      { type: 'heading', level: 1, value: h },\n      { type: 'grid', columns: 12, gap: '6', children: [\n        { type: 'slot', name: input.main_slot || 'main', config: input.main_config || {}, span: 8 },\n        { type: 'slot', name: input.sidebar_slot || 'sidebar', config: input.sidebar_config || {}, span: 4 }\n      ]}\n    ]\n  };\n}",
+      "after": null
+    }
+  }
+}

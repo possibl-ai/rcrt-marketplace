@@ -1,0 +1,25 @@
+{
+  "name": "ops-toolkit",
+  "version": "1.0.0",
+  "title": "Ops Toolkit",
+  "description": "Observe, debug, and tune RCRT applications in production. Analyze context traces, optimize LOD18 parameters, and track costs across agents and models.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": [
+    "ops-toolkit"
+  ],
+  "dependencies": [
+    {
+      "bundle": "core",
+      "version": ">=1.0.0"
+    }
+  ],
+  "items": [
+    "knowledge/knowledge-lod-tuning",
+    "knowledge/knowledge-operational-patterns",
+    "agents/ops-analyst",
+    "tools/tool-cost-report",
+    "tools/tool-lod-tune",
+    "tools/tool-trace-analyze"
+  ]
+}

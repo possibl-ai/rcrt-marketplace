@@ -1,0 +1,57 @@
+{
+  "name": "widget-def-hero-section",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "HeroSection Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "HeroSection",
+    "description": "Large banner with title, subtitle, CTA, and optional background.",
+    "defaults": {
+      "align": "center"
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "cta_label": {
+          "type": "string"
+        },
+        "cta_href": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string",
+          "description": "URL or asset reference for background or hero image"
+        },
+        "bg_gradient": {
+          "type": "string",
+          "description": "CSS gradient or design-token key"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center"
+          ]
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  }
+}

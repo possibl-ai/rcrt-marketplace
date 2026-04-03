@@ -1,0 +1,34 @@
+{
+  "name": "google-search-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Google Custom Search Service",
+  "tags": [
+    "interpret:service-def",
+    "service:google-search",
+    "auth-type:api_key",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "service_id": "google-search",
+    "description": "Google Custom Search JSON API for web search. Provides 100 free queries/day, then $5/1000 queries.",
+    "base_url": "https://www.googleapis.com/customsearch/v1",
+    "auth_type": "api_key",
+    "auth_param": "key",
+    "auth_location": "query",
+    "credential_fields": [
+      {
+        "key": "api_key",
+        "label": "Google Custom Search API Key",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "additional_params": {
+      "cx": "d460c7a7b4f3649db"
+    },
+    "documentation": "https://developers.google.com/custom-search/v1/overview"
+  }
+}

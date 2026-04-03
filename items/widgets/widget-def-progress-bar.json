@@ -1,0 +1,46 @@
+{
+  "name": "widget-def-progress-bar",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "ProgressBar Widget Definition",
+  "tags": [
+    "interpret:widget-def",
+    "widget:ProgressBar",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "ProgressBar",
+    "description": "Progress indicator showing completion toward a goal. Supports percentage and fraction formats.",
+    "defaults": {
+      "format": "percentage",
+      "max": 100
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "percentage",
+            "fraction"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ]
+    }
+  }
+}

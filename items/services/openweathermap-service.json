@@ -1,0 +1,25 @@
+{
+  "name": "openweathermap-service",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "OpenWeatherMap Service",
+  "tags": [
+    "interpret:service-def",
+    "service:openweathermap",
+    "auth-type:api_key",
+    "approved"
+  ],
+  "content": {
+    "service_id": "openweathermap",
+    "description": "Weather data API providing current weather, forecasts, and historical data",
+    "base_url": "https://api.openweathermap.org/data/2.5",
+    "auth_type": "api_key",
+    "auth_param": "appid",
+    "auth_location": "query",
+    "documentation": "https://openweathermap.org/api",
+    "rate_limit": {
+      "requests_per_minute": 60
+    }
+  }
+}

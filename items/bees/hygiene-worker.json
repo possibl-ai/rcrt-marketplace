@@ -1,0 +1,80 @@
+{
+  "name": "Hygiene Worker",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Busy Bee: Hygiene Worker",
+  "tags": [
+    "interpret:bee-config",
+    "bee:hygiene-worker",
+    "category:busy-bee",
+    "bootstrap"
+  ],
+  "content": {
+    "bee_id": "hygiene-worker",
+    "description": "Scheduled cleanup worker that removes stale breadcrumbs, expired content, and failed tool results. Runs as Cloud Scheduler jobs.",
+    "enabled": true,
+    "category": "hygiene",
+    "schedule": {
+      "light_cleanup": {
+        "cron": "*/15 * * * *",
+        "description": "Every 15 minutes - clean tool result pollution, expired TTLs, stale context packets",
+        "endpoint": "/jobs/hygiene"
+      },
+      "full_cleanup": {
+        "cron": "0 3 * * *",
+        "description": "Daily at 3am UTC - comprehensive cleanup including old errors and orphaned requests",
+        "endpoint": "/jobs/hygiene/full"
+      }
+    },
+    "cleanup_rules": [
+      {
+        "name": "tool_result_pollution",
+        "description": "Remove [Tool result not available] placeholder messages that pollute context",
+        "condition": "content->>'content' = '[Tool result not available - please proceed without this result]'",
+        "action": "soft_delete"
+      },
+      {
+        "name": "expired_ttl",
+        "description": "Remove breadcrumbs past their TTL",
+        "condition": "ttl IS NOT NULL AND ttl < NOW()",
+        "action": "soft_delete"
+      },
+      {
+        "name": "stale_context_packets",
+        "description": "Remove context packets older than 24 hours",
+        "condition": "tags @> ARRAY['schema:context-packet'] AND created_at < NOW() - INTERVAL '24 hours'",
+        "action": "soft_delete",
+        "schedule": "light"
+      },
+      {
+        "name": "old_errors",
+        "description": "Remove error breadcrumbs older than 7 days",
+        "condition": "tags @> ARRAY['interpret:error'] AND created_at < NOW() - INTERVAL '7 days'",
+        "action": "soft_delete",
+        "schedule": "full"
+      },
+      {
+        "name": "orphaned_tool_requests",
+        "description": "Remove tool requests older than 1 hour with no matching observation",
+        "condition": "tags @> ARRAY['interpret:tool-request'] AND created_at < NOW() - INTERVAL '1 hour' AND no matching observation",
+        "action": "soft_delete",
+        "schedule": "full"
+      }
+    ],
+    "execution": {
+      "mode": "scheduled",
+      "service": "scheduler",
+      "timeout_ms": 30000,
+      "retry_count": 1
+    },
+    "output": {
+      "log_stats": true,
+      "create_breadcrumb": false
+    },
+    "rate_limit": {
+      "max_per_minute": 4,
+      "per_tenant": false
+    }
+  }
+}

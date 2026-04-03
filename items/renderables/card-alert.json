@@ -1,0 +1,22 @@
+{
+  "name": "card-alert",
+  "parent_names": [
+    "card-base"
+  ],
+  "title": "Alert Card Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "description": "Alert primitive for variant, title, and description (wrapped as card by card-base when needed).",
+    "hooks": {
+      "before": null,
+      "execute": "function execute(input, ctx) {\n  var v = input.variant != null ? String(input.variant) : 'info';\n  var out = { type: 'alert', variant: v };\n  if (input.title != null) out.title = String(input.title);\n  if (input.description != null) out.description = String(input.description);\n  return out;\n}",
+      "after": null
+    },
+    "widget_type": "AlertCard"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "tool-basic",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Tool Template: Basic",
+  "tags": [
+    "interpret:template",
+    "template:tool-basic",
+    "bootstrap"
+  ],
+  "content": {
+    "template_id": "tool-basic",
+    "description": "Basic tool template without service dependencies",
+    "language": "javascript",
+    "template": "async function execute(input, ctx) {\n  {{CODE_BODY}}\n}",
+    "variables": [
+      {
+        "name": "CODE_BODY",
+        "description": "The tool's main logic - just the implementation, no boilerplate",
+        "required": true
+      }
+    ]
+  }
+}

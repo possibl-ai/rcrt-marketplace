@@ -1,0 +1,42 @@
+{
+  "name": "get-conversation",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Get Conversation Tool",
+  "tags": [
+    "interpret:executable",
+    "uses-service:possibl-studio",
+    "llm-section:capabilities",
+    "approved",
+    "validated"
+  ],
+  "content": {
+    "description": "Get a conversation with all its messages.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "conversation_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "conversation_id"
+      ]
+    },
+    "permissions": {
+      "net": true,
+      "read": false,
+      "write": false
+    },
+    "limits": {
+      "timeout_ms": 15000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  const svc = ctx.services['possibl-studio'];\n  if (!svc) return { success: false, error: 'Possibl Studio service not connected.' };\n  const h = { 'Authorization': `Bearer ${svc.api_key}`, 'apikey': svc.api_key, 'Content-Type': 'application/json' };\n  const base = `${svc.base_url}/rest/v1`;\n  const convParams = new URLSearchParams();\n  convParams.set('id', `eq.${input.conversation_id}`);\n  const convRes = await fetch(`${base}/agent_conversations?${convParams}`, { headers: h });\n  if (!convRes.ok) return { success: false, error: `Supabase error: ${convRes.status} - ${await convRes.text( }}`);\n  const convData = await convRes.json();\n  if (!convData || convData.length === 0) return { success: false, error: `Conversation not found: ${input.conversation_id}` };\n  const conversation = convData[0];\n  const msgParams = new URLSearchParams();\n  msgParams.set('conversation_id', `eq.${input.conversation_id}`);\n  msgParams.set('order', 'created_at.asc');\n  const msgRes = await fetch(`${base}/agent_messages?${msgParams}`, { headers: h });\n  if (!msgRes.ok) return { success: false, error: `Supabase error: ${msgRes.status} - ${await msgRes.text( }}`);\n  const messages = await msgRes.json();\n  return { ...conversation, messages };\n}",
+      "after": null
+    }
+  }
+}

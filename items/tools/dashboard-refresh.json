@@ -1,0 +1,49 @@
+{
+  "name": "dashboard-refresh",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Dashboard Data Refresh",
+  "tags": [
+    "interpret:executable",
+    "llm-section:capabilities",
+    "approved",
+    "for-agent:dashboard-architect",
+    "for-agent:chat"
+  ],
+  "content": {
+    "description": "Re-fetch data sources for a named dashboard and update its interpret:dashboard-data breadcrumb. The dashboard HTML reads window.__RCRT_DATA__ fresh on each open, so updating the data breadcrumb is all that is needed \u2014 no HTML re-render required. Reads the data breadcrumb's sources field to determine which connector tools to invoke.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "dashboard_name": {
+          "type": "string",
+          "description": "Name of the interpret:dashboard breadcrumb (e.g. 'rcrt-cost-dashboard'). The tool finds the linked data breadcrumb automatically."
+        },
+        "data_name": {
+          "type": "string",
+          "description": "Alternatively, name the interpret:dashboard-data breadcrumb directly."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Override which sources to refresh (e.g. ['langfuse']). If omitted, refreshes all sources listed in the data breadcrumb."
+        }
+      }
+    },
+    "permissions": {
+      "net": false
+    },
+    "limits": {
+      "timeout_ms": 10000,
+      "memory_mb": 64
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  // Find the dashboard and its data source\n  let dataName = input.data_name;\n\n  if (!dataName && input.dashboard_name) {\n    const dashBCs = await ctx.rcrt.queryBreadcrumbs(['interpret:dashboard'], 20);\n    const dash = dashBCs.find(b => b.name === input.dashboard_name);\n    if (!dash) return { success: false, error: 'Dashboard not found: ' + input.dashboard_name };\n    dataName = dash.content?.data_source;\n  }\n\n  if (!dataName) return { success: false, error: 'Could not determine data breadcrumb name. Provide dashboard_name or data_name.' };\n\n  // Find the data breadcrumb\n  const dataBCs = await ctx.rcrt.queryBreadcrumbs(['interpret:dashboard-data', 'data-name:' + dataName], 1);\n  if (!dataBCs || dataBCs.length === 0) return { success: false, error: 'Data breadcrumb not found: ' + dataName };\n\n  const data = dataBCs[0].content;\n  const sourcesToRefresh = input.sources || data.sources || [];\n\n  // Return instructions for which connector tools to invoke\n  // (The agent orchestrates the actual connector tool calls)\n  const connectorMap = {\n    'langfuse': { tool: 'langfuse-fetch', action: 'daily-metrics', description: 'Re-fetch Langfuse daily metrics' },\n    'gcp-billing': { tool: 'gcp-billing-fetch', action: 'list-projects', description: 'Re-fetch GCP project list' },\n    'fireflies': { tool: 'fireflies-fetch', action: 'list-transcripts', description: 'Re-fetch recent Fireflies transcripts' },\n    'google-drive': { tool: 'http-request', description: 'Re-fetch Google Drive data via Google Workspace' },\n    'breadcrumbs': { tool: 'sample-data', description: 'Re-sample RCRT breadcrumbs' }\n  };\n\n  const refreshPlan = sourcesToRefresh.map(s => connectorMap[s] || { tool: 'http-request', source: s, description: 'Fetch ' + s });\n\n  // Update last_refreshed timestamp to indicate refresh was initiated\n  await ctx.rcrt.fetch('/v1/breadcrumbs/' + dataBCs[0].id, {\n    method: 'PATCH',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ content: { ...data, refresh_requested: new Date().toISOString() } })\n  });\n\n  return {\n    success: true,\n    data_breadcrumb: dataName,\n    sources_to_refresh: sourcesToRefresh,\n    refresh_plan: refreshPlan,\n    message: 'To complete the refresh, invoke each connector tool in refresh_plan with the listed action, then call data-snapshot with the new data to update the breadcrumb.'\n  };\n}",
+      "after": null
+    }
+  }
+}

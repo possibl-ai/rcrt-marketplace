@@ -1,0 +1,25 @@
+{
+  "name": "renderable-tool-weather",
+  "parent_names": [
+    "widget-def-metric-card"
+  ],
+  "title": "Weather Fetch Renderable",
+  "tags": [
+    "interpret:renderable",
+    "interpret:segment",
+    "tool:weather-fetch",
+    "approved",
+    "bootstrap"
+  ],
+  "content": {
+    "widget_type": "MetricCard",
+    "tool_name": "weather-fetch",
+    "description": "Renders weather tool output as a MetricCard with temperature, location, and conditions.",
+    "template": {
+      "label": "{{location}}",
+      "value": "{{temperature}}\u00b0{{unit}}",
+      "icon": "thermometer",
+      "format": "number"
+    }
+  }
+}

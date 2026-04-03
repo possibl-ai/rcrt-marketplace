@@ -1,0 +1,136 @@
+{
+  "name": "knowledge-service-integration",
+  "parent_names": [
+    "platform"
+  ],
+  "title": "Service Integration: APIs, OAuth, Credentials & SAPL Segments",
+  "tags": [
+    "interpret:knowledge",
+    "llm-section:capabilities",
+    "knowledge-type:reference",
+    "topic:services",
+    "topic:integration",
+    "topic:sapl",
+    "topic:oauth",
+    "for-agent:app-builder",
+    "priority:high",
+    "approved"
+  ],
+  "content": {
+    "overview": "How to connect external APIs to RCRT. Covers creating service definitions, choosing auth types, building SAPL segments, and the credential resolution flow.",
+    "service_definition": {
+      "description": "A service is a breadcrumb with interpret:service-def that tells RCRT how to connect to an external API.",
+      "template": {
+        "name": "my-api-service",
+        "parent_names": [
+          "platform"
+        ],
+        "title": "My API Service",
+        "tags": [
+          "interpret:service-def",
+          "service:my-api",
+          "auth-type:api_key",
+          "approved"
+        ],
+        "content": {
+          "service_id": "my-api",
+          "description": "Description of what this API provides",
+          "base_url": "https://api.example.com/v1",
+          "auth_type": "api_key",
+          "auth_param": "X-API-Key",
+          "auth_location": "header",
+          "credential_fields": [
+            {
+              "name": "api_key",
+              "type": "secret",
+              "label": "API Key",
+              "required": true
+            },
+            {
+              "name": "base_url",
+              "type": "text",
+              "label": "Base URL",
+              "required": false,
+              "default": "https://api.example.com/v1"
+            }
+          ]
+        }
+      },
+      "required_tags": [
+        "interpret:service-def",
+        "service:{id}",
+        "auth-type:{type}"
+      ],
+      "auth_types": {
+        "api_key": "Static API key. Stored in Secret Manager. Most common for third-party APIs.",
+        "oauth": "OAuth 2.0 flow. Per-user grants with refresh tokens. Used for Google, Microsoft, etc.",
+        "bearer": "Static bearer token. Similar to api_key but sent as Authorization: Bearer header.",
+        "none": "No authentication required."
+      }
+    },
+    "credential_resolution_flow": {
+      "description": "How credentials get from the user's config to the tool's ctx.services object.",
+      "steps": [
+        "1. User enters credentials in the dashboard (Org > Services or Extension > Me)",
+        "2. Backend stores text fields in breadcrumb content, secret fields in GCP Secret Manager with a secret_ref pointer",
+        "3. Tool runs with 'uses-service:my-api' tag (or segment meta.service_config)",
+        "4. Executor calls GET /v1/system/services/my-api/resolve",
+        "5. Resolver returns { api_key: '<decrypted>', additional_params: { base_url: '...' } }",
+        "6. Tool accesses: ctx.services['my-api'].api_key and ctx.services['my-api'].additional_params.base_url"
+      ],
+      "critical_rules": [
+        "The secret credential field MUST be named 'api_key' \u2014 this exact name triggers the backend's secret_ref extraction",
+        "The service tag pattern is 'service:{id}' where {id} matches content.service_id",
+        "auth_type must be one the resolver handles: 'api_key', 'oauth', or 'bearer'. NOT 'basic'.",
+        "For APIs that use Basic auth at HTTP level, still use auth_type 'api_key' and construct the Basic header manually in tool code"
+      ]
+    },
+    "sapl_segment_for_services": {
+      "description": "For composed tools, create a SAPL segment instead of hardcoding the service call.",
+      "when_to_use": "When multiple tools will use the same API. The segment handles auth and URL construction once.",
+      "template": {
+        "name": "my-api",
+        "parent_names": [
+          "apikey"
+        ],
+        "title": "My API Segment",
+        "tags": [
+          "interpret:segment",
+          "approved",
+          "bootstrap"
+        ],
+        "content": {
+          "description": "Handles My API endpoint construction and response parsing",
+          "meta": {
+            "segment": "my-api",
+            "domain": "web",
+            "conflicts": [],
+            "description": "My API integration segment",
+            "service_config": {
+              "base_url": "https://api.example.com/v1",
+              "auth_type": "api_key",
+              "auth_param": "X-API-Key",
+              "auth_location": "header"
+            }
+          },
+          "hooks": {
+            "before": "function before(ctx) {\n  var svc = ctx.services['my-api'];\n  if (svc && svc.base_url) ctx.url = svc.base_url;\n  else if (svc && svc.additional_params && svc.additional_params.base_url) ctx.url = svc.additional_params.base_url;\n  else ctx.url = 'https://api.example.com/v1';\n  ctx.url += '/' + (ctx.input.endpoint || 'data');\n  return ctx;\n}",
+            "execute": null,
+            "after": "function after(ctx, data) {\n  if (!data) return data;\n  return { success: true, data: data };\n}"
+          }
+        }
+      },
+      "composition_chain": "Platform segments compose: web \u2192 fetch \u2192 apikey \u2192 my-api. The before hooks run root-to-leaf: web sets headers, fetch sets method, apikey injects the key, my-api sets the URL."
+    },
+    "oauth_services": {
+      "description": "OAuth services require an oauth-provider definition and per-user grants.",
+      "note": "OAuth providers typically need admin setup (redirect URIs, client ID/secret). The tool code just uses the resolved access_token.",
+      "access_pattern": "ctx.services['google-calendar'].access_token \u2014 already refreshed by the resolver"
+    },
+    "standalone_vs_composed": {
+      "standalone": "For one-off integrations: create a tool with hooks.execute that calls fetch() directly. Simpler, faster to build.",
+      "composed": "For API platforms with multiple endpoints: create a segment chain. New tools just parent the segment and inherit auth/URL handling.",
+      "recommendation": "Start standalone. Convert to composed when you have 3+ tools hitting the same API."
+    }
+  }
+}
