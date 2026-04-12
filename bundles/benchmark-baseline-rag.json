@@ -1,0 +1,15 @@
+{
+  "name": "benchmark-baseline-rag",
+  "version": "1.0.0",
+  "title": "Benchmark Baseline RAG",
+  "description": "Traditional top-K retrieval benchmark baseline assets.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": ["benchmark", "baseline"],
+  "dependencies": [
+    {"bundle": "core", "version": ">=1.0.0"}
+  ],
+  "items": [
+    "services/service-benchmark-baseline-rag"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "tool-benchmark-grep-files",
+  "parent_names": ["platform"],
+  "title": "Benchmark: Grep Files",
+  "tags": ["interpret:executable", "interpret:segment", "llm-section:capabilities", "approved"],
+  "content": {
+    "description": "Search benchmark data files for a substring pattern.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "pattern": { "type": "string" },
+        "paths": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["pattern"]
+    },
+    "meta": {
+      "segment": "benchmark-grep-files",
+      "conflicts": [],
+      "description": "Search benchmark file records"
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.pattern) {\n    return { success: false, message: 'No search pattern provided' };\n  }\n\n  const pattern = String(input.pattern).toLowerCase();\n  const bcs = await ctx.rcrt.queryBreadcrumbs(['interpret:benchmark-file'], 500);\n  let filesToSearch = bcs;\n  if (input.paths && input.paths.length > 0) {\n    const pathSet = new Set(input.paths);\n    filesToSearch = bcs.filter(bc => bc.content && pathSet.has(bc.content.file_path));\n  }\n\n  const matches = [];\n  for (const bc of filesToSearch) {\n    if (!bc.content || !bc.content.file_content) continue;\n    const filePath = bc.content.file_path || bc.title;\n    const lines = bc.content.file_content.split('\\n');\n    const matchingLines = [];\n    for (let i = 0; i < lines.length; i++) {\n      if (String(lines[i]).toLowerCase().includes(pattern)) {\n        matchingLines.push({ line_number: i + 1, content: String(lines[i]).trim() });\n      }\n    }\n    if (matchingLines.length > 0) {\n      matches.push({ path: filePath, matches: matchingLines.slice(0, 20) });\n    }\n  }\n\n  const totalMatches = matches.reduce((sum, m) => sum + m.matches.length, 0);\n  return {\n    success: matches.length > 0,\n    pattern: input.pattern,\n    files_matched: matches.length,\n    total_matches: totalMatches,\n    results: matches.slice(0, 50),\n    message: matches.length > 0 ? `Found ${totalMatches} matches in ${matches.length} files for \\\"${input.pattern}\\\"` : `No matches found for \\\"${input.pattern}\\\"`\n  };\n}",
+      "after": null
+    },
+    "permissions": { "net": true },
+    "limits": { "timeout_ms": 15000, "memory_mb": 64 }
+  }
+}

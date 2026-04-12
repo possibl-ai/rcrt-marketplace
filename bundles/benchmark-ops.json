@@ -1,0 +1,17 @@
+{
+  "name": "benchmark-ops",
+  "version": "1.0.0",
+  "title": "Benchmark Ops",
+  "description": "Judge, tuning, and inspection assets for benchmark operations workspaces.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": ["benchmark", "ops"],
+  "dependencies": [
+    {"bundle": "core", "version": ">=1.0.0"}
+  ],
+  "items": [
+    "agents/agent-benchmark-judge",
+    "agents/agent-benchmark-tuner",
+    "tools/tool-benchmark-inspect"
+  ]
+}

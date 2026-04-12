@@ -1,0 +1,19 @@
+{
+  "name": "service-benchmark-baseline-rag",
+  "parent_names": ["platform"],
+  "title": "Benchmark Baseline RAG Surface",
+  "tags": [
+    "interpret:service-def",
+    "service:benchmark-baseline-rag",
+    "approved"
+  ],
+  "content": {
+    "service_id": "benchmark-baseline-rag",
+    "description": "Traditional top-K retrieval surface for benchmark comparison runs.",
+    "retrieval_style": "top_k_flat_prompt",
+    "default_top_k": 8,
+    "uses_context_packets": false,
+    "uses_storyteller_memory": false,
+    "uses_lod": false
+  }
+}

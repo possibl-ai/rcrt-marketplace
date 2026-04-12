@@ -1,0 +1,16 @@
+{
+  "name": "service-benchmark-external-connector",
+  "parent_names": ["platform"],
+  "title": "Benchmark External Surface Connector",
+  "tags": [
+    "interpret:service-def",
+    "service:benchmark-external-connector",
+    "approved"
+  ],
+  "content": {
+    "service_id": "benchmark-external-connector",
+    "description": "Connector definition for benchmark execution surfaces that live outside the standard RCRT inference path.",
+    "connector_type": "benchmark_external_surface",
+    "requires_endpoint": true
+  }
+}

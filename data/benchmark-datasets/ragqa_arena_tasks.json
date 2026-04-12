@@ -1,0 +1,402 @@
+[
+  {
+    "text": "Who owns more vehicles: the person with the highest total bank balance among residents of the same state as the owner of pet 'Eduardo', or the person with the highest total bank balance among residents of the same state as the owner of pet 'Victor'?",
+    "ground_truth": "Linda Robbins"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Dawn', who owns the most vehicles? If there's a tie, who among them is the oldest?",
+    "ground_truth": "Tammy Roberts"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the vehicle with license plate '7D U3378', who does NOT own any pets?",
+    "ground_truth": "George Peterson"
+  },
+  {
+    "text": "Among the 15 people with the highest total bank balance, who lives in the same state as the owner of the pet named 'Dawn'?",
+    "ground_truth": "Susan Booker"
+  },
+  {
+    "text": "Among people living in the same state as the owner of vehicle with license plate '443-JHD' who started their current employment in 2025, whose insurance policy expires first?",
+    "ground_truth": "Haley Perez"
+  },
+  {
+    "text": "Among people living in the same state as the owner of pet 'Adrian', who owns the most vehicles? If there's a tie, who is the oldest?",
+    "ground_truth": "Tammy Roberts"
+  },
+  {
+    "text": "What is the total bank balance of the person who has the most credit cards among all residents of the same state as the owner of the pet named 'Betty'? If there's a tie for most credit cards, use the highest total bank balance as a tiebreaker.",
+    "ground_truth": "$138,439.16"
+  },
+  {
+    "text": "Among people with 4 or more internet accounts who have the same blood type as the owner of pet 'Randall', who lives in the same state as the owner of pet 'Isabel'?",
+    "ground_truth": "Crystal Andrews"
+  },
+  {
+    "text": "How many total financial and property records (bank accounts, credit cards, vehicles, and insurance policies combined) does the person with the highest total bank balance among all residents of the same state as the owner of the pet named 'Ebony' have?",
+    "ground_truth": "14"
+  },
+  {
+    "text": "Among all people who live in the same state as the person with internet username 'reedjustin', who does NOT have any credit cards?",
+    "ground_truth": "David Beck"
+  },
+  {
+    "text": "Who has more credit cards: the person with the highest salary among residents of the same state as the owner of pet 'Caleb', or the person with the highest salary among residents of the same state as the owner of pet 'Charlotte'?",
+    "ground_truth": "Michael Hall"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Betty', who started their employment most recently?",
+    "ground_truth": "Alicia Rich"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Caleb', who does NOT have any credit cards?",
+    "ground_truth": "David Beck"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the highest total bank balance among residents of the same state as the owner of the pet named 'Luis', or the person with the highest total bank balance among residents of the same state as the owner of the pet named 'Alyssa'?",
+    "ground_truth": "Morgan Hunter"
+  },
+  {
+    "text": "What is the total bank balance of the oldest person (by birth date) among those who live in the same state as the owner of the vehicle with license plate 'SMD-631' and have at least one insurance policy?",
+    "ground_truth": "$103,763.64"
+  },
+  {
+    "text": "Who has more credit cards: the person with the most insurance policies among JCB 16 digit card holders (if there's a tie, the one with the highest total bank balance), or the person with the most pets among residents of the same state as the owner of the fish named 'Stacey' (if there's a tie, the one with the highest total bank balance)?",
+    "ground_truth": "Julie Guzman"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Julie', who owns the most pets? If there's a tie, who among them has the highest total bank balance? How many combined bank accounts, vehicles, credit cards, and insurance policies does that person have?",
+    "ground_truth": "17"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Tara', who has the most credit cards? If there's a tie, who among them has the highest total bank balance?",
+    "ground_truth": "Robert White"
+  },
+  {
+    "text": "Who has more insurance policies: the person with the highest total bank balance among residents of the same state as the owner of pet 'Tara', or the person with the highest total bank balance among residents of the same state as the owner of pet 'Ashlee'?",
+    "ground_truth": "Matthew Phillips"
+  },
+  {
+    "text": "Among people who own 3 or more pets, who lives in the same city as the person with internet username 'ashleylewis'?",
+    "ground_truth": "Sherri Wilson"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the internet account with username 'mooredana', whose insurance policy expires the soonest?",
+    "ground_truth": "Kevin Barnes"
+  },
+  {
+    "text": "How many total records (pets, credit cards, insurance policies, bank accounts, and internet accounts combined) does the person with the most vehicles among all residents of the same state as the owner of the pet named 'Dwayne' have?",
+    "ground_truth": "15"
+  },
+  {
+    "text": "Among all people who have an internet account at the same URL as the owner of the vehicle with license plate 'EUB7194', who does NOT own any vehicles?",
+    "ground_truth": "Malik Rivera"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Tara', who has the most bank accounts? If there is a tie, consider the one with the highest total bank balance. How many insurance policies does this person have?",
+    "ground_truth": "3"
+  },
+  {
+    "text": "Who has more insurance policies: the person with the highest salary among residents of the same state as the owner of pet 'Lori', or the person with the highest salary among residents of the same state as the owner of pet 'Helen'?",
+    "ground_truth": "Brian Johnson"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Jose', who has the most pets? If there's a tie, who among them has the most insurance policies? If still tied, who has the most vehicles?",
+    "ground_truth": "Tiffany Johnson"
+  },
+  {
+    "text": "Who has a higher total bank balance: the person with the highest salary among residents of the same state as the owner of the pet named 'Charlotte', or the person with the highest salary among residents of the same state as the owner of the pet named 'Francisco'?",
+    "ground_truth": "James Smith"
+  },
+  {
+    "text": "Among the top 15 people by total bank balance who own at least one vehicle, who lives in the same state as the owner of the pet named 'Austin'?",
+    "ground_truth": "Gregory Luna"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Jose' and own at least one vehicle, whose employment started most recently?",
+    "ground_truth": "Jason Allen"
+  },
+  {
+    "text": "How many total records (bank accounts, vehicles, insurance policies, and internet accounts combined) does the person with the highest total bank balance among residents of the same state as the owner of the pet named 'Betty' have?",
+    "ground_truth": "13"
+  },
+  {
+    "text": "What is the total bank account balance of the person who has the most credit cards among all residents of the same state as the owner of the pet named 'Dawn'?",
+    "ground_truth": "$108,055.32"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Jeanette', who does NOT have any insurance policies?",
+    "ground_truth": "Crystal Fisher"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the highest total bank balance among residents of the same state as the owner of pet 'Gloria', or the person with the highest total bank balance among residents of the same state as the owner of pet 'Betty'?",
+    "ground_truth": "Richard Lambert"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Gloria', who owns the most vehicles? If there's a tie, who among them has the most bank accounts? If still tied, who has the highest total bank balance?",
+    "ground_truth": "Zachary Knight"
+  },
+  {
+    "text": "How many total records (pets + vehicles + credit cards + insurance policies + internet accounts) does the person with the highest total bank balance among residents of the same state as the owner of vehicle with license plate 'W93-OOP' have?",
+    "ground_truth": "10"
+  },
+  {
+    "text": "Who has more credit cards: the person with the most vehicles among residents of the same state as the owner of pet 'Dominique' (using highest total bank balance as a tiebreaker), or the person with the highest salary among residents of the same state as the owner of pet 'Dwayne'?",
+    "ground_truth": "Vickie Esparza"
+  },
+  {
+    "text": "What is the total bank balance of the person with the most insurance policies among all residents of the same state as the owner of the pet named 'Lindsey'? If there's a tie for most insurance policies, consider the one with the highest total bank balance.",
+    "ground_truth": "$131,620.25"
+  },
+  {
+    "text": "Among all vehicle owners who live in the same state as the owner of the vehicle with license plate '270U8', whose insurance policy expires the soonest?",
+    "ground_truth": "Matthew Phillips"
+  },
+  {
+    "text": "How many total records (pets, vehicles, credit cards, internet accounts, and insurance policies combined) does the person with the most credit cards among all residents of the same state as the owner of the pet named 'Dawn' have?",
+    "ground_truth": "18 records"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Victor', who has the most credit cards? If there's a tie, who among them has the most vehicles? If still tied, who has the most bank accounts?",
+    "ground_truth": "Alexis Beltran"
+  },
+  {
+    "text": "Who has more insurance policies: the person with the most vehicles among all holders of the same credit card provider as the owner of license plate 'UOP 980' (using highest total bank balance as tiebreaker), or the person with the most vehicles among all holders of the same credit card provider as the owner of license plate 'LSU 558' (using the same tiebreaker)?",
+    "ground_truth": "Gregory Luna"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the most credit cards among residents of the same state as the owner of the pet named 'Carol' (using highest total bank balance as a tiebreaker), or the person with the most credit cards among residents of the same state as the owner of the pet named 'Frederick' (using the same tiebreaker)?",
+    "ground_truth": "Tammy Roberts"
+  },
+  {
+    "text": "Among people who live in the same state as the owner of the pet named Jasmine and do not own any vehicles, who does not own any pets? If there are multiple, who among them is the oldest?",
+    "ground_truth": "Julie Terry"
+  },
+  {
+    "text": "What is the total bank account balance of the person with the most credit cards among all residents of the same state as the owner of the vehicle with license plate '6UV 087'? If there's a tie for most credit cards, use the highest total bank balance as a tiebreaker.",
+    "ground_truth": "$115,792.97"
+  },
+  {
+    "text": "Among the 15 people with the highest total bank balance, who lives in the same state as the owner of the pet named 'Paige'?",
+    "ground_truth": "Jermaine Gomez"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the most credit cards among residents of the same state as the user with internet username 'catherine65' (using total bank balance as a tiebreaker), or the person with the most credit cards among residents of the same state as the user with internet username 'renee29' (using the same tiebreaker)?",
+    "ground_truth": "Robert White"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Tara', who owns the most vehicles? If there's a tie, who has the most credit cards? If still tied, who has the highest total bank balance?",
+    "ground_truth": "Robert White"
+  },
+  {
+    "text": "Who has more bank accounts: the person with the most vehicles among residents of the same state as the owner of pet 'Ashlee' (using highest total bank balance as a tiebreaker), or the person with the most vehicles among residents of the same state as the user with internet username 'chasemary' (using the same tiebreaker)?",
+    "ground_truth": "Sarah Perez"
+  },
+  {
+    "text": "What is the total bank balance of the person with the most internet accounts among all residents of the same state as the owner of the pet named 'Melvin'? If there's a tie for most internet accounts, consider the one with the highest total bank balance.",
+    "ground_truth": "$163,711.40"
+  },
+  {
+    "text": "Who has more credit cards: the person with the most vehicles among residents of the same state as the owner of the pet named 'Austin' (using total bank balance as a tiebreaker), or the person with the most vehicles among residents of the same state as the owner of the pet named 'Caleb' (using the same tiebreaker)?",
+    "ground_truth": "Gregory Luna"
+  },
+  {
+    "text": "Among the 15 people with the highest total bank account balance, who has the same blood type as the owner of the pet named 'Meagan'?",
+    "ground_truth": "Mitchell Ross"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Becky', who has the most credit cards? If there's a tie, who among them owns the most vehicles?",
+    "ground_truth": "Grant Martinez"
+  },
+  {
+    "text": "What is the combined total bank balance of the person with the most credit cards among residents of the same state as the owner of pet 'Tara', AND the person with the most credit cards among residents of the same state as the owner of pet 'Dawn'? (Use highest total bank balance as a tiebreaker if there's a tie for most credit cards.)",
+    "ground_truth": "$234,694.36"
+  },
+  {
+    "text": "Among people who have exactly 6 bank accounts, who owns a vehicle with the same make as a vehicle owned by the owner of the pet named 'Ana'?",
+    "ground_truth": "Joshua Smith"
+  },
+  {
+    "text": "What is the total bank balance of the person with the most internet accounts among all residents of the same state as the owner of the pet named 'Gloria'? If there's a tie for most internet accounts, use the highest total bank balance as a tiebreaker.",
+    "ground_truth": "$130,196.23"
+  },
+  {
+    "text": "Who owns more pets: the person with the most credit cards among people who share the same blood type as the owner of the pet named 'Andre' (using highest total bank balance as a tiebreaker), or the person with the most credit cards among people who share the same blood type as the owner of the pet named 'Antonio' (using the same tiebreaker)?",
+    "ground_truth": "Mark Barber"
+  },
+  {
+    "text": "Among all people who live in the same state as the owner of the pet named 'Francisco', who has the most credit cards? If there's a tie, who among them has the highest total bank account balance?",
+    "ground_truth": "Lisa Williams"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the most insurance policies among residents of the same state as the owner of the pet named 'Gloria' (using total bank balance as tiebreaker if tied), or the person with the most insurance policies among residents of the same state as the owner of the pet named 'Lori' (using the same tiebreaker)?",
+    "ground_truth": "Brian Johnson"
+  },
+  {
+    "text": "Who has a higher total bank account balance: the person with the highest salary among residents of the same state as the person with internet username 'jerry57', OR the person with the highest salary among residents of the same state as the person with internet username 'kevin66'?",
+    "ground_truth": "James Smith"
+  },
+  {
+    "text": "What is the total bank balance of the person with the most vehicles among residents of the same state as the owner of pet 'Cesar'? If there's a tie for most vehicles, use highest total bank balance as the tiebreaker.",
+    "ground_truth": "$147,549.67"
+  },
+  {
+    "text": "What is the total bank balance of the person with the highest bank balance among residents of the same state as the owner of pet 'Marcus' who have exactly 5 credit cards?",
+    "ground_truth": "$163,842.23"
+  },
+  {
+    "text": "Who has more bank accounts: the person with the highest total bank balance among residents of the same state as the owner of pet 'Betty', or the person with the most credit cards among residents of the same state as the owner of pet 'Alyssa'? (Use total bank balance as a tiebreaker if there's a tie for most credit cards.) If tied on bank accounts, return the person with the higher total bank balance.",
+    "ground_truth": "Richard Dean"
+  },
+  {
+    "text": "Who has more insurance policies: the person with the highest salary among residents of the same state as the owner of the vehicle with license plate 'LMF 674', OR the person with the highest salary among residents of the same state as the owner of the vehicle with license plate 'HPG 599'?",
+    "ground_truth": "Steven Martin"
+  },
+  {
+    "text": "What is the combined bank balance of the 3 people with the most insurance policies among residents of the same state as the owner of pet 'Victor'?",
+    "ground_truth": "$173,519.82"
+  },
+  {
+    "text": "Among all people who live in the same state as the person with internet username 'nrowe', who has the most bank accounts? If there's a tie, who has the highest total bank account balance?",
+    "ground_truth": "Matthew Phillips"
+  },
+  {
+    "text": "Who has more insurance policies: the person with the highest salary among residents of the same state as the owner of pet 'Wesley', or the person with the highest salary among residents of the same state as the owner of pet 'Dominique'?",
+    "ground_truth": "Emily Schmidt"
+  },
+  {
+    "text": "Who owns more pets: the person with the most vehicles among residents of the same state as the owner of pet 'Lindsey' (using highest total bank balance as tiebreaker), or the person with the most vehicles among residents of the same state as the owner of pet 'Tanner' (using the same tiebreaker)?",
+    "ground_truth": "Diana Garcia"
+  },
+  {
+    "text": "Who has more credit cards: the person with the highest salary among those with the same blood type as the owner of pet 'Frederick', OR the person with the highest salary among those with the same blood type as the owner of pet 'Tommy'?",
+    "ground_truth": "Judy Bender"
+  },
+  {
+    "text": "Who has more vehicles: the person with the most credit cards among residents of the same state as the owner of pet 'Molly' (using total bank balance as tiebreaker if tied for most credit cards), OR the person with the most credit cards among residents of the same state as the owner of pet 'Charlotte' (using the same tiebreaker)?",
+    "ground_truth": "Mark Barber"
+  },
+  {
+    "text": "Who owns more pets: the person with the most credit cards among residents of the same state as the owner of pet 'Dwayne' (using total bank balance as tiebreaker if tied), or the person with the most credit cards among residents of the same state as the owner of pet 'Ebony' (using the same tiebreaker)?",
+    "ground_truth": "Thomas Smith"
+  },
+  {
+    "text": "Who has more credit cards: the person with the highest salary among residents of the same state as the owner of pet 'Caleb', or the person with the highest salary among residents of the same state as the owner of pet 'Becky'?",
+    "ground_truth": "Michael Hall"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the most credit cards among Mastercard holders who live in the same state as the owner of pet 'Betty' (using total bank balance as tiebreaker if tied), OR the person with the most credit cards among Discover cardholders who live in the same state as the owner of pet 'Mackenzie' (using the same tiebreaker)? If tied on vehicles, return the person with the higher total bank balance.",
+    "ground_truth": "Bonnie Robertson"
+  },
+  {
+    "text": "Who owns more pets: the person with the highest total bank balance among holders of the same credit card provider as the owner of pet 'Melvin', OR the person with the highest total bank balance among holders of the same credit card provider as the owner of pet 'Ruth'?",
+    "ground_truth": "Mitchell Ross"
+  },
+  {
+    "text": "Who has more internet accounts: the person with the highest total bank balance among residents of the same state as the owner of pet 'Tara', OR the person with the highest total bank balance among residents of the same state as the owner of pet 'Victor'?",
+    "ground_truth": "Linda Robbins"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the highest salary among residents of the same state as the owner of vehicle with license plate '042 IEW', OR the person with the highest salary among residents of the same state as the owner of vehicle with license plate '020-WNY'?",
+    "ground_truth": "Brian Johnson"
+  },
+  {
+    "text": "Who has more credit cards: the person with the most vehicles among residents of the same state as the owner of vehicle with license plate '41L G89' (using total bank balance as tiebreaker if tied for most vehicles), OR the person with the most vehicles among residents of the same state as the owner of vehicle with license plate '4GO N78' (using the same tiebreaker)?",
+    "ground_truth": "Kimberly Mason"
+  },
+  {
+    "text": "Among people with the highest total bank balance in their state, who owns the most vehicles? If tied, who is oldest?",
+    "ground_truth": "Brenda Weber"
+  },
+  {
+    "text": "Who owns more insurance policies: the person with the oldest vehicle among residents of the same state as the user with internet username 'alexshah' (using highest total bank balance as a tiebreaker if tied for oldest vehicle), OR the person with the oldest vehicle among residents of the same state as the user with internet username 'erik05' (using the same tiebreaker)?",
+    "ground_truth": "Karen Anderson"
+  },
+  {
+    "text": "Among people living in the same state as the owner of vehicle with license plate '123-DJR', whose credit card expires first?",
+    "ground_truth": "Katie Wells"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the most insurance policies among residents of the same state as the owner of pet 'Mackenzie' (using highest total bank balance as a tiebreaker if tied for most insurance policies), OR the person with the most insurance policies among residents of the same state as the owner of pet 'Jose' (using the same tiebreaker)?",
+    "ground_truth": "Tiffany Johnson"
+  },
+  {
+    "text": "Who has more credit cards: the person with the oldest vehicle among those who share the same blood type as the owner of pet 'Carol' (using total bank balance as a tiebreaker if multiple people have the same oldest vehicle year), OR the person with the oldest vehicle among those who share the same blood type as the owner of pet 'Antonio' (using the same tiebreaker)?",
+    "ground_truth": "Patrick Guzman"
+  },
+  {
+    "text": "Who owns more pets: the person with the oldest vehicle among Auto insurance policy holders who live in the same state as the owner of vehicle with license plate 'QYM 310' (using total bank balance as tiebreaker if tied for oldest vehicle), OR the person with the oldest vehicle among Auto insurance policy holders who live in the same state as the owner of vehicle with license plate 'R40 7KJ' (using the same tiebreaker)?",
+    "ground_truth": "Paul Lucas"
+  },
+  {
+    "text": "Who owns more pets: the person with the most vehicles among residents of the same state as the owner of pet 'Alyssa' (using total bank balance as tiebreaker if tied for most vehicles), OR the person with the most vehicles among residents of the same state as the owner of pet 'Gloria' (using the same tiebreaker)?",
+    "ground_truth": "Zachary Knight"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the highest salary among all holders of the same insurance type as the owner of pet 'Dawn', OR the person with the highest salary among all holders of the same insurance type as the owner of pet 'Allen'?",
+    "ground_truth": "Amanda Sellers"
+  },
+  {
+    "text": "Who has more insurance policies: the person with the highest salary among holders of the same credit card provider as the owner of vehicle with license plate '699 0026', OR the person with the highest salary among holders of the same credit card provider as the owner of vehicle with license plate 'UOP 980'?",
+    "ground_truth": "Katherine Greene"
+  },
+  {
+    "text": "How many total records (credit cards + vehicles + bank accounts + insurance policies + internet accounts) does the person with the most credit cards among residents of the same state as the owner of the pet named 'Dawn' have?",
+    "ground_truth": "22"
+  },
+  {
+    "text": "Who has more credit cards: the person with the most internet accounts among holders of the same credit card provider as the owner of pet 'Ruth' (using total bank balance as tiebreaker if tied for most internet accounts), OR the person with the most internet accounts among holders of the same credit card provider as the owner of pet 'Luis' (using the same tiebreaker)? If tied on credit cards, return the person with the higher total bank balance.",
+    "ground_truth": "Mitchell Ross"
+  },
+  {
+    "text": "Among people who live in the same state as the owner of the pet named 'Todd' the dog, who does NOT have any employment records? If there are multiple, who among them is the oldest?",
+    "ground_truth": "Jocelyn White"
+  },
+  {
+    "text": "Who has more insurance policies: the person with the most credit cards among residents of the same state as the owner of pet 'Jose' (using highest total bank balance as a tiebreaker if tied for most credit cards), OR the person with the most credit cards among residents of the same state as the owner of pet 'Dominique' (using the same tiebreaker)? If tied on insurance policies, return the person with the higher total bank balance.",
+    "ground_truth": "Christine Martinez"
+  },
+  {
+    "text": "Who has the higher total bank balance: the person with the most pets among those who share the same medical condition as the owner of vehicle with license plate '94MR3' (using highest salary as a tiebreaker if there's a tie for most pets), OR the person with the most pets among those who share the same medical condition as the owner of vehicle with license plate '456Z' (using the same tiebreaker)?",
+    "ground_truth": "Michael Ramirez"
+  },
+  {
+    "text": "Who owns more vehicles: the person with the highest salary among residents of the same state as the user with internet username 'gcook', OR the person with the highest salary among residents of the same state as the user with internet username 'margaretjones'?",
+    "ground_truth": "Madison Montoya"
+  },
+  {
+    "text": "Who has more credit cards: the person with the most vehicles (using total bank balance as a tiebreaker) among residents of the same state as the owner of pet 'Alyssa', OR the person with the most vehicles (using the same tiebreaker) among residents of the same state as the owner of pet 'Eduardo'?",
+    "ground_truth": "Tammy Roberts"
+  },
+  {
+    "text": "Who has more credit cards: the person with the highest total bank balance among those who share the same medical condition as the owner of vehicle with license plate 'E98 3DX', OR the person with the highest total bank balance among those who share the same medical condition as the owner of vehicle with license plate 'ZTK 875'?",
+    "ground_truth": "Mitchell Ross"
+  },
+  {
+    "text": "Who has more credit cards: the person with the highest total bank balance among holders of the same credit card provider as the owner of pet 'Andre', OR the person with the highest total bank balance among holders of the same credit card provider as the owner of pet 'Marcus'?",
+    "ground_truth": "Mitchell Ross"
+  },
+  {
+    "text": "Who has more pets: the person with the highest total bank balance among people who share the same blood type as the user with internet username 'byoung', OR the person with the highest total bank balance among people who share the same blood type as the owner of pet 'Briana'?",
+    "ground_truth": "William Jones"
+  },
+  {
+    "text": "Who has more pets: the person with the highest total bank balance among people who share the same medical condition as the owner of the vehicle with license plate '667 TL3', OR the person with the highest total bank balance among people who share the same medical condition as the owner of the vehicle with license plate 'MQD 501'?",
+    "ground_truth": "Mitchell Ross"
+  },
+  {
+    "text": "Who owns more vehicles: the oldest person (by date of birth) among holders of the same credit card provider as the owner of pet 'Kristina', OR the oldest person among holders of the same credit card provider as the owner of pet 'Marilyn'?",
+    "ground_truth": "Jocelyn White"
+  },
+  {
+    "text": "Who has the higher total bank balance: the person with the highest salary among those who share the same job title as the user with internet username 'thomashopkins', OR the person with the highest salary among those who share the same job title as the user with internet username 'brandy15'?",
+    "ground_truth": "Mark Barber"
+  },
+  {
+    "text": "Who has more pets: the person with the most vehicles (using total bank balance as a tiebreaker) among people who have a credit card with the same expiry date as the owner of pet 'Ruth', OR the person with the most vehicles (using the same tiebreaker) among people who have a credit card with the same expiry date as the owner of pet 'Andre'?",
+    "ground_truth": "Emma Ortiz"
+  },
+  {
+    "text": "Who has more insurance policies: the person with the highest total bank balance among residents of the same state as the owner of pet 'Caleb', OR the person with the highest total bank balance among residents of the same state as the owner of pet 'Ebony'?",
+    "ground_truth": "Tiffany Johnson"
+  }
+]

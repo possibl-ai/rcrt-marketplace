@@ -1,0 +1,18 @@
+{
+  "name": "benchmark-baseline-tools",
+  "version": "1.0.0",
+  "title": "Benchmark Baseline Tools",
+  "description": "Traditional tool-using benchmark baseline assets.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": ["benchmark", "baseline"],
+  "dependencies": [
+    {"bundle": "core", "version": ">=1.0.0"}
+  ],
+  "items": [
+    "agents/agent-benchmark-tools",
+    "tools/tool-benchmark-airline",
+    "tools/tool-benchmark-open-files",
+    "tools/tool-benchmark-grep-files"
+  ]
+}

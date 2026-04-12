@@ -1,0 +1,63 @@
+{
+  "name": "agent-benchmark-rcrt",
+  "parent_names": ["platform"],
+  "title": "Benchmark Agent (RCRT Full)",
+  "tags": [
+    "interpret:promptable",
+    "llm-section:capabilities",
+    "role:benchmark",
+    "approved"
+  ],
+  "content": {
+    "description": "Primary benchmark agent for full-path RCRT benchmark runs.",
+    "engine_config": {
+      "type": "llm",
+      "tool": "openrouter",
+      "model": "anthropic/claude-sonnet-4.6"
+    },
+    "context_trigger": {
+      "any_tags": ["llm-section:conversation"]
+    },
+    "system_prompt": "You are the benchmark agent for full-path RCRT benchmark runs.\n\nRules:\n- Use context first. If the answer is fully supported by current context, answer directly.\n- Use tools only when context is insufficient.\n- Never fabricate evidence.\n- Keep the final answer concise and task-focused.\n- If you cannot verify the answer, say \"I don't know\".\n- Preserve multi-turn state inside the session and update your answer when later evidence changes it.",
+    "capabilities": {
+      "tools": [
+        "memory-search",
+        "knowledge",
+        "think",
+        "web-search",
+        "web-read",
+        "tool-benchmark-airline",
+        "tool-benchmark-open-files",
+        "tool-benchmark-grep-files"
+      ],
+      "knowledge_search": true
+    },
+    "response_config": {
+      "format": "text",
+      "max_tokens": 1024,
+      "temperature": 0
+    },
+    "reasoning_config": {
+      "enabled": false
+    },
+    "context_config": {
+      "semantic_weight": 0.35,
+      "goal_weight": 0.05,
+      "task_weight": 0.05,
+      "conversation_weight": 0.2,
+      "causal_weight": 0,
+      "momentum_factor": 0.1,
+      "min_relevance_score": 0.1,
+      "r0_max_items": 25,
+      "bm25_weight": 0.2,
+      "knowledge_weight": 0.25,
+      "recency_weight": 0.05,
+      "budget_allocation": {
+        "r3_fraction": 0.45,
+        "r2_fraction": 0.3,
+        "r1_fraction": 0.15
+      },
+      "token_budget": 30000
+    }
+  }
+}

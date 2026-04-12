@@ -1,0 +1,31 @@
+{
+  "name": "tool-benchmark-open-files",
+  "parent_names": ["platform"],
+  "title": "Benchmark: Open Files",
+  "tags": ["interpret:executable", "interpret:segment", "llm-section:capabilities", "approved"],
+  "content": {
+    "description": "Read benchmark data files by path.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["paths"]
+    },
+    "meta": {
+      "segment": "benchmark-open-files",
+      "conflicts": [],
+      "description": "Open benchmark file records"
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  if (!input.paths || input.paths.length === 0) {\n    return { success: false, message: 'No file paths provided' };\n  }\n\n  const results = [];\n  for (const filePath of input.paths) {\n    try {\n      const bcs = await ctx.rcrt.queryBreadcrumbs(['interpret:benchmark-file'], 500);\n      const match = bcs.find(bc => bc.content && bc.content.file_path === filePath);\n      if (match) {\n        results.push({ path: filePath, content: match.content.file_content || '', found: true });\n      } else {\n        results.push({ path: filePath, content: '', found: false, error: `File not found: ${filePath}` });\n      }\n    } catch (e) {\n      results.push({ path: filePath, content: '', found: false, error: e.message });\n    }\n  }\n\n  const found = results.filter(r => r.found).length;\n  return { success: found > 0, files: results, message: `Read ${found}/${input.paths.length} files` };\n}",
+      "after": null
+    },
+    "permissions": { "net": true },
+    "limits": { "timeout_ms": 15000, "memory_mb": 64 }
+  }
+}

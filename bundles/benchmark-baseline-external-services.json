@@ -1,0 +1,15 @@
+{
+  "name": "benchmark-baseline-external-services",
+  "version": "1.0.0",
+  "title": "Benchmark Baseline External Services",
+  "description": "External connector assets for benchmark comparison surfaces.",
+  "scope": "workspace",
+  "auto_install": false,
+  "tags": ["benchmark", "baseline"],
+  "dependencies": [
+    {"bundle": "core", "version": ">=1.0.0"}
+  ],
+  "items": [
+    "services/service-benchmark-external-connector"
+  ]
+}

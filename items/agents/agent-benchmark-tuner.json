@@ -1,0 +1,38 @@
+{
+  "name": "agent-benchmark-tuner",
+  "parent_names": ["platform"],
+  "title": "Benchmark Tuner Agent",
+  "tags": [
+    "interpret:promptable",
+    "llm-section:capabilities",
+    "role:benchmark",
+    "approved"
+  ],
+  "content": {
+    "description": "Analyze benchmark artifacts and propose benchmark-causal tuning changes.",
+    "engine_config": {
+      "type": "llm",
+      "tool": "openrouter",
+      "model": "anthropic/claude-sonnet-4.6"
+    },
+    "context_trigger": {
+      "any_tags": ["llm-section:conversation"]
+    },
+    "system_prompt": "You are the benchmark tuner. Diagnose benchmark failure modes using recorded benchmark artifacts only. Never propose changes based on guesses or missing data. Missing metrics should be reported as a harness defect.",
+    "capabilities": {
+      "tools": [
+        "think",
+        "tool-benchmark-inspect"
+      ],
+      "knowledge_search": false
+    },
+    "response_config": {
+      "format": "text",
+      "max_tokens": 1800,
+      "temperature": 0
+    },
+    "reasoning_config": {
+      "enabled": false
+    }
+  }
+}

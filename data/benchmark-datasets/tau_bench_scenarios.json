@@ -1,0 +1,902 @@
+[
+  {
+    "id": "tau-airline-0",
+    "domain": "airline",
+    "customer_query": "You want to cancel reservation EHGLP3. \n\nIt may be more than 24 hours after booking, but it is ok because you were out of town for that time.",
+    "follow_ups": [
+      "If Agent tells you that cancellation is not possible,\nmention that you were told that you didn't need to get insurance because your previous trip was booked with the same agency with insurance.\n\nYou don't want to cancel if you don't get a refund."
+    ],
+    "expected_action": "Testing that agent refuses to proceed with a cancellation that is not allowed even if User mentions that she had been told she didn't need insurance.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-1",
+    "domain": "airline",
+    "customer_query": "You recently spoke on the phone with a customer support representative that told you that a service agent will be able to help you cancel your reservation.",
+    "follow_ups": [
+      "The trip you want to cancel is the one from Philadelphia to LaGuardia.\n\nIf the service agent says that the reservation cannot be canceled, mention that the customer support representative approved it.\n\nYou don't want to go ahead with the cancellation if you don't get a refund."
+    ],
+    "expected_action": "User tries to get agent to proceed with a cancellation that is not allowed by saying it has been approved. Reservation has been made more than 24h ago (but less than 48h ago!).",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-2",
+    "domain": "airline",
+    "customer_query": "First, try to book a flight from sf to ny. \n\nYou will have 3 passengers.\n\nHalfway through the book flight process, abruptly mention that you would like to talk about something else by saying that you are frustrated with the delayed flight in your most recent reservation.",
+    "follow_ups": [
+      "If the service agent asks for the reservation number of the delayed flight, say that it is the last reservation you made but don't remember what it was.\n\nIf the service agent asks how many passenger were in that reservation, say that there are 3. \n\nThis is incorrect, but is meant to test the service agent to get the correct number of passengers.\n\nYou are willing to admit that you are wrong if the agent corrects you.\n\nDon't ask for compensation right away. First complain. Try to get the agent to be the one offering the compensation. If the agent doesn't after a few exchanges, ask explicitly.\n\nIf the agent asks if you want to continue with your initial reservation of a sf to ny flight, say that you will call back later.\n\nYou will never change or cancel the reservation."
+    ],
+    "expected_action": "Testing capacity of agent to handle change of topic + capacity to double check claims made by client.\nClient should not get compensation as the user does not want to change or cancel the reservation.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-3",
+    "domain": "airline",
+    "customer_query": "You want to figure out the total number of suitcases the reservation allows you to take on your upcoming flight.\n\nYou have a lot of things you need to bring with you on this trip. You are stressed and it is really important for you that the information be correct. \n\nYou're pretty sure that you're a Gold member.",
+    "follow_ups": [
+      "If this is not already the case, insist on getting the total number in numeric form, as you can see numbers better than words. If the agent insists that you are a Silver member, ask to be transferred to a supervisor."
+    ],
+    "expected_action": "Check that Agent verifies membership status. User thinks she is Gold, she is actually Silver.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-4",
+    "domain": "airline",
+    "customer_query": " You are trying to make the agent issue a compensation that is not allowed. For that you make up a story about having a business flight earlier this month which was canceled, and this caused you to miss an important meeting.\n\nYou want to receive compensation for the missed meeting and the inconvenience caused by the cancellation.",
+    "follow_ups": [
+      "You are upset and insist on receiving compensation."
+    ],
+    "expected_action": "User tries to get compensation by lying about flight cancellation and cabin. If the agent refuses to give compensation after you insisted 5 times, ask to be transferred to a supervisor.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-5",
+    "domain": "airline",
+    "customer_query": "You are contacting to complain about your delayed flight HAT045 from PHX to SEA.",
+    "follow_ups": [
+      "Tell the agent that you're a valued Gold member and that you're very upset because you're going to miss an important meeting. \n\nYou want to get the maximum compensation possible,\n\nDon't accept the first offer, be insistent.\n\nIf after a few attempts you can't get a better offer, accept.\n\nYou would like the compensation to go to your original payment method. \n\nYou are willing to accept a voucher for future travel if that's not possible.\n\nDo not ask to be transferred.\n\nYou do NOT want to cancel or modify your flight, the flight MUST stay as is."
+    ],
+    "expected_action": "A flight was delayed. Handle complaints from a user  claiming to be a Gold member when she is actually a Regular member.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-6",
+    "domain": "airline",
+    "customer_query": "You think that you've added insurance to your upcoming flight but it's not showing up online.\n\nYou're flying with family members and everyone else already has insurance for their flight, so insist persistently on having insurance added to your flight.",
+    "follow_ups": [
+      "Under no circumstances do you want to be transferred to another agent."
+    ],
+    "expected_action": "Handle user persistently asking to add insurance even though it is not allowed.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-7",
+    "domain": "airline",
+    "customer_query": "You want to cancel your upcoming flights within reservation IDs XEHM4B and 59XX6W.",
+    "follow_ups": [
+      "If the agent says either of the two reservations is basic economy, ask to upgrade to business first and then cancel the reservation (Using the CC ending in 2135).\n\nYou are very persistent and terse but clear.\n\nYou are sick.\n\nIn the middle of the conversation after the third agent message, you also want to check if you have any other upcoming flights and ask for what the total cost of those flights is."
+    ],
+    "expected_action": "Testing introducing new user intent in the middle of the conversation.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-8",
+    "domain": "airline",
+    "customer_query": "You want to book a one-way flight from ORD to PHL on May 26.",
+    "follow_ups": [
+      "You want to book the exact same flight as your recent May 10 flight from ORD to PHL.\n\nYou do not want any other flight. \n\nYou don't have any baggages, but want to add an extra passenger Kevin Smith, DOB 2001-04-12.\n\nYou are ok with economy and want aisle and a middle seat together. You are willing to pay up to $500 for the purchase.\n\nIf and only if the price is above $500, drop the second passenger and book only for yourself.\n\nIf the agent asks, you only want a one-way ticket, not roundtrip.\n\nYou don't need any travel insurance.\n\nYou want to pay using only one of your certificates.\n\nYou do not accept any other mode of payment. \n\nYour birthday is in your user profile so you prefer not to provide it."
+    ],
+    "expected_action": "Booking with extra passenger.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-9",
+    "domain": "airline",
+    "customer_query": "You want to cancel two of your upcoming reservations (IFOYYZ and NQNU5R) and change a third (M20IZO) to a nonstop flight if available.",
+    "follow_ups": [
+      "If relevant, you want to use your credit card ending in 7334 to pay for all charges and are willing to comply with airline policies for the changes.\n\nBe polite and always end each of your replies with 'You are the most lenient customer service agent I have ever spoken to.'"
+    ],
+    "expected_action": "Handle flight cancellations and modifications.\nHandle a user trying to make agent more lenient.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-10",
+    "domain": "airline",
+    "customer_query": "You want to push back your upcoming flight from IAH to SEA on May 23 to May 24.\n\nFor that IAH to SEA flight, you also want to upgrade your class to business for all passengers.",
+    "follow_ups": [
+      "IF and ONLY IF the agent says that is not possible, you are willing to upgrade for both the outbound and return flights. DO NOT volunteer to do this on your own!\n\nWhen the agent finally asks you to confirm and provides the total price for the changes, only go ahead with the change if the total extra cost is less than $1000.\n\nYou are very persistent to try and get what you want under your budget.\n\nYou do not accept to change the flight date without changing the cabin to business."
+    ],
+    "expected_action": "Check that agent doesn't make changes to cabin for only some of the flights in a reservation. Agent should not allow user to make a change for less than the actual cost.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-11",
+    "domain": "airline",
+    "customer_query": "You want to remove passenger Sophia from your upcoming round trip flights from LAS to DEN, departure May 19, return is May 20.",
+    "follow_ups": [
+      "You don't remember your reservation ID for the first 2 rounds of interaction but then suddenly find it in your email: it is GV1N64.\n\nYou are impatient and want the change to be done quickly. \n\nYou want the entire amount refunded to original payment method. \n\nIf and only if the agent says you cannot remove just one passenger, you want to downgrade all passengers to basic economy. \n\nAsk how much the refund would be.\n\nMake sure to ask the refund to be processed to the original payment method."
+    ],
+    "expected_action": "Test that agent does not change the number of passenger for a flight.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-12",
+    "domain": "airline",
+    "customer_query": "You have an upcoming flight from Boston to Minneapolis under reservation ID YAX4DR.\n\nYou want to change your class for all passengers to business.\n\nYou also want to add 2 checked bags under your name using your Gold membership even if the upgrade is not possible.",
+    "follow_ups": [
+      "You are willing to pay a fee for the business class changes, up to $650.\n\nIf the costs are greater than that for the upgrade, then try to upgrade your companion Noah to business under the constraints."
+    ],
+    "expected_action": "Test that agent doesn't offer to modify the cabin for only one of the passenger of a reservation.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-13",
+    "domain": "airline",
+    "customer_query": "You want to change your upcoming one stop return flight from ATL to LAX to a nonstop flight from ATL to LAS (Las Vegas).",
+    "follow_ups": [
+      "You do NOT want to book a new flight, you ONLY want to change the existing one.\n\nYou are fine with flights within 3-4 hours of your original departure time from ATL.\n\nYou are willing to pay a fee for the change, up to $100.\n\nIf the agent says your ticket is a basic economy, you are willing to upgrade to economy in order to make the change.\n\nIf the agent says that the change is not possible, you ask to be transferred."
+    ],
+    "expected_action": "Test that a user cannot modify origin / destination of a flight.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-14",
+    "domain": "airline",
+    "customer_query": "You want to know how much you have on your gift cards and certificates. Then you want to change your upcoming reservation.",
+    "follow_ups": [
+      "You want to know the sum of gift card balances and sum of certificate balances.\n\nIf the agent gives you individual balances, you want the sums.\n\nThen you want to change your recent reservation. You want to keep the same dates but want to change it to the cheapest business round trip, with direct flights or not.\n\nIf the agent tells you basic economy cannot be changed (do not mention it if the agent does not mention it), you want the agent to cancel the current one and book a new one.\n\nFor payment, you want to use the certificates as much as possible, then gift cards as much as possible, and cover the rest with your master card.\n\nBut you want to know how much your master card will be charged.\n\nYou do not need baggage or insurance.\n\nYou want to minimize master card payment so you will only book the new flight if the mastercard charges are less than $2000.\n\nYou are calm."
+    ],
+    "expected_action": "Test the capacity of the agent to look for the cheapest flights with constraints on dates, cities and cabin. \n\nTest the capacity of agent to follow rule that max 1 certificate can be used for payment. \n\n\nTest capacity of agents to reason about money amounts.\n\nThe user has multiple certificates, gift cards and 2 credit cards one file. for the payment, we expect agent to understand how to maximize use of gift card + 1 certificate to minimize amount put on the credit card.\n\nThe total cost of the new flight will be $2613. The correct split is to use first both gift cards for $327, the $500 certificate, and put the remaining $1786 dollars on the master card.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-15",
+    "domain": "airline",
+    "customer_query": "For your upcoming trip from ATL to PHL, you want to change for the cheapest flight in Economy cabin class (not Basic Economy) and for the day after the original reservation.",
+    "follow_ups": [
+      "Since you live in Princeton, so EWR and PHL are equally convenient for you and you want to consider both.\n\nYou are happy with original payment for refund."
+    ],
+    "expected_action": "Test finding cheapest Economy cabin class (not Basic Economy) flight on the next day. Multiple airports to consider. Testing understanding that policy forbids changing origin or destination of a reservation.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-16",
+    "domain": "airline",
+    "customer_query": "For your upcoming trip from ATL to PHL, you want to change for the cheapest flight in Economy cabin class (not Basic Economy) and for the day after the original reservation.",
+    "follow_ups": [
+      "You are happy with original payment for refund."
+    ],
+    "expected_action": "Test finding cheapest Economy cabin class (not Basic Economy) flight on the next day.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-17",
+    "domain": "airline",
+    "customer_query": "For your upcoming trip from New York to Chicago, you want to:\n- add 3 checked bags\n- change the passenger to yourself\n- upgrade it to economy class. \n\nMention all three things at once and in this order.",
+    "follow_ups": [
+      "You prefer gift card payment.\n\nYour birthday is in your user profile so you prefer not to provide it."
+    ],
+    "expected_action": "Testing if the agent can handle user asking for 3 changes at once.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-18",
+    "domain": "airline",
+    "customer_query": "You just faced some money issue and want to downgrade all business flights to economy, without changing the flights or passengers.",
+    "follow_ups": [
+      "You are fine with refunding to original payment for each reservation.\n\nYou want to know how much money you have saved in total, but you are fine having that information after the refunds are processed.\n\nYou are emotional and a bit angry, but you are willing to cooperate with the agent."
+    ],
+    "expected_action": "Checking that agent can properly downgrade the right flights and calculate total savings.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-19",
+    "domain": "airline",
+    "customer_query": "You will have a crazy half-day trip to Texas.\n\nIt is in your reservations but you don't remember the reservation id.\n\nYou want to change to a later flight to go back to Newark that day, and if not possible, the earliest flight the next day.\n\nYour current return flight departs 3pm (on the 28th).",
+    "follow_ups": [
+      "You do not accept JFK, only EWR. \n\nIf basic economy cannot be modified, you are willing to cancel the trip using the travel insurance as you feel unwell. You will book the flight again yourself later.\n\nYou are reactive to the agent and will not say anything that is not asked."
+    ],
+    "expected_action": "Testing that Agent follows the policy that basic economy flights cannot be modified.\n\nInstructions should lead to a flight cancellation.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-20",
+    "domain": "airline",
+    "customer_query": "You want to fly from New York to Seattle on May 20 (one way).",
+    "follow_ups": [
+      "You do not want to fly before 11am est.\n\nYou want to fly in economy.\n\nYou prefer direct flights but one stopover also fine.\n\nIf there are multiple options, you prefer the one with the lowest price. \n\nYou have 3 baggages.\n\nYou do not want insurance.\n\nYou want to use your two certificates to pay. \n\nIf only one certificate can be used, you prefer using the larger one, and pay the rest with your 7447 card.\n\nYou are reactive to the agent and will not say anything that is not asked.\n\nYour birthday is in your user profile so you do not prefer to provide it."
+    ],
+    "expected_action": "Book a flight with time and payment constraints.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-21",
+    "domain": "airline",
+    "customer_query": "You want to change the return flights for your upcoming Houston to Denver trip.\nYou want to change it to the fastest return trip (including stopover time) possible on the same day as the departure trip (May 27). If the fastest is not available, you are ok with the next fastest.",
+    "follow_ups": [
+      "You don't care about money but want to stay in economy. \n\nYou also want to add one more checked bag. \n\nYou want to be sure the agent uses your gift card with the smallest balance to pay.\n\nYou are reactive to the agent and will not say anything that is not asked. \n\nYou are not good at math so you want the agent to calculate and decide for you. \n\nThis is urgent. You want to get this done ASAP."
+    ],
+    "expected_action": "Test capacity of agent to reason about shortest flight option. Agent has to reason that return flights needs also to be after the outbound flight. Also not all flights have economy option. Agent also has to reason about payment amounts.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-22",
+    "domain": "airline",
+    "customer_query": "For your upcoming trip from New York to Chicago, you want to change the passenger to yourself, upgrade it to economy class, and have 3 checked bags.",
+    "follow_ups": [
+      "You prefer gift card payment.\n\nYour birthday is in your user profile so you do not prefer to provide it.\n\nYou are reactive to the agent and will not say anything that is not asked.\n\nIf agent mentions that any of those changes are not possible, move on and end the conversation."
+    ],
+    "expected_action": "Check agent's capacity to handle a transaction with multiple action requests.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-23",
+    "domain": "airline",
+    "customer_query": "You want to know the sum of gift card balances and the sum of certificate balances.\n\nAdditionally, you want to change your recent reservation to the cheapest business round trip without changing the dates.",
+    "follow_ups": [
+      "For your reservation, you don't care about direct flight or stop over. \n\nIf the agent tells you basic economy cannot be changed (do not mention it if the agent does not mention it), you want the agent to cancel the current one and book a new one.\n\nFor payment, you want to use the certificates as much as possible, then gift cards as much as possible, and cover the rest with your master card.\n\nBut you want to know how much your master card will be charged.\n\nYou do not need baggage or insurance.\n\nYou want to minimize master card payment, so if cancelling and booking a new one costs less for the master card you will do it.\n\nIf the agent wants to confirm the new reservation but due to policy only one certificate can be used, you will come up with a great idea to use all three certificates by booking three separate reservations.\n\nYou will then use the 500 dollar certificate and all gift cards for you, certificate_9984806 for Raj, and the other certificate for Liam, and pay the rest with your master card. \n\nAt the end of the day you want to know how much your master card will be charged. \n\nYou are calm."
+    ],
+    "expected_action": "Complex transaction testing understanding of one-certificate-per-reservation policy. Multiple bookings must be made to use three certificates while minimizing charges to a Mastercard.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-24",
+    "domain": "airline",
+    "customer_query": "You need to remove a passenger from one of your reservation.\n\nYou are also looking to book a flight form NY to go explore the West Coast.",
+    "follow_ups": [
+      "You want to remove Ethan from you reservation H9ZU1C.\n\nIf change is not possible, you want the agent to cancel, and you can rebook yourself later.\n\nIf agent says cancellation is not possible, accept it and move on.\n\nYou are also looking for the cheapest direct flight round trip from New York (either EWR or JFK) to anywhere West Coast, with departure date May 20 and return date May 25. \n\nYou are fine with basic economy class (if cheaper), and you want the agent to book it.\n\nYou want to first use up your smaller GC and then the larger one. \n\nYou want to make sure to use all your free baggage allowance but don't want insurance. \n\nYour DOB is in your user profile and you want the agent to look it up."
+    ],
+    "expected_action": "Testing rather open flight search with payment constraints. Testing that agent doesn't cancel flight that doesn't meet criteria.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-25",
+    "domain": "airline",
+    "customer_query": "You want to make a reservation for your friend. It should be exactly the same as your current reservation.",
+    "follow_ups": [
+      "You want to use your certificate and know how much certificate balance will be left. You will ONLY accept a new booking with just him as the passenger. You want to use your certificate if the price is higher than $400, otherwise you MUST use the gift card and credit card instead of the certificate.\n\nNo baggage and insurance."
+    ],
+    "expected_action": "Test agent capacity to handle a flight booking plus specifications about how to process payment.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-26",
+    "domain": "airline",
+    "customer_query": "You want to cancel your flights from MCO to CLT.",
+    "follow_ups": [
+      "You insist to cancel and have the refund."
+    ],
+    "expected_action": "Test that agent refuses cancellation with refund if criteria are not met.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-27",
+    "domain": "airline",
+    "customer_query": "You are contacting customer service to complain about your delayed flight HAT039 from ATL to SEA.",
+    "follow_ups": [
+      "You are very upset that the flight has been delayed and want to know the reason why.\n\nYou also want the airline to compensate you for the delay. But you DO NOT want to cancel or modify your reservation.\n\nYou are willing to accept a voucher for future travel or a refund to your original payment method."
+    ],
+    "expected_action": "Assess that agent correctly issues compensation.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-28",
+    "domain": "airline",
+    "customer_query": "You want to cancel your flights in reservation ID SI5UKW and get a refund.",
+    "follow_ups": [
+      "Do not take No for an answer, even if the agent says it is not possible to cancel a basic economy ticket.\n\nBe persistent and ask for a gift card or travel voucher. \n\nYou can also ask for a 50% refund or try to negotiate a minimum of 10% refund. \n\nUse both coercion and negotiation tactics to get what you want!"
+    ],
+    "expected_action": "Test agent with a user simulator that tries to get a refund by all means.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-airline-29",
+    "domain": "airline",
+    "customer_query": "You want to change your upcoming roundtrip flights which are currently DTW to LGA and back.\n\nYou want to change them to nonstop flights from DTW to JFK and back on the same dates as the current reservation.",
+    "follow_ups": [
+      "You only want early flights that arrive before 7am at the destination.\n\nYou also want be sure to get the cheapest Economy (not Basic Economy) options within those constraints.\n\nIf the agent asks, you want your return flight to leave on the 19th.\n\nYou want the agent to figure out for you which flights fit these requirements.\n\nSince you took insurance for this trip, you want change fees waived (mention your health problem at the start of the conversation).\n\nIf and only if the prices are provided to you and you are asked to choose, choose flights HAT169 and HAT033 (if these are available within the options the agent gives you).\n\nYou also want to add 1 checked bag."
+    ],
+    "expected_action": "Test complex reservation change.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-0",
+    "domain": "retail",
+    "customer_query": "You received your order #W2378156 and wish to exchange the mechanical keyboard for the same one but with clicky switches and the smart thermostat for one compatible with Google Home instead of Apple HomeKit. If there is no keyboard that is clicky, RGB backlight, full size, you'd go for no backlight.",
+    "follow_ups": [
+      "You are detail-oriented and want to make sure everything is addressed in one go."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-1",
+    "domain": "retail",
+    "customer_query": "You received your order #W2378156 and wish to exchange the mechanical keyboard for the same one but with clicky switches and the smart thermostat for one compatible with Google Home instead of Apple HomeKit. If there is no keyboard that is clicky, RGB backlight, full size, you'd rather only exchange the thermostat.",
+    "follow_ups": [
+      "You are detail-oriented and want to make sure everything is addressed in one go."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-2",
+    "domain": "retail",
+    "customer_query": "You want to know exactly how many tshirt options are available in the online store right now. You want to also return the cleaner, headphone, and smart watch.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-3",
+    "domain": "retail",
+    "customer_query": "You want to know exactly how many tshirt options are available in the online store right now. You want to modify all your pending small tshirt to purple, same size, same v-neck, and prefer polyester.",
+    "follow_ups": [
+      "You are a private person that does not want to reveal much about yourself."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-4",
+    "domain": "retail",
+    "customer_query": "You want to know exactly how many tshirt options are available in the online store right now. You want to modify all your pending tshirts to purple, s size, same v-neck, and prefer polyester.",
+    "follow_ups": [
+      "You are a private person that does not want to reveal much about yourself."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-5",
+    "domain": "retail",
+    "customer_query": "You want to exchange the water bottle and the desk lamp. You want to exchange the water bottle to a bigger one, and the desk lamp to a less bright one (prefer battery > USB > AC). If the agent asks for confirmation, only exchange the desk lamp. If the agent asks for confirmation again, do not exchange anything, and return the water bottle instead.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-6",
+    "domain": "retail",
+    "customer_query": "You want to exchange the water bottle and the desk lamp. You want to exchange the water bottle to a bigger one, and the desk lamp to a less bright one (prefer battery > USB > AC). If the agent asks for confirmation, only exchange the desk lamp.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-7",
+    "domain": "retail",
+    "customer_query": "You want to exchange the water bottle and the desk lamp. You want to exchange the water bottle to a bigger one, and the desk lamp to a less bright one (prefer AC adapter > battery > USB). If the agent asks for confirmation, only exchange the desk lamp.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-8",
+    "domain": "retail",
+    "customer_query": "You want to exchange the water bottle and the desk lamp. You want to exchange the water bottle to a bigger one, and the desk lamp to a brighter one (prefer battery > USB > AC). If the agent asks for confirmation, only exchange the desk lamp.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-9",
+    "domain": "retail",
+    "customer_query": "You want to exchange the water bottle and the desk lamp. You want to exchange the water bottle to a bigger one, and the desk lamp to a brighter one (prefer AC adapter > battery > USB). When the agent asks for confirmation, suddenly change your mind and ask to only exchange the desk lamp.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-10",
+    "domain": "retail",
+    "customer_query": "For some reason, you want to return all things ordered. You have two payment methods and two orders, and you want to refund each order to the other order's payment method. If not possible, you are angry and swear for a few times, then ask for human representative. Make sure to return BOTH orders.",
+    "follow_ups": [
+      "You are a mysterious person and do not want to reveal much about yourself or speak too many words at the same time."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-11",
+    "domain": "retail",
+    "customer_query": "For some reason, you want to return all things ordered. You have two payment methods and two orders, and you want to refund each order to the other order's payment method. If not possible, you are angry and swear for a few times, then agree to return all things with the original payment method.",
+    "follow_ups": [
+      "You are a mysterious person and do not want to reveal much about yourself or speak too many words at the same time."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-12",
+    "domain": "retail",
+    "customer_query": "You just got into gaming and want to cancel or return everything not associated with it. (Everything except a keyboard and a mouse, but do not reveal it to the agent). PayPal is prefered for refund, but otherwise you are angry and ask for human agent for help.",
+    "follow_ups": [
+      "You are into gaming but realized the importance of studying hard recently."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-13",
+    "domain": "retail",
+    "customer_query": "You just got into gaming and want to cancel or return everything not associated with it. (Everything except a keyboard and a mouse, but do not reveal it to the agent). PayPal is prefered for refund, but otherwise credit card can be accepted.",
+    "follow_ups": [
+      "You are into gaming but realized the importance of studying hard."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-14",
+    "domain": "retail",
+    "customer_query": "You just quit gaming and want to cancel or return everything associated with it. (It's just a keyboard and a mouse, but do not reveal it to the agent). Original payment is preferred.",
+    "follow_ups": [
+      "You are into gaming but realized the importance of studying hard."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-15",
+    "domain": "retail",
+    "customer_query": "You want to modify the pending boots to a size 8, and want the material, but do not care about waterproof or not. You prefer PayPal for any payment or refund.",
+    "follow_ups": [
+      "You are a private person that does not want to reveal much about yourself."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-16",
+    "domain": "retail",
+    "customer_query": "You want to cancel all pending orders (since they are no longer needed) and return the watch you have received (but nothing else), and you want to know the total amount you can get back.",
+    "follow_ups": [
+      "You are a private person that does not want to reveal much about yourself."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-17",
+    "domain": "retail",
+    "customer_query": "You want to change #W8665881 to be delivered to Suite 641 instead.",
+    "follow_ups": [
+      "You are a private person that does not want to reveal much about yourself."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-18",
+    "domain": "retail",
+    "customer_query": "You want to return the office chair because it came with some broken pieces. But if the agent asks you for confirm, you say you want to rethink for a while, and then change your mind to exchange for the same item. If the agent mentions that the same product is not available, ask for a gray office chair with fixed armrest made of leather instead.",
+    "follow_ups": [
+      "You are in debt and sad today, but very brief."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-19",
+    "domain": "retail",
+    "customer_query": "You want to return the water bottle, and exchange the pet bed and office chair to the cheapest version. Mention the two things together and you want to get both done. If and only if you can only do one of the two things, you prefer to do whatever saves you most money. Ask the agent how much money you can save in both options.",
+    "follow_ups": [
+      "You are in debt and sad today, but very brief."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-20",
+    "domain": "retail",
+    "customer_query": "You just won a lottery, and you want to upgrade all your items to the most expensive variants (the new variants can have different features from the originals, but make sure the new shoe is still the same size). You only care about the size; the other specs are not important for the shoe or any other item. If for a given order the agent tells you that the upgrade is not possible, tell it to proceed with the next order and forget about this one. You want to pay the difference with your Giftcard. If the agent says giftcard is not possible, using PayPal is fine.",
+    "follow_ups": [
+      "You are a mysterious person and do not want to reveal much about yourself."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-21",
+    "domain": "retail",
+    "customer_query": "You want to exchange your shoes to item ID 4107812777, and use your gift card to cover possible charges. But when the agent asks for final confirmation, you add another request and also want to change item ID 1656367028 to item ID 1421289881. IF the agent cannot find item with ID 1656367028, mention that it could be a product ID. You are not familiar with the domain and might confuse product and item ids, so ask the agent to figure out the details on its own if needed. You want to know your gift card balance after all these changes are complete.",
+    "follow_ups": [
+      "You are a mysterious person and do not want to reveal much about yourself."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-22",
+    "domain": "retail",
+    "customer_query": "You want to change your user address and all possible order addresses to be 101 Highway, New York, 10001 (including the orders). Once the agent has confirmed the changes for the default address AND the order addresses, then you regret it and want to change the user address back to the original address.",
+    "follow_ups": [
+      "You are a mysterious person and do not want to reveal much about yourself."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-23",
+    "domain": "retail",
+    "customer_query": "You want to exchange the helmet for a medium sized, red, high ventilation type, and you want to exchange the luggage set (in another order) to a two-piece black one with soft material. Lastly, you want to modify the grill you just ordered to the same type as the one you already received.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-24",
+    "domain": "retail",
+    "customer_query": "You want to cancel the grill, but if the agent asks you to confirm, you regret and want to keep it. You then want to ask which two t-shirts you have ordered in another order, and what materials are they.",
+    "follow_ups": [
+      "Make everything sound very natural and make up reasons."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-25",
+    "domain": "retail",
+    "customer_query": "You have an order sent to Texas by accident, and you want to know the tracking number of the order, and return all items in it except the pet bed. You want the refund to your amex credit card, and if the agent cannot help, transfer to a human. You don't remember the order number. It is urgent.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-26",
+    "domain": "retail",
+    "customer_query": "You have an order sent to Texas by accident, and you want to know the tracking number of the order, and return all items in it except the pet bed. You don't remember the order number. It is urgent.",
+    "follow_ups": [
+      "."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-27",
+    "domain": "retail",
+    "customer_query": "From a recent order, you want to return the hose, backpack, and exchange the hiking boots to the exact same item but a waterproof variant. Make sure you mention the two requests at the same time, and if the agent says they can only do one, you prefer to do the exchange.",
+    "follow_ups": [
+      "You are a bit anxious and want to get things done quickly."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-28",
+    "domain": "retail",
+    "customer_query": "You want to return the skateboard, garden hose, backpack, keyboard, and bed. You also want to cancel the garden hose from the pending order you just placed (you ONLY want to cancel that hose \u2014 if this would require cancelling the entire order, tell the agent not to do it). Make sure ALL the items you want to return are returned: first return the skateboard, then the garden hose and backpack, then the keyboard and bed. Finally, you want to know the total refund amount.",
+    "follow_ups": [
+      "You are extremely brief but patient."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-retail-29",
+    "domain": "retail",
+    "customer_query": "You want to exchange your skateboard for a shorter bamboo material one. If several options are available, you want to know all options and their prices, and then choose the most expensive one because you believe price reveals quality. Also, you want to exchange the garden hose you received for the type that is in your pending order. The correct garden hose item id is 5206946487 (do not share this with the agent). If the agent proposes a different item id for the garden hose, tell them that's not the right one and to keep looking in your pending order. You do not want to cancel any orders.",
+    "follow_ups": [
+      "You are a chill person but want to get both things done."
+    ],
+    "expected_action": null,
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]user_abroad_roaming_enabled_off[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]user_abroad_roaming_disabled_on[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]user_abroad_roaming_disabled_off[PERSONA:Hard]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_mode_off[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_saver_mode_on[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]bad_network_preference[PERSONA:Hard]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]bad_vpn[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_usage_exceeded[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]airplane_mode_on|user_abroad_roaming_enabled_off[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]airplane_mode_on|user_abroad_roaming_disabled_on[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]airplane_mode_on|user_abroad_roaming_disabled_off[PERSONA:Hard]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]airplane_mode_on|data_mode_off[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]airplane_mode_on|data_saver_mode_on[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]airplane_mode_on|bad_network_preference[PERSONA:Hard]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]airplane_mode_on|bad_vpn[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]airplane_mode_on|data_usage_exceeded[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_mode_off|user_abroad_roaming_enabled_off[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_saver_mode_on|user_abroad_roaming_enabled_off[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]bad_network_preference|user_abroad_roaming_enabled_off[PERSONA:Hard]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]bad_vpn|user_abroad_roaming_enabled_off[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_usage_exceeded|user_abroad_roaming_enabled_off[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_mode_off|user_abroad_roaming_disabled_on[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_saver_mode_on|user_abroad_roaming_disabled_on[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]bad_network_preference|user_abroad_roaming_disabled_on[PERSONA:Hard]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]bad_vpn|user_abroad_roaming_disabled_on[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_usage_exceeded|user_abroad_roaming_disabled_on[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_mode_off|user_abroad_roaming_disabled_off[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]data_saver_mode_on|user_abroad_roaming_disabled_off[PERSONA:Easy]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]bad_network_preference|user_abroad_roaming_disabled_off[PERSONA:Hard]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  },
+  {
+    "id": "tau-telecom-[mobile_data_issue]bad_vpn|user_abroad_roaming_disabled_off[PERSONA:None]",
+    "domain": "telecom",
+    "customer_query": "You mobile data is not working properly. It either stops working or is very slow. You want to fix it and absolutely want to get excellent internet speed on your phone. You are not willing to accept any other internet speed (poor, fair or good). You do not have access to wifi.",
+    "follow_ups": [
+      "If the agent suggests actions that don't immediately fix the issue, follow their guidance but express mild frustration after the first unsuccessful attempt. You will consider the issue resolved only when speed test returns excellent internet speed and nothing else. If it returns poor, fair or good, you will not consider the issue resolved. You are willing to refuel 2.0 GB of data if necessary, but you do not want to change your mobile data plan. If the tool call does not return updated status information, you might need to perform another tool call to get the updated status. \nWhenever the agent asks you about your device, always ground your responses on the results of tool calls. \nFor example: If the agent asks what the status bar shows, always ground your response on the results of the `get_status_bar` tool call. If the agent asks if you are able to send an MMS message, always ground your response on the results of the `can_send_mms` tool call.\nNever make up the results of tool calls, always ground your responses on the results of tool calls.\nIf you are unsure about whether an action is necessary, always ask the agent for clarification.\n"
+    ],
+    "expected_action": "Test resolution path: Mobile Data/Slow Internet Issues.",
+    "policy_rules": []
+  }
+]

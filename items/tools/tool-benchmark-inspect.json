@@ -1,0 +1,33 @@
+{
+  "name": "tool-benchmark-inspect",
+  "parent_names": ["platform"],
+  "title": "Benchmark: Inspect Runs",
+  "tags": ["interpret:executable", "interpret:segment", "llm-section:capabilities", "approved"],
+  "content": {
+    "description": "Inspect benchmark runs, installed benchmark config, and benchmark summaries.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["get_run_snapshot", "get_benchmark_definition", "get_benchmark_summary"]
+        },
+        "run_id": { "type": "string" },
+        "benchmark_id": { "type": "string" }
+      },
+      "required": ["action"]
+    },
+    "meta": {
+      "segment": "benchmark-inspect",
+      "conflicts": [],
+      "description": "Inspect benchmark state for judging and tuning"
+    },
+    "hooks": {
+      "before": null,
+      "execute": "async function execute(input, ctx) {\n  async function fetchJSON(path) {\n    const response = await ctx.rcrt.fetch(path, { method: 'GET' });\n    if (!response.ok) {\n      const text = await response.text();\n      throw new Error(text || `Request failed for ${path}`);\n    }\n    return response.json();\n  }\n\n  if (input.action === 'get_benchmark_definition') {\n    if (!input.benchmark_id) {\n      return { success: false, error: 'benchmark_id is required' };\n    }\n    const definition = await fetchJSON(`/v1/benchmark/definitions/${encodeURIComponent(input.benchmark_id)}`);\n    return { success: true, definition };\n  }\n\n  if (input.action === 'get_benchmark_summary') {\n    if (!input.run_id) {\n      return { success: false, error: 'run_id is required' };\n    }\n    const summary = await fetchJSON(`/v1/benchmark/runs/${encodeURIComponent(input.run_id)}/summary`);\n    return { success: true, summary };\n  }\n\n  if (input.action === 'get_run_snapshot') {\n    if (!input.run_id) {\n      return { success: false, error: 'run_id is required' };\n    }\n    const run = await fetchJSON(`/v1/benchmark/runs/${encodeURIComponent(input.run_id)}`);\n    return { success: true, run };\n  }\n\n  return { success: false, error: `Unsupported inspect action: ${input.action}` };\n}",
+      "after": null
+    },
+    "permissions": { "net": true },
+    "limits": { "timeout_ms": 15000, "memory_mb": 64 }
+  }
+}
